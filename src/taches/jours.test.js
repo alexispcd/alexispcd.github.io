@@ -1,0 +1,91 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  ajouterJours, dateCourte, deplacerLocal, formatEcheance, libelleRecurrence, nomJour,
+  sectionsParJour, sousLigne,
+} from './jours.js'
+
+// Le 1er décembre 2026 est un mardi.
+const MARDI = '2026-12-01'
+
+let n = 0
+const tache = (champs = {}) => {
+  n += 1
+  return {
+    id: `t${n}`,
+    title: `Tâche ${n}`,
+    points: 1,
+    priority: 'normale',
+    deadline: null,
+    scheduled_date: MARDI,
+    status: 'todo',
+    done_on: null,
+    steps: [],
+    created_at: `2026-11-01T10:00:${String(n).padStart(2, '0')}Z`,
+    ...champs,
+  }
+}
+
+test('dates courtes et noms de jour', () => {
+  assert.equal(ajouterJours('2026-12-31', 1), '2027-01-01')
+  assert.equal(dateCourte('2026-12-03'), '3 déc')
+  assert.equal(nomJour(MARDI, MARDI), "Aujourd'hui")
+  assert.equal(nomJour('2026-12-02', MARDI), 'Demain')
+  assert.equal(nomJour('2026-12-03', MARDI), 'Jeudi')
+  assert.equal(formatEcheance('2026-12-04'), '04/12')
+})
+
+test('sept jours au moins, vides compris', () => {
+  const sections = sectionsParJour([], MARDI)
+  assert.equal(sections.length, 7)
+  assert.equal(sections[0].nom, "Aujourd'hui")
+  assert.equal(sections[6].jour, '2026-12-07')
+})
+
+test('au-delà de 7 jours, seulement les jours qui ont une tâche', () => {
+  const sections = sectionsParJour([tache({ scheduled_date: '2026-12-20' })], MARDI)
+  assert.equal(sections.length, 8)
+  assert.equal(sections.at(-1).jour, '2026-12-20')
+})
+
+test('en retard ou pas placée : aujourd\'hui', () => {
+  const retard = tache({ scheduled_date: '2026-11-29' })
+  const sansJour = tache({ scheduled_date: null })
+  const [aujourdhui] = sectionsParJour([retard, sansJour], MARDI)
+  assert.deepEqual(aujourdhui.taches.map((t) => t.id), [retard.id, sansJour.id])
+})
+
+test('faites en bas, priorité haute en haut, faites avant aujourd\'hui ignorées', () => {
+  const faite = tache({ status: 'done', done_on: MARDI })
+  const normale = tache()
+  const haute = tache({ priority: 'haute' })
+  const ancienne = tache({ status: 'done', scheduled_date: '2026-11-30', done_on: '2026-11-30' })
+  const [aujourdhui] = sectionsParJour([faite, normale, haute, ancienne], MARDI)
+  assert.deepEqual(aujourdhui.taches.map((t) => t.id), [haute.id, normale.id, faite.id])
+})
+
+test('faite en avance : reste sur son jour prévu', () => {
+  const avance = tache({ status: 'done', scheduled_date: '2026-12-03', done_on: MARDI })
+  const sections = sectionsParJour([avance], MARDI)
+  assert.equal(sections.find((s) => s.jour === '2026-12-03').taches.length, 1)
+})
+
+test('sous-ligne : échéance, sinon étapes faites', () => {
+  assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), '04/12')
+  assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: true }, { titre: 'b', fait: false }] })), '1 étape sur 2')
+  assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: false }] })), null)
+  assert.equal(sousLigne(tache()), null)
+})
+
+test('déplacement local', () => {
+  const a = tache()
+  const [deplacee] = deplacerLocal([a], a.id, '2026-12-05')
+  assert.equal(deplacee.scheduled_date, '2026-12-05')
+})
+
+test('libellés de récurrence', () => {
+  assert.equal(libelleRecurrence('day', 1), 'Tous les jours')
+  assert.equal(libelleRecurrence('week', 2), 'Toutes les 2 semaines')
+  assert.equal(libelleRecurrence('month', 1), 'Tous les mois')
+  assert.equal(libelleRecurrence('month', 3), 'Tous les 3 mois')
+})

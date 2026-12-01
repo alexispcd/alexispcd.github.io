@@ -98,13 +98,20 @@ export default defineConfig(({ mode }) => {
           // Valeur par défaut de workbox-build (**/*.{js,wasm,css,html}), la police, et
           // les logos des sources de données (public/sources) : seulement ce dossier.
           globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'sources/*.{svg,png}'],
-          navigateFallbackDenylist: [/^\/labo\//, /^\/pepettes\//],
-          globIgnores: ['labo/**', 'pepettes/**'],
+          // Tâches (/taches/) est une PWA à part, avec son propre service worker.
+          navigateFallbackDenylist: [/^\/labo\//, /^\/pepettes\//, /^\/taches\//],
+          globIgnores: ['labo/**', 'pepettes/**', 'taches/**'],
           runtimeCaching: [...dataCacheRule(env.VITE_SUPABASE_URL), renfoImagesRule],
         },
       }),
       spaFallback(),
     ],
     base: '/',
+    build: {
+      rollupOptions: {
+        // Deux pages : le Cairn et la PWA Tâches (/taches/).
+        input: { main: 'index.html', taches: 'taches/index.html' },
+      },
+    },
   }
 })

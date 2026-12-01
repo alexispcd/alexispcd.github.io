@@ -3,6 +3,7 @@ import { hasModule, whenAccessReady } from '../lib/access'
 import cotes from './cotes/module'
 import training from './training/module'
 import renfo from './renfo/module'
+import taches from './taches/module'
 import revisions from './revisions/module'
 import veille from './veille/module'
 import admin from './admin/module'
@@ -16,9 +17,11 @@ import historique from './historique/module'
 // qui est visible et accessible, admin compris.
 // Ajouter un module : créer src/apps/<id>/module.js puis l'ajouter ici. L'ordre du
 // tableau est celui de la liste Modules de l'Accueil.
+// Un module `externe` (Tâches) est une autre PWA du même site : aucune route ici,
+// l'Accueil l'ouvre par une vraie navigation vers son `path`.
 // Un module `commun` (Compte, Historique des séances) a son propre canAccess (tous les
 // comptes pour Compte), n'est jamais attribuable et n'apparaît pas sur l'Accueil.
-export const modules = [training, renfo, cotes, revisions, veille, admin, atelier, compte, historique]
+export const modules = [training, renfo, taches, cotes, revisions, veille, admin, atelier, compte, historique]
 
 /**
  * Accès d'un compte à un module : le canAccess du descripteur s'il en a un, sinon

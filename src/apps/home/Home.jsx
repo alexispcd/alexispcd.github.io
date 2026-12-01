@@ -64,7 +64,7 @@ const Home = () => {
               key={m.id}
               nom={m.name}
               description={m.description}
-              onClick={() => navigate(m.path, { direction: 'forward' })}
+              onClick={() => (m.externe ? window.location.assign(m.path) : navigate(m.path, { direction: 'forward' }))}
             />
           ))}
         </Box>
