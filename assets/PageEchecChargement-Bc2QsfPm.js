@@ -1,0 +1,1 @@
+import{In as e,S as t,r as n}from"./MessageProvider-C4ueB9l_.js";var r=e(),i=({titre:e,onReessayer:i})=>(0,r.jsx)(t,{children:(0,r.jsx)(n,{titre:e,phrase:`Les données n'ont pas pu être chargées.`,bouton:`Réessayer`,onClick:i})});export{i as t};
