@@ -40,7 +40,8 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
   const options = actif || !vide
   return (
     <Box sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: '56px', pl: space[16], pr: space[4], gap: space[4] }}>
+      {/* Au repos, une ligne basse ; elle prend la hauteur des boutons (44 px) à la saisie. */}
+      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px', pl: space[16], pr: space[4], gap: space[4] }}>
         <InputBase
           value={texte}
           onChange={(e) => setTexte(e.target.value.slice(0, 500))}
