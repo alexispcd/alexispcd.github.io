@@ -49,3 +49,7 @@ export const supprimerRecurrence = (id) => appeler('recurrence_supprimer', { id 
 export const nouveauJeton = () => appeler('jeton')
 export const enregistrerCapacites = (semaine, weekend) =>
   appeler('reglages', { weekday_capacity: semaine, weekend_capacity: weekend })
+export const cleNotifications = () => appeler('cle_notifications')
+export const abonnerNotifications = (abonnement) => appeler('abonner', abonnement)
+export const desabonnerNotifications = (endpoint) => appeler('desabonner', { endpoint })
+export const testerNotification = () => appeler('tester_notification')

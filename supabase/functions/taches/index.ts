@@ -12,6 +12,8 @@ import {
   type Capacite, type Options, planifier, type Priorite, PRIORITES, type Tache, tachesEnRetard,
 } from "../_shared/taches/planifier.ts"
 import { echeancesArrivees, estDate, type Unite } from "../_shared/taches/recurrences.ts"
+import { estHeureDuRappel, momentParis, texteRappel } from "../_shared/taches/rappels.ts"
+import { type Abonnement, type CleVapid, envoyer } from "../_shared/taches/webpush.ts"
 import { todayISO } from "../_shared/training/weeks.ts"
 
 const TAG = "taches"
@@ -20,6 +22,10 @@ const json = (status: number, body: unknown) => Response.json(body, { status })
 
 const NOT_FOUND = { error: "Tâche introuvable" }
 const BAD_INPUT = { error: "Saisie invalide", code: "saisie_invalide" }
+const SANS_NOTIFICATIONS = {
+  error: "Les rappels ne sont pas encore configurés.",
+  code: "notifications_non_configurees",
+}
 const NO_EXPLANATION = {
   error: "L'explication n'a pas pu être préparée. Réessaie.",
   code: "explication_indisponible",
@@ -44,7 +50,7 @@ type Body = Record<string, unknown>
 
 // ── Entrée ───────────────────────────────────────────────────────────────────
 // Trois chemins :
-// - cron (service role) : action `nuit` seulement ;
+// - cron (service role) : actions `nuit` et `notifier` seulement ;
 // - Raccourci Siri (en-tête x-taches-token, sans session) : action `ajouter` seulement ;
 // - app (session Supabase) : toutes les actions de l'utilisateur.
 
@@ -55,11 +61,12 @@ async function handleRequest(req: Request): Promise<Response> {
   const authHeader = req.headers.get("Authorization")
   const jeton = req.headers.get("x-taches-token")
 
-  if (authHeader === `Bearer ${serviceRoleKey}`) {
+  if (await appelSysteme(authHeader, supabaseUrl, serviceRoleKey)) {
     const body = await lireBody(req)
     if (!body) return json(400, { error: "Corps JSON invalide" })
-    if (body.action !== "nuit") return json(400, { error: "Action inconnue" })
-    return json(200, await nuit(admin))
+    if (body.action === "nuit") return json(200, await nuit(admin))
+    if (body.action === "notifier") return json(200, await notifier(admin))
+    return json(400, { error: "Action inconnue" })
   }
 
   let userId: string
@@ -116,9 +123,46 @@ async function handleRequest(req: Request): Promise<Response> {
       return await nouveauJeton(ctx)
     case "reglages":
       return await enregistrerReglages(ctx, body)
+    case "cle_notifications":
+      return cleNotifications()
+    case "abonner":
+      return await abonner(ctx, body)
+    case "desabonner":
+      return await desabonner(ctx, body)
+    case "tester_notification":
+      return await testerNotification(ctx)
     default:
       return json(400, { error: "Action inconnue" })
   }
+}
+
+/** Rôle annoncé par un JWT, sans vérifier sa signature (null si illisible). */
+const roleAnnonce = (jwt: string): string | null => {
+  try {
+    const partie = jwt.split(".")[1]
+    const texte = atob(partie.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(partie.length / 4) * 4, "="))
+    const role = JSON.parse(texte)?.role
+    return typeof role === "string" ? role : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Appel du cron en service role. La clé du cron (rangée dans le coffre) peut différer
+ * de SUPABASE_SERVICE_ROLE_KEY quand le projet a de nouvelles clés d'API : un JWT
+ * qui se dit service_role est alors vérifié par PostgREST, sur une table que seule
+ * la service_role peut lire.
+ */
+async function appelSysteme(authHeader: string | null, supabaseUrl: string, serviceRoleKey: string): Promise<boolean> {
+  if (!authHeader?.startsWith("Bearer ")) return false
+  const jeton = authHeader.slice("Bearer ".length)
+  if (jeton === serviceRoleKey) return true
+  if (roleAnnonce(jeton) !== "service_role") return false
+  const client = createClient(supabaseUrl, jeton, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { error } = await client.from("task_push_subscriptions").select("id", { head: true, count: "exact" })
+  if (error) console.error(`[${TAG}] jeton service_role refusé`)
+  return !error
 }
 
 const lireBody = async (req: Request): Promise<Body | null> => {
@@ -533,6 +577,129 @@ async function userDuJeton(admin: SupabaseClient, jeton: string): Promise<string
     .from("task_settings").select("user_id").eq("shortcut_token_hash", await sha256(jeton)).maybeSingle()
   if (error) throw new Error(`task_settings jeton: ${error.message}`)
   return data?.user_id ?? null
+}
+
+// ── Rappels (Web Push) ──────────────────────────────────────────────────────
+
+/** Clés VAPID des secrets de la fonction, ou null si elles manquent. */
+const lireVapid = (): CleVapid | null => {
+  const publique = Deno.env.get("VAPID_PUBLIC_KEY")
+  const privee = Deno.env.get("VAPID_PRIVATE_KEY")
+  const sujet = Deno.env.get("VAPID_SUBJECT")
+  return publique && privee && sujet ? { publique, privee, sujet } : null
+}
+
+/** Clé publique à donner au navigateur pour s'abonner. */
+function cleNotifications(): Response {
+  const vapid = lireVapid()
+  if (!vapid) return json(503, SANS_NOTIFICATIONS)
+  return json(200, { cle: vapid.publique })
+}
+
+const BASE64URL = /^[A-Za-z0-9_-]+$/
+
+async function abonner(ctx: Ctx, body: Body): Promise<Response> {
+  const { endpoint, p256dh, auth } = body
+  let url: URL | null = null
+  try {
+    url = typeof endpoint === "string" ? new URL(endpoint) : null
+  } catch {
+    url = null
+  }
+  if (
+    !url || url.protocol !== "https:" || (endpoint as string).length > 1000 ||
+    typeof p256dh !== "string" || !BASE64URL.test(p256dh) || p256dh.length > 200 ||
+    typeof auth !== "string" || !BASE64URL.test(auth) || auth.length > 100
+  ) return json(400, BAD_INPUT)
+  const { error } = await ctx.admin
+    .from("task_push_subscriptions")
+    .upsert({ user_id: ctx.userId, endpoint, p256dh, auth }, { onConflict: "endpoint" })
+  if (error) throw new Error(`task_push_subscriptions upsert: ${error.message}`)
+  // Le compte existe pour le cron des rappels, qui parcourt task_settings.
+  await chargerCapacite(ctx)
+  return json(200, { abonne: true })
+}
+
+async function desabonner(ctx: Ctx, body: Body): Promise<Response> {
+  if (typeof body.endpoint !== "string") return json(400, BAD_INPUT)
+  const { error } = await ctx.admin
+    .from("task_push_subscriptions").delete().eq("user_id", ctx.userId).eq("endpoint", body.endpoint)
+  if (error) throw new Error(`task_push_subscriptions delete: ${error.message}`)
+  return json(200, { abonne: false })
+}
+
+/** Envoie un message à tous les appareils d'un compte ; les abonnements expirés sont retirés. */
+async function envoyerAuCompte(
+  admin: SupabaseClient,
+  userId: string,
+  message: { titre: string; texte: string },
+  vapid: CleVapid,
+): Promise<{ envoyes: number; echecs: number }> {
+  const { data, error } = await admin
+    .from("task_push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId)
+  if (error) throw new Error(`task_push_subscriptions: ${error.message}`)
+  const charge = JSON.stringify({ ...message, url: "/taches/" })
+  let envoyes = 0
+  let echecs = 0
+  for (const abonnement of (data ?? []) as Abonnement[]) {
+    const resultat = await envoyer(abonnement, charge, vapid)
+    if (resultat === "envoye") envoyes += 1
+    else if (resultat === "expire") {
+      await admin.from("task_push_subscriptions").delete().eq("endpoint", abonnement.endpoint)
+    } else echecs += 1
+  }
+  if (echecs > 0) console.error(`[${TAG}] rappel ${userId} : ${echecs} envoi(s) en échec`)
+  return { envoyes, echecs }
+}
+
+async function testerNotification(ctx: Ctx): Promise<Response> {
+  const vapid = lireVapid()
+  if (!vapid) return json(503, SANS_NOTIFICATIONS)
+  const { envoyes } = await envoyerAuCompte(ctx.admin, ctx.userId, {
+    titre: "Rappel de test",
+    texte: "Les rappels de Tâches arrivent bien sur cet appareil.",
+  }, vapid)
+  return json(200, { envoyes })
+}
+
+/**
+ * Cron horaire : pour chaque compte dont c'est l'heure du rappel (18h en semaine,
+ * 9h le week-end par défaut, heure de Paris), les tâches encore à faire aujourd'hui.
+ * Rien n'est envoyé s'il n'en reste aucune.
+ */
+async function notifier(admin: SupabaseClient): Promise<{ comptes: number; envoyes: number }> {
+  const vapid = lireVapid()
+  if (!vapid) {
+    console.error(`[${TAG}] rappels : clés VAPID absentes`)
+    return { comptes: 0, envoyes: 0 }
+  }
+  const maintenant = new Date()
+  const { jour } = momentParis(maintenant)
+  const { data, error } = await admin.from("task_settings").select("user_id, notify_weekday_at, notify_weekend_at")
+  if (error) throw new Error(`task_settings: ${error.message}`)
+  let comptes = 0
+  let envoyes = 0
+  for (const reglages of data ?? []) {
+    if (!estHeureDuRappel(maintenant, reglages)) continue
+    try {
+      const { data: taches, error: erreurTaches } = await admin
+        .from("task_items")
+        .select("title, scheduled_date")
+        .eq("user_id", reglages.user_id)
+        .eq("status", "todo")
+        .lte("scheduled_date", jour)
+        .order("scheduled_date")
+        .order("created_at")
+      if (erreurTaches) throw new Error(`task_items rappel: ${erreurTaches.message}`)
+      const message = texteRappel((taches ?? []).map((t: { title: string }) => t.title))
+      if (!message) continue
+      comptes += 1
+      envoyes += (await envoyerAuCompte(admin, reglages.user_id, message, vapid)).envoyes
+    } catch (err) {
+      console.error(`[${TAG}] rappel ${reglages.user_id}`, errorMessage(err))
+    }
+  }
+  return { comptes, envoyes }
 }
 
 // ── Nuit (cron) ──────────────────────────────────────────────────────────────

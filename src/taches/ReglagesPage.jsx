@@ -18,6 +18,7 @@ import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
 import EnTete from './EnTete'
+import BlocRappels from './BlocRappels'
 import { dateCourte, libelleRecurrence } from './jours'
 import { enregistrerCapacites, getReglages, nouveauJeton, supprimerRecurrence } from './donnees'
 
@@ -191,6 +192,10 @@ const ReglagesPage = () => {
         <Typography variant="secondaire" sx={{ color: 'muted' }}>
           Une tâche vaut de 1 à 3 points selon l&apos;effort.
         </Typography>
+      </Bloc>
+
+      <Bloc titre="Rappels">
+        <BlocRappels />
       </Bloc>
 
       <Bloc titre="Tâches récurrentes">

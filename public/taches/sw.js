@@ -2,7 +2,7 @@
 // Pages : réseau d'abord, la dernière copie hors ligne. Fichiers de build (/assets/,
 // noms hachés) et police : cache d'abord, ils ne changent jamais sous le même nom.
 // Aucune requête Supabase n'est mise en cache.
-const VERSION = 'taches-v1'
+const VERSION = 'taches-v2'
 const PAGES = 'taches-pages'
 const FICHIERS = 'taches-fichiers'
 
@@ -50,6 +50,37 @@ self.addEventListener('fetch', (event) => {
   } else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/taches/icons/')) {
     event.respondWith(cacheDabord(request))
   }
+})
+
+// Rappels : le serveur envoie { titre, texte, url }.
+self.addEventListener('push', (event) => {
+  const lire = () => {
+    try {
+      return event.data ? event.data.json() : {}
+    } catch {
+      return { texte: event.data ? event.data.text() : '' }
+    }
+  }
+  const donnees = lire()
+  event.waitUntil(self.registration.showNotification(donnees.titre || 'Tâches', {
+    body: donnees.texte || '',
+    icon: '/taches/icons/icon-192.png',
+    badge: '/taches/icons/icon-192.png',
+    tag: 'taches-rappel',
+    data: { url: donnees.url || '/taches/' },
+  }))
+})
+
+// Toucher la notification ouvre l'app (ou la ramène au premier plan).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = event.notification.data?.url || '/taches/'
+  event.waitUntil((async () => {
+    const fenetres = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const ouverte = fenetres.find((f) => new URL(f.url).pathname.startsWith('/taches/'))
+    if (ouverte) return ouverte.focus()
+    return self.clients.openWindow(url)
+  })())
 })
 
 self.addEventListener('message', (event) => {
