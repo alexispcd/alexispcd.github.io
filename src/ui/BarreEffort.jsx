@@ -37,7 +37,7 @@ const BarreEffort = ({ note = null, onChange, sx }) => {
           </Box>
           <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}> / 10</Typography>
         </Typography>
-        <Typography variant="corps-fort" component="span" sx={{ color: notee ? 'ink' : 'muted' }}>
+        <Typography variant="corps-fort" component="span" sx={{ color: notee ? 'ink' : 'muted', transition: transition('color', DURATION.fade) }}>
           {notee ? motEffort(note) : 'Touche la barre'}
         </Typography>
       </Box>

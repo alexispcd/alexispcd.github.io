@@ -15,8 +15,15 @@ import LigneTache from './LigneTache'
 import SaisieJour from './SaisieJour'
 import Points from './Points'
 import { useGlisser } from './useGlisser'
+import { keyframes } from '@emotion/react'
+import { DURATION, EASE } from '../styles/motion'
+import { sansMouvement } from '../ui/appui'
+import { consommerFinChargement } from '../ui/finChargement'
+import { useFlip } from './useFlip'
 import { aujourdhuiLocal, deplacerLocal, pointsDe, sectionsParJour } from './jours'
 import { deplacerTache, getTaches, rouvrirTache, terminerTache } from './donnees'
+
+const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
 // Dernière liste lue, gardée le temps de la session : revenir sur l'accueil la montre
 // tout de suite, puis la relit sans barre.
@@ -96,6 +103,11 @@ const Accueil = () => {
   }
 
   const { poignees, section, appui, glisse, cible, clicIgnore } = useGlisser({ conteneurRef, onDeposer: deposer })
+  // Après la barre de chargement, la liste arrive en fondu (comme une Page).
+  const [apresChargement, setApresChargement] = useState(false)
+  if (!attente.visible && etat.status !== 'loading' && !apresChargement && consommerFinChargement()) setApresChargement(true)
+  // Une tâche cochée, déplacée ou replanifiée glisse à sa place ; une nouvelle apparaît en fondu.
+  useFlip(conteneurRef, etat.taches)
 
   if (attente.visible) {
     return (
@@ -109,7 +121,11 @@ const Accueil = () => {
   const sections = sectionsParJour(etat.taches, aujourdhui)
 
   return (
-    <Box ref={conteneurRef} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column' }}>
+    <Box ref={conteneurRef} sx={{
+      height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column',
+      animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
+      ...sansMouvement(),
+    }}>
       <Box sx={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24], px: space[16], pt: space[16], pb: `calc(${SPACE_BAS} + 8px)` }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography variant="titre-app" component="h1">Tâches</Typography>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, InputBase } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
+import { DURATION, avecRetour, transition } from '../styles/motion'
 import BoutonIcone from '../ui/BoutonIcone'
 import BarreAttente from '../ui/BarreAttente'
 import { Envoyer, Epingle } from '../ui/Icones'
@@ -40,8 +41,13 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
   const options = actif || !vide
   return (
     <Box sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
-      {/* Au repos, une ligne basse ; elle prend la hauteur des boutons (44 px) à la saisie. */}
-      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px', pl: space[16], pr: space[4], gap: space[4] }}>
+      {/* Au repos, une ligne basse ; à la saisie elle s'agrandit et les boutons s'ouvrent. */}
+      <Box sx={{
+        display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px',
+        pl: space[16], pr: space[4], gap: space[4],
+        transition: transition('min-height', options ? DURATION.open : DURATION.close),
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+      }}>
         <InputBase
           value={texte}
           onChange={(e) => setTexte(e.target.value.slice(0, 500))}
@@ -58,7 +64,18 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
           inputProps={{ enterKeyHint: 'send', 'aria-label': `Ajouter une tâche, ${nomJour}` }}
           sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0 }}
         />
-        {options && (
+        {/* Toujours montés : largeur, hauteur et opacité glissent ; inertes une fois repliés. */}
+        <Box
+          inert={!options}
+          aria-hidden={!options}
+          sx={{
+            display: 'flex', alignItems: 'center', gap: space[4], flexShrink: 0, overflow: 'hidden',
+            width: options ? '92px' : 0, height: options ? '44px' : 0, opacity: options ? 1 : 0,
+            transition: transition(['width', 'height'], options ? DURATION.open : DURATION.close)
+              + `, ${transition('opacity', DURATION.fade)}`,
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          }}
+        >
           <BoutonIcone
             label={fixe ? `Ne plus fixer sur ${nomJour}` : `Fixer sur ${nomJour}`}
             aria-pressed={fixe}
@@ -66,28 +83,27 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setFixe((f) => !f)}
             disabled={ajout.enCours}
-            sx={{ color: fixe ? 'ink' : 'muted' }}
+            sx={{ color: fixe ? 'ink' : 'muted', transition: avecRetour(transition('color', DURATION.fade)) }}
           >
             <Epingle taille={20} fill={fixe ? 'currentColor' : 'none'} />
           </BoutonIcone>
-        )}
-        {options && (
           <BoutonIcone
             label="Envoyer"
             onMouseDown={(e) => e.preventDefault()}
             onClick={envoyer}
             disabled={vide || ajout.enCours}
-            sx={{ '& > span': { display: 'flex' } }}
           >
             <Box component="span" sx={{
               width: '32px', height: '32px', borderRadius: radius.pill,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               bgcolor: vide ? 'chip' : 'ink', color: vide ? 'muted' : 'on-ink',
+              transition: transition(['background-color', 'color'], DURATION.fade),
+              '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             }}>
               <Envoyer taille={18} />
             </Box>
           </BoutonIcone>
-        )}
+        </Box>
       </Box>
       <BarreAttente place="section" {...ajout.barre} sx={{ mx: space[16], mb: ajout.barre.visible ? space[8] : 0 }} />
     </Box>

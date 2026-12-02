@@ -1,14 +1,27 @@
 import { Box, ButtonBase } from '@mui/material'
+import { DURATION, transition } from '../styles/motion'
 import { Coche } from '../ui/Icones'
-import { focusContour } from '../ui/appui'
+import { focusContour, sansMouvement } from '../ui/appui'
 
+/** Rond qui se remplit en fondu ; la coche grossit en arrivant et rapetisse en partant. */
 const Rond = ({ faite }) => (
   <Box component="span" sx={{
     width: '22px', height: '22px', borderRadius: '999px', boxSizing: 'border-box',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    ...(faite ? { bgcolor: 'ink', color: 'on-ink' } : { border: '2px solid', borderColor: 'ink' }),
+    border: '2px solid', borderColor: 'ink', color: 'on-ink',
+    bgcolor: faite ? 'ink' : 'transparent',
+    transition: transition('background-color', DURATION.fade),
+    ...sansMouvement(),
   }}>
-    {faite && <Coche taille={14} strokeWidth="3" />}
+    <Box component="span" sx={{
+      display: 'flex',
+      transform: faite ? 'scale(1)' : 'scale(0)',
+      opacity: faite ? 1 : 0,
+      transition: transition(['transform', 'opacity'], faite ? DURATION.open : DURATION.close),
+      ...sansMouvement(),
+    }}>
+      <Coche taille={14} strokeWidth="3" />
+    </Box>
   </Box>
 )
 

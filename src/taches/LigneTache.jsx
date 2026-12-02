@@ -1,5 +1,6 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
-import { focusContourInterieur } from '../ui/appui'
+import { DURATION, transition } from '../styles/motion'
+import { focusContourInterieur, sansMouvement } from '../ui/appui'
 import { Epingle } from '../ui/Icones'
 import CaseTache from './CaseTache'
 import Points from './Points'
@@ -16,7 +17,7 @@ const LigneTache = ({ tache, premiere, enAppui, souleve, poignees, onCocher, onO
   const faite = tache.status === 'done'
   const sous = faite ? 'Faite' : sousLigne(tache)
   return (
-    <Box sx={{
+    <Box data-flip={tache.id} sx={{
       display: 'flex', alignItems: 'center', minHeight: '60px',
       borderTop: premiere ? 'none' : '1px solid', borderColor: 'line',
       opacity: souleve ? 0.35 : 1,
@@ -40,7 +41,14 @@ const LigneTache = ({ tache, premiere, enAppui, souleve, poignees, onCocher, onO
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', py: '8px' }}>
           <Typography
             variant="corps-fort"
-            sx={faite ? { color: 'muted', textDecoration: 'line-through' } : null}
+            // Le trait et le gris arrivent en fondu : le trait est toujours là, transparent.
+            sx={{
+              color: faite ? 'muted' : 'ink',
+              textDecorationLine: 'line-through',
+              textDecorationColor: faite ? 'currentColor' : 'transparent',
+              transition: transition(['color', 'text-decoration-color'], DURATION.fade),
+              ...sansMouvement(),
+            }}
           >
             {tache.title}
           </Typography>

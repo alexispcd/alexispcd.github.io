@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
+import { keyframes } from '@emotion/react'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
@@ -13,7 +14,8 @@ import BarreBas from '../ui/BarreBas'
 import BarreAttente from '../ui/BarreAttente'
 import Pastille from '../ui/Pastille'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
-import { appuiLigne, focusContourInterieur } from '../ui/appui'
+import { appuiLigne, focusContourInterieur, sansMouvement } from '../ui/appui'
+import { DURATION, EASE } from '../styles/motion'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
@@ -25,6 +27,10 @@ import {
 import { cocherEtape, expliquerTache, getTache, rouvrirTache, supprimerTache, terminerTache } from './donnees'
 
 const DUREE_EXPLICATION = 9000
+
+// Étapes et explication qui arrivent après « Expliquer comment faire » : en fondu.
+const fondu = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`
+const entree = { animation: `${fondu} ${DURATION.open}ms ${EASE}`, ...sansMouvement() }
 
 const Etiquette = ({ children }) => (
   <Typography variant="etiquette" component="span" sx={{ color: 'muted' }}>{children}</Typography>
@@ -200,7 +206,7 @@ const TachePage = () => {
       )}
 
       {etapes.length > 0 && (
-        <Carte sansMarge sx={{ pt: space[14], pb: space[4] }}>
+        <Carte sansMarge sx={{ pt: space[14], pb: space[4], ...entree }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', px: space[16], pb: space[4] }}>
             <Etiquette>Étapes</Etiquette>
             <Typography variant="secondaire" sx={{ color: 'muted' }}>{faites} sur {etapes.length}</Typography>
@@ -229,7 +235,7 @@ const TachePage = () => {
       <Carte sx={{ gap: space[8] }}>
         <Etiquette>Comment faire</Etiquette>
         {tache.explanation ? (
-          <Typography variant="corps" sx={{ whiteSpace: 'pre-wrap' }}>{tache.explanation}</Typography>
+          <Typography variant="corps" sx={{ whiteSpace: 'pre-wrap', ...entree }}>{tache.explanation}</Typography>
         ) : explication.barre.visible ? (
           <BarreAttente place="barre" {...explication.barre} />
         ) : (

@@ -6,6 +6,7 @@ import { DUREES } from '../lib/durees'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import Page from '../ui/Page'
+import Apparition from '../ui/Apparition'
 import Carte from '../ui/Carte'
 import Bouton from '../ui/Bouton'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -193,59 +194,67 @@ const FormulairePage = () => {
           valeur={saisie.mode}
           onChange={(mode) => changer({ mode, jour: saisie.jour && saisie.jour >= aujourdhuiLocal() ? saisie.jour : aujourdhuiLocal() })}
         />
-        {saisie.mode === 'fixe' ? (
-          <InputBase
-            type="date"
-            value={saisie.jour}
-            onChange={(e) => changer({ jour: e.target.value })}
-            inputProps={{ min: aujourdhuiLocal(), 'aria-label': 'Jour fixe' }}
-            sx={champ}
-          />
-        ) : (
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Typography>
-        )}
+        {/* Un bloc sans écart : l'Apparition refermée ne laisse pas d'espace en trop. */}
+        <Box>
+          <Apparition ouvert={saisie.mode === 'fixe'}>
+            <InputBase
+              type="date"
+              value={saisie.jour}
+              onChange={(e) => changer({ jour: e.target.value })}
+              inputProps={{ min: aujourdhuiLocal(), 'aria-label': 'Jour fixe' }}
+              sx={champ}
+            />
+          </Apparition>
+          <Apparition ouvert={saisie.mode !== 'fixe'}>
+            <Typography variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Typography>
+          </Apparition>
+        </Box>
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="tache-rappel">Rappel</Etiquette>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-          <InputBase
-            id="tache-rappel"
-            type="datetime-local"
-            value={saisie.rappel}
-            onChange={(e) => changer({ rappel: e.target.value })}
-            sx={{ ...champ, flex: 1 }}
-          />
-          {saisie.rappel && (
-            <BoutonIcone label="Retirer le rappel" onClick={() => changer({ rappel: '' })}>
-              <Croix />
-            </BoutonIcone>
-          )}
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+            <InputBase
+              id="tache-rappel"
+              type="datetime-local"
+              value={saisie.rappel}
+              onChange={(e) => changer({ rappel: e.target.value })}
+              sx={{ ...champ, flex: 1 }}
+            />
+            {saisie.rappel && (
+              <BoutonIcone label="Retirer le rappel" onClick={() => changer({ rappel: '' })}>
+                <Croix />
+              </BoutonIcone>
+            )}
+          </Box>
+          <Apparition ouvert={!saisie.rappel} sx={{ pt: space[8] }}>
+            <Typography variant="secondaire" sx={{ color: 'muted' }}>Facultatif : une notification à cette heure-là.</Typography>
+          </Apparition>
         </Box>
-        {!saisie.rappel && (
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>Facultatif : une notification à cette heure-là.</Typography>
-        )}
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="tache-echeance">Échéance</Etiquette>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-          <InputBase
-            id="tache-echeance"
-            type="date"
-            value={saisie.deadline}
-            onChange={(e) => changer({ deadline: e.target.value })}
-            sx={{ ...champ, flex: 1 }}
-          />
-          {saisie.deadline && (
-            <BoutonIcone label="Retirer l'échéance" onClick={() => changer({ deadline: '' })}>
-              <Croix />
-            </BoutonIcone>
-          )}
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+            <InputBase
+              id="tache-echeance"
+              type="date"
+              value={saisie.deadline}
+              onChange={(e) => changer({ deadline: e.target.value })}
+              sx={{ ...champ, flex: 1 }}
+            />
+            {saisie.deadline && (
+              <BoutonIcone label="Retirer l'échéance" onClick={() => changer({ deadline: '' })}>
+                <Croix />
+              </BoutonIcone>
+            )}
+          </Box>
+          <Apparition ouvert={!saisie.deadline} sx={{ pt: space[8] }}>
+            <Typography variant="secondaire" sx={{ color: 'muted' }}>Facultative : sans échéance, la tâche passe quand il y a de la place.</Typography>
+          </Apparition>
         </Box>
-        {!saisie.deadline && (
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>Facultative : sans échéance, la tâche passe quand il y a de la place.</Typography>
-        )}
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>

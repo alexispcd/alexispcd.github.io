@@ -1,6 +1,13 @@
+import { useState } from 'react'
 import { Box } from '@mui/material'
+import { keyframes } from '@emotion/react'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import { SPACE_BAS, space } from '../styles/tokens'
+import { DURATION, EASE } from '../styles/motion'
+import { sansMouvement } from './appui'
+import { consommerFinChargement } from './finChargement'
+
+const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
 /**
  * Page qui défile dans son propre conteneur, sans rebond : gouttière space-16,
@@ -9,25 +16,34 @@ import { SPACE_BAS, space } from '../styles/tokens'
  * - children : les groupes frères de la page, écartés par `gap`.
  * - bas : facultatif, la BarreBas de la page, posée en dernier enfant du conteneur
  *   qui défile (sticky) ; le contenu garde alors 24 px sous lui au lieu de SPACE_BAS.
+ * Montée juste après une BarreAttente `page`, elle arrive en fondu (150 ms).
  */
-const Page = ({ sansBarre = false, gap = space[12], bas = null, children, sx }) => (
-  <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column' }}>
-    <Box
-      sx={{
-        flex: '1 0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap,
-        px: space[16],
-        pt: sansBarre ? space[16] : `calc(${HEADER_HEIGHT}px + ${space[8]})`,
-        pb: bas ? space[24] : SPACE_BAS,
-        ...sx,
-      }}
-    >
-      {children}
+const Page = ({ sansBarre = false, gap = space[12], bas = null, children, sx }) => {
+  // Lu une seule fois, au montage.
+  const [apresChargement] = useState(consommerFinChargement)
+  return (
+    <Box sx={{
+      height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column',
+      animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
+      ...sansMouvement(),
+    }}>
+      <Box
+        sx={{
+          flex: '1 0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap,
+          px: space[16],
+          pt: sansBarre ? space[16] : `calc(${HEADER_HEIGHT}px + ${space[8]})`,
+          pb: bas ? space[24] : SPACE_BAS,
+          ...sx,
+        }}
+      >
+        {children}
+      </Box>
+      {bas}
     </Box>
-    {bas}
-  </Box>
-)
+  )
+}
 
 export default Page

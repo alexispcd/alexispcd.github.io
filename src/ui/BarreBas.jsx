@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import { SPACE_BAS, border, space } from '../styles/tokens'
 import { useBarreBasMessage } from './useMessage'
+import Apparition from './Apparition'
 
 /**
  * Barre du bas d'une page : planche `surface` sous un filet `line`, collée en bas
@@ -28,7 +29,6 @@ const BarreBas = ({ phrase, phraseId, children }) => {
         zIndex: 1100,
         display: 'flex',
         flexDirection: 'column',
-        gap: space[8],
         bgcolor: 'surface',
         borderTop: `${border.filet} solid`,
         borderColor: 'line',
@@ -37,11 +37,14 @@ const BarreBas = ({ phrase, phraseId, children }) => {
         pb: SPACE_BAS,
       }}
     >
-      {phrase && (
-        <Typography id={phraseId} variant="secondaire" sx={{ color: 'muted', textAlign: 'center' }}>
-          {phrase}
-        </Typography>
-      )}
+      {/* La phrase s'ouvre et se referme en hauteur : les boutons ne sautent pas. */}
+      <Apparition ouvert={Boolean(phrase)} sx={{ pb: space[8] }}>
+        {phrase && (
+          <Typography id={phraseId} variant="secondaire" sx={{ color: 'muted', textAlign: 'center' }}>
+            {phrase}
+          </Typography>
+        )}
+      </Apparition>
       <Box sx={{ display: 'flex', gap: space[8] }}>
         {children}
       </Box>

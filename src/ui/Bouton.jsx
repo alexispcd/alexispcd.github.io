@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, avecRetour, transition } from '../styles/motion'
+import Apparition from './Apparition'
 import { focusContour, sansMouvement } from './appui'
 
 const COULEURS = {
@@ -65,10 +66,14 @@ const Bouton = ({
     </ButtonBase>
   )
 
-  if (!raisonAffichee) return bouton
+  // Sans raison possible, le bouton seul. Avec une raison, le même arbre que le bouton
+  // soit actif ou non (il garde son focus), et la raison s'ouvre en hauteur au-dessus.
+  if (!raison || raisonDansBarre) return bouton
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], width: pleineLargeur ? '100%' : 'auto' }}>
-      <Typography id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{raison}</Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: pleineLargeur ? 'stretch' : 'flex-start', width: pleineLargeur ? '100%' : 'auto' }}>
+      <Apparition ouvert={raisonAffichee} sx={{ pb: space[8] }}>
+        <Typography id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{raison}</Typography>
+      </Apparition>
       {bouton}
     </Box>
   )

@@ -81,7 +81,16 @@ const CaseRonde = ({ coche }) => (
       ...sansMouvement(),
     }}
   >
-    {coche && <Coche taille={16} />}
+    {/* La coche grossit en arrivant, rapetisse en partant (comme MarqueSeance). */}
+    <Box component="span" sx={{
+      display: 'flex',
+      transform: coche ? 'scale(1)' : 'scale(0)',
+      opacity: coche ? 1 : 0,
+      transition: transition(['transform', 'opacity'], coche ? DURATION.open : DURATION.close),
+      ...sansMouvement(),
+    }}>
+      <Coche taille={16} />
+    </Box>
   </Box>
 )
 

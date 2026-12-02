@@ -1,4 +1,6 @@
 import { Box } from '@mui/material'
+import { DURATION, transition } from '../styles/motion'
+import { sansMouvement } from './appui'
 import { border, radius, size, space, textStyles } from '../styles/tokens'
 
 const LONGUEUR = 8
@@ -35,9 +37,12 @@ const CasesCode = ({ valeur = '', onChange, lectureSeule = false }) => {
             alignItems: 'center',
             justifyContent: 'center',
             boxSizing: 'border-box',
-            ...(i === courante
-              ? { outline: `${border.contour} solid var(--ink)`, outlineOffset: `-${border.contour}` }
-              : {}),
+            // Le contour glisse d'une case à l'autre en fondu.
+            outline: `${border.contour} solid`,
+            outlineColor: i === courante ? 'var(--ink)' : 'transparent',
+            outlineOffset: `-${border.contour}`,
+            transition: transition('outline-color', DURATION.fade),
+            ...sansMouvement(),
           }}
         >
           {chiffres[i] ?? ''}
