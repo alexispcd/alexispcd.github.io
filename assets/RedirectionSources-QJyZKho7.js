@@ -1,1 +1,0 @@
-import{In as e,Wn as t,Zn as n}from"./MessageProvider-C4ueB9l_.js";var r=e(),i=()=>{let{search:e}=n();return(0,r.jsx)(t,{to:{pathname:`/compte/sources`,search:e},replace:!0})};export{i as default};

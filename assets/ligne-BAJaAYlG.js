@@ -1,1 +1,0 @@
-import{Q as e,X as t,dt as n}from"./MessageProvider-C4ueB9l_.js";var r={display:`flex`,alignItems:`center`,gap:n[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...t,...e};export{r as t};

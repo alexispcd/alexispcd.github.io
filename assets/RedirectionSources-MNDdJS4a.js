@@ -1,0 +1,1 @@
+import{$n as e,Kn as t,Rn as n}from"./MessageProvider--QkFNSxF.js";var r=n(),i=()=>{let{search:n}=e();return(0,r.jsx)(t,{to:{pathname:`/compte/sources`,search:n},replace:!0})};export{i as default};

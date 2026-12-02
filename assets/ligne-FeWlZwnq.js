@@ -1,0 +1,1 @@
+import{Q as e,et as t,pt as n}from"./MessageProvider--QkFNSxF.js";var r={display:`flex`,alignItems:`center`,gap:n[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...e,...t};export{r as t};
