@@ -16,11 +16,9 @@ import { Croix } from '../ui/Icones'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import EnTete from './EnTete'
-import { PRIORITES } from './jours'
-import { ajouterTache, getTache, modifierTache } from './donnees'
+import { PRIORITES, aujourdhuiLocal } from './jours'
+import { getTache, modifierTache } from './donnees'
 
-// Ajout : l'IA estime l'effort avant la réponse (15 s au plus côté serveur).
-const DUREE_AJOUT = 3000
 const EFFORTS = [
   { valeur: 1, libelle: '1 point' },
   { valeur: 2, libelle: '2 points' },
@@ -36,7 +34,20 @@ const Etiquette = ({ children, htmlFor }) => (
   <Typography variant="etiquette" component="label" htmlFor={htmlFor} sx={{ color: 'muted' }}>{children}</Typography>
 )
 
-const vide = { title: '', deadline: '', priority: 'normale', points: null, notes: '' }
+const MODES = [
+  { valeur: 'auto', libelle: 'Automatique' },
+  { valeur: 'fixe', libelle: 'Jour fixe' },
+]
+
+const vide = { title: '', deadline: '', priority: 'normale', points: null, notes: '', mode: 'auto', jour: '', rappel: '' }
+
+/** « 2026-12-03T09:00 » : instant ISO en heure locale, pour un champ datetime-local. */
+const versChampLocal = (iso) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const deux = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}T${deux(d.getHours())}:${deux(d.getMinutes())}`
+}
 
 const depuis = (t) => ({
   title: t.title ?? '',
@@ -44,6 +55,9 @@ const depuis = (t) => ({
   priority: t.priority ?? 'normale',
   points: t.points,
   notes: t.notes ?? '',
+  mode: t.fixed ? 'fixe' : 'auto',
+  jour: t.scheduled_date ?? '',
+  rappel: versChampLocal(t.remind_at),
 })
 
 /** Champs changés par rapport à la tâche d'origine, au format de la fonction `taches`. */
@@ -54,24 +68,28 @@ const changements = (avant, apres) => {
   if (apres.priority !== avant.priority) champs.priority = apres.priority
   if (apres.points !== avant.points && apres.points !== null) champs.points = apres.points
   if (apres.notes.trim() !== avant.notes.trim()) champs.notes = apres.notes.trim() || null
+  if (apres.mode !== avant.mode || (apres.mode === 'fixe' && apres.jour !== avant.jour)) {
+    champs.fixe = apres.mode === 'fixe'
+    if (champs.fixe) champs.jour = apres.jour
+  }
+  if (apres.rappel !== avant.rappel) champs.rappel = apres.rappel || null
   return champs
 }
 
-/** Ajouter une tâche (/ajouter) ou la modifier (/tache/:id/modifier). */
+/**
+ * Modifier une tâche (/tache/:id/modifier). L'ajout se fait dans la liste, par le
+ * champ en bas de chaque jour (SaisieJour).
+ */
 const FormulairePage = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const modification = Boolean(id)
-  const [etat, setEtat] = useState(() => (modification
-    ? { status: 'loading', origine: null, saisie: vide, essai: 0 }
-    : { status: 'ready', origine: null, saisie: vide, essai: 0 }))
+  const [etat, setEtat] = useState({ status: 'loading', origine: null, saisie: vide, essai: 0 })
   const attente = useFinAttente(etat.status === 'loading')
 
   const retour = () => (location.key === 'default' ? navigate('/', { replace: true }) : navigate(-1))
 
   useEffect(() => {
-    if (!modification) return undefined
     let annule = false
     getTache(id).then(
       (t) => {
@@ -85,40 +103,33 @@ const FormulairePage = () => {
       },
     )
     return () => { annule = true }
-  }, [id, modification, etat.essai])
+  }, [id, etat.essai])
 
   const envoi = useAction({
-    attente: modification ? 'Enregistrement de la tâche' : 'Ajout de ta tâche',
-    duree: modification ? DUREES.enregistrement : DUREE_AJOUT,
-    succes: (reponse) => reponse?.message ?? null,
-    echec: modification ? "La tâche n'a pas pu être enregistrée. Réessaie." : "La tâche n'a pas pu être ajoutée. Réessaie.",
+    attente: 'Enregistrement de la tâche',
+    duree: DUREES.enregistrement,
+    echec: "La tâche n'a pas pu être enregistrée. Réessaie.",
   })
 
   const saisie = etat.saisie
   const changer = (champs) => setEtat((e) => ({ ...e, saisie: { ...e.saisie, ...champs } }))
   const titreVide = saisie.title.trim() === ''
-  const aEnvoyer = modification && etat.origine ? changements(etat.origine, saisie) : null
-  const rienAChanger = modification && aEnvoyer && Object.keys(aEnvoyer).length === 0
+  const jourManquant = saisie.mode === 'fixe' && !saisie.jour
+  const raison = titreVide ? "Écris ce qu'il faut faire." : jourManquant ? 'Choisis le jour.' : undefined
+  const aEnvoyer = etat.origine ? changements(etat.origine, saisie) : null
+  const rienAChanger = aEnvoyer && Object.keys(aEnvoyer).length === 0
 
   const envoyer = async () => {
-    if (titreVide) return
+    if (raison) return
     if (rienAChanger) {
       retour()
       return
     }
-    const { ok } = await envoi.lancer(() => (modification
-      ? modifierTache(id, aEnvoyer)
-      : ajouterTache({
-          title: saisie.title.trim(),
-          deadline: saisie.deadline || null,
-          priority: saisie.priority,
-          notes: saisie.notes.trim() || null,
-        })))
+    const { ok } = await envoi.lancer(() => modifierTache(id, aEnvoyer))
     if (ok) retour()
   }
 
-  const titrePage = modification ? 'Modifier la tâche' : 'Nouvelle tâche'
-  const entete = <EnTete titre={titrePage} onBack={retour} />
+  const entete = <EnTete titre="Modifier la tâche" onBack={retour} />
 
   if (attente.visible) {
     return (
@@ -144,14 +155,14 @@ const FormulairePage = () => {
   }
 
   const bas = (
-    <BarreBas phrase={titreVide ? "Écris ce qu'il faut faire." : undefined}>
+    <BarreBas phrase={raison}>
       {envoi.barre.visible ? (
         <BarreAttente place="barre" {...envoi.barre} sx={{ flex: 1 }} />
       ) : (
         <>
           <Bouton variante="chip" onClick={retour} sx={{ flex: 1 }}>Annuler</Bouton>
-          <Bouton onClick={envoyer} disabled={titreVide} raisonDansBarre sx={{ flex: 2 }}>
-            {modification ? 'Enregistrer' : 'Ajouter'}
+          <Bouton onClick={envoyer} disabled={Boolean(raison)} raisonDansBarre sx={{ flex: 2 }}>
+            Enregistrer
           </Bouton>
         </>
       )}
@@ -168,11 +179,52 @@ const FormulairePage = () => {
           value={saisie.title}
           onChange={(e) => changer({ title: e.target.value.slice(0, 200) })}
           placeholder="Renvoyer le dossier de la mutuelle"
-          autoFocus={!modification}
           multiline
           maxRows={4}
           sx={champ}
         />
+      </Carte>
+
+      <Carte sx={{ gap: space[8] }}>
+        <Etiquette>Jour</Etiquette>
+        <ControleSegmente
+          label="Jour"
+          options={MODES}
+          valeur={saisie.mode}
+          onChange={(mode) => changer({ mode, jour: saisie.jour && saisie.jour >= aujourdhuiLocal() ? saisie.jour : aujourdhuiLocal() })}
+        />
+        {saisie.mode === 'fixe' ? (
+          <InputBase
+            type="date"
+            value={saisie.jour}
+            onChange={(e) => changer({ jour: e.target.value })}
+            inputProps={{ min: aujourdhuiLocal(), 'aria-label': 'Jour fixe' }}
+            sx={champ}
+          />
+        ) : (
+          <Typography variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Typography>
+        )}
+      </Carte>
+
+      <Carte sx={{ gap: space[8] }}>
+        <Etiquette htmlFor="tache-rappel">Rappel</Etiquette>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+          <InputBase
+            id="tache-rappel"
+            type="datetime-local"
+            value={saisie.rappel}
+            onChange={(e) => changer({ rappel: e.target.value })}
+            sx={{ ...champ, flex: 1 }}
+          />
+          {saisie.rappel && (
+            <BoutonIcone label="Retirer le rappel" onClick={() => changer({ rappel: '' })}>
+              <Croix />
+            </BoutonIcone>
+          )}
+        </Box>
+        {!saisie.rappel && (
+          <Typography variant="secondaire" sx={{ color: 'muted' }}>Facultatif : une notification à cette heure-là.</Typography>
+        )}
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>
@@ -206,17 +258,15 @@ const FormulairePage = () => {
         />
       </Carte>
 
-      {modification && (
-        <Carte sx={{ gap: space[8] }}>
-          <Etiquette>Effort</Etiquette>
-          <ControleSegmente
-            label="Effort"
-            options={EFFORTS}
-            valeur={saisie.points ?? 2}
-            onChange={(points) => changer({ points })}
-          />
-        </Carte>
-      )}
+      <Carte sx={{ gap: space[8] }}>
+        <Etiquette>Effort</Etiquette>
+        <ControleSegmente
+          label="Effort"
+          options={EFFORTS}
+          valeur={saisie.points ?? 2}
+          onChange={(points) => changer({ points })}
+        />
+      </Carte>
 
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="tache-notes">Précisions</Etiquette>

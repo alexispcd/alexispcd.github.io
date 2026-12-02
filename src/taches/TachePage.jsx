@@ -20,7 +20,7 @@ import { useMessage } from '../ui/useMessage'
 import EnTete from './EnTete'
 import CaseTache from './CaseTache'
 import {
-  aujourdhuiLocal, dateCourte, formatEcheance, jourAffiche, libellePoints, libellePriorite, nomJour, pointsDe,
+  aujourdhuiLocal, dateCourte, formatEcheance, jourAffiche, libelleHeure, libellePoints, libellePriorite, nomJour, pointsDe,
 } from './jours'
 import { cocherEtape, expliquerTache, getTache, rouvrirTache, supprimerTache, terminerTache } from './donnees'
 
@@ -170,6 +170,11 @@ const TachePage = () => {
         <Typography variant="titre-section" component="h1" sx={faite ? { textDecoration: 'line-through', color: 'muted' } : null}>
           {tache.title}
         </Typography>
+        {!faite && (tache.fixed || tache.remind_at) && (
+          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+            {[tache.fixed && 'Jour fixe', tache.remind_at && `Rappel à ${libelleHeure(tache.remind_at)}`].filter(Boolean).join(' · ')}
+          </Typography>
+        )}
         <Box component="dl" sx={{
           m: 0, mt: space[4], pt: space[12], borderTop: '1px solid', borderColor: 'line',
           display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: space[8],

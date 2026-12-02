@@ -92,3 +92,27 @@ export const Alerte = (props) => (
     <line x1="12" y1="16.5" x2="12" y2="16.6" />
   </Trait>
 )
+
+// Épingle : tâche posée sur un jour fixe (Tâches).
+export const Epingle = (props) => (
+  <Trait {...props}>
+    <line x1="12" y1="17" x2="12" y2="22" />
+    <path d="M5 17h14v-1.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2Z" />
+  </Trait>
+)
+
+// Envoyer : flèche vers le haut, au bout d'un champ d'une ligne.
+export const Envoyer = (props) => (
+  <Trait {...props}>
+    <line x1="12" y1="19" x2="12" y2="5" />
+    <polyline points="6 11 12 5 18 11" />
+  </Trait>
+)
+
+// Cloche : rappel à une heure précise.
+export const Cloche = (props) => (
+  <Trait {...props}>
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+  </Trait>
+)

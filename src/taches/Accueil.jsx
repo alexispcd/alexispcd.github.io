@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
-import { space } from '../styles/tokens'
+import { SPACE_BAS, space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
 import Carte from '../ui/Carte'
-import Bouton from '../ui/Bouton'
 import BoutonIcone from '../ui/BoutonIcone'
-import BarreBas from '../ui/BarreBas'
 import BarreAttente from '../ui/BarreAttente'
-import { Plus, TroisPoints } from '../ui/Icones'
+import { TroisPoints } from '../ui/Icones'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
 import CarteSysteme from '../components/CarteSysteme'
 import LigneTache from './LigneTache'
+import SaisieJour from './SaisieJour'
 import Points from './Points'
 import { useGlisser } from './useGlisser'
 import { aujourdhuiLocal, deplacerLocal, pointsDe, sectionsParJour } from './jours'
@@ -25,7 +24,10 @@ let derniere = null
 
 const lire = () => getTaches(aujourdhuiLocal())
 
-/** Accueil : une carte par jour, d'aujourd'hui au dernier jour qui a une tâche. */
+/**
+ * Accueil : une carte par jour, d'aujourd'hui au dernier jour qui a une tâche, avec
+ * en bas de chaque jour un champ pour ajouter une tâche (SaisieJour).
+ */
 const Accueil = () => {
   const navigate = useNavigate()
   const { afficher } = useMessage()
@@ -108,7 +110,7 @@ const Accueil = () => {
 
   return (
     <Box ref={conteneurRef} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24], px: space[16], pt: space[16], pb: space[24] }}>
+      <Box sx={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24], px: space[16], pt: space[16], pb: `calc(${SPACE_BAS} + 8px)` }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography variant="titre-app" component="h1">Tâches</Typography>
           <BoutonIcone label="Réglages" compte onClick={() => navigate('/reglages')}>
@@ -141,11 +143,7 @@ const Accueil = () => {
                   outlineOffset: '-2px',
                 }}
               >
-                {taches.length === 0 ? (
-                  <Typography variant="secondaire" sx={{ color: 'muted', minHeight: '48px', display: 'flex', alignItems: 'center', px: space[16] }}>
-                    Rien de prévu
-                  </Typography>
-                ) : taches.map((t, i) => (
+                {taches.map((t, i) => (
                   <LigneTache
                     key={t.id}
                     tache={t}
@@ -157,18 +155,12 @@ const Accueil = () => {
                     onOuvrir={() => { if (!clicIgnore()) navigate(`/tache/${t.id}`) }}
                   />
                 ))}
+                <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
               </Carte>
             </Box>
           )
         })}
       </Box>
-
-      <BarreBas>
-        <Bouton pleineLargeur onClick={() => navigate('/ajouter')} sx={{ gap: space[8] }}>
-          <Plus taille={18} />
-          Ajouter une tâche
-        </Bouton>
-      </BarreBas>
 
       {glisse && (
         <Box

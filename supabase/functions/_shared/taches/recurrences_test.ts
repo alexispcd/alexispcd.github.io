@@ -1,6 +1,6 @@
 // Tests des récurrences et de la lecture des réponses de l'IA. Exécution : deno test recurrences_test.ts
 import { assertEquals } from "jsr:@std/assert@1"
-import { lireExplication, lirePoints } from "./ia.ts"
+import { calendrier, lireAnalyse, lireExplication, lirePoints } from "./ia.ts"
 import { ajouterMois, echeancesArrivees, echeanceSuivante, estDate } from "./recurrences.ts"
 
 Deno.test("estDate : seulement des dates calendaires valides", () => {
@@ -56,4 +56,26 @@ Deno.test("lireExplication : étapes non vides, tirets longs retirés", () => {
     explication: "Va sur le site.",
   })
   assertEquals(lireExplication('{"etapes": [], "explication": "x"}'), null)
+})
+
+Deno.test("calendrier : jours nommés à partir d'aujourd'hui", () => {
+  const lignes = calendrier("2026-12-02").split("\n")
+  assertEquals(lignes[0], "mercredi 2026-12-02 (aujourd'hui)")
+  assertEquals(lignes[1], "jeudi 2026-12-03 (demain)")
+  assertEquals(lignes.length, 21)
+})
+
+Deno.test("lireAnalyse : champs vérifiés, dates passées et heures invalides écartées", () => {
+  const ok = lireAnalyse(
+    '{"titre": "Appeler le garage", "jour": "2026-12-03", "echeance": "2026-12-05", "heure": "9:00", "priorite": "haute", "points": 1, "precisions": ""}',
+    "2026-12-02",
+  )
+  assertEquals(ok, {
+    titre: "Appeler le garage", jour: "2026-12-03", echeance: null, heure: "09:00",
+    priorite: "haute", points: 1, precisions: null,
+  })
+  const passe = lireAnalyse('{"titre": "A", "jour": "2026-12-01", "echeance": "2026-12-01", "heure": "25:00", "priorite": "x", "points": 5}', "2026-12-02")
+  assertEquals(passe, { titre: "A", jour: null, echeance: null, heure: null, priorite: "normale", points: null, precisions: null })
+  assertEquals(lireAnalyse('{"titre": ""}', "2026-12-02"), null)
+  assertEquals(lireAnalyse("pas du json", "2026-12-02"), null)
 })

@@ -169,3 +169,21 @@ Deno.test("tâche glissée hors d'aujourd'hui : elle libère sa place", () => {
   assertEquals(p.get(glissee.id)?.scheduled_date, "2026-12-05")
   assertEquals(p.get(nouvelle.id), { scheduled_date: MARDI, depasse: false })
 })
+
+Deno.test("jour fixe : la tâche ne bouge pas et prend sa place ce jour-là", () => {
+  const fixee = tache({ scheduled_date: "2026-12-02", points: 3, fixed: true })
+  const autre = tache({ points: 1 })
+  const p = planifier([fixee, autre], CAPACITE, NUIT)
+  assertEquals(p.has(fixee.id), false)
+  // Mardi a la place ; mercredi est plein avec la tâche fixée.
+  assertEquals(p.get(autre.id)?.scheduled_date, MARDI)
+  const deux = [tache({ points: 2 }), tache({ points: 2 })]
+  const q = planifier([fixee, ...deux], CAPACITE, NUIT)
+  assertEquals(deux.map((t) => q.get(t.id)?.scheduled_date), [MARDI, "2026-12-03"])
+})
+
+Deno.test("jour fixe passé : la tâche redevient automatique", () => {
+  const passee = tache({ scheduled_date: "2026-11-30", fixed: true })
+  const p = planifier([passee], CAPACITE, NUIT)
+  assertEquals(p.get(passee.id)?.scheduled_date, MARDI)
+})

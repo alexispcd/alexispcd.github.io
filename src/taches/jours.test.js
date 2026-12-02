@@ -71,7 +71,8 @@ test('faite en avance : reste sur son jour prévu', () => {
 })
 
 test('sous-ligne : échéance, sinon étapes faites', () => {
-  assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), '04/12')
+  assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), 'Avant le 04/12')
+  assert.equal(sousLigne(tache({ deadline: '2026-12-04', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), 'Rappel à 9h30 · Avant le 04/12')
   assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: true }, { titre: 'b', fait: false }] })), '1 étape sur 2')
   assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: false }] })), null)
   assert.equal(sousLigne(tache()), null)

@@ -7,7 +7,8 @@
 //   points ; tant que l'IA n'a pas estimé, elle compte pour POINTS_PAR_DEFAUT.
 // - Une tâche faite compte toujours dans la capacité du jour où elle était prévue,
 //   même faite en avance : ce jour-là ne récupère pas sa place.
-// - Les tâches figées (celles d'aujourd'hui une fois la journée lancée) ne bougent pas.
+// - Les tâches figées ne bougent pas : celles d'aujourd'hui une fois la journée lancée,
+//   et celles posées sur un jour fixe (aujourd'hui ou après).
 // - Ordre de placement : deadline proche (sous URGENCE_JOURS), puis priorité
 //   (haute, normale, basse), puis nombre de reports, puis deadline, puis ancienneté.
 // - Une tâche glissée à la main (option `epinglee`) passe en premier sur son jour
@@ -43,6 +44,8 @@ export interface Tache {
   done_on: string | null
   postpone_count: number
   created_at: string
+  /** Jour fixe : la tâche reste sur scheduled_date. */
+  fixed?: boolean
 }
 
 export interface Placement {
@@ -98,11 +101,15 @@ export const ordreDePlacement = (taches: Tache[], debut: string): Tache[] =>
   })
 
 /**
- * Tâches figées : à faire, prévues aujourd'hui, une fois la journée lancée.
- * Les tâches en retard (prévues avant aujourd'hui) ne sont jamais figées.
+ * Tâches figées : à faire, prévues aujourd'hui une fois la journée lancée, ou posées
+ * sur un jour fixe à venir. Les tâches en retard (prévues avant aujourd'hui) ne sont
+ * jamais figées.
  */
 export const estFigee = (t: Tache, options: Options): boolean =>
-  options.journeeLancee && t.status === "todo" && t.scheduled_date === options.aujourdhui
+  t.status === "todo" && t.scheduled_date !== null && (
+    (options.journeeLancee && t.scheduled_date === options.aujourdhui) ||
+    (t.fixed === true && t.scheduled_date >= options.aujourdhui)
+  )
 
 /** Tâches à faire restées sur un jour passé : le recalcul de la nuit les reporte. */
 export const tachesEnRetard = (taches: Tache[], aujourdhui: string): string[] =>
@@ -129,14 +136,14 @@ export const planifier = (
       const jour = t.scheduled_date ?? t.done_on
       if (jour !== null && jour >= aujourdhui) ajouter(jour, pointsDe(t))
     }
-    if (estFigee(t, options)) ajouter(aujourdhui, pointsDe(t))
+    if (estFigee(t, options)) ajouter(t.scheduled_date!, pointsDe(t))
   }
 
   const placements = new Map<string, Placement>()
   const epingle = epinglee ? taches.find((t) => t.id === epinglee.id && t.status === "todo") : undefined
   if (epingle && epinglee) {
     // Retirée de la charge d'aujourd'hui si elle y était figée, puis posée sur son jour.
-    if (estFigee(epingle, options)) ajouter(aujourdhui, -pointsDe(epingle))
+    if (estFigee(epingle, options)) ajouter(epingle.scheduled_date!, -pointsDe(epingle))
     const depasse = reste(epinglee.jour) < pointsDe(epingle)
     ajouter(epinglee.jour, pointsDe(epingle))
     placements.set(epingle.id, { scheduled_date: epinglee.jour, depasse })

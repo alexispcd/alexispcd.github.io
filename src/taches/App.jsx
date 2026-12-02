@@ -42,7 +42,6 @@ const router = createHashRouter([{
   errorElement: <Erreur />,
   children: [
     { path: '/', element: <Accueil /> },
-    { path: '/ajouter', element: <FormulairePage /> },
     { path: '/tache/:id', element: <TachePage /> },
     { path: '/tache/:id/modifier', element: <FormulairePage /> },
     { path: '/reglages', element: <ReglagesPage /> },

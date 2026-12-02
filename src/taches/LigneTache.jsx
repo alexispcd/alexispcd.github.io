@@ -1,5 +1,6 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { focusContourInterieur } from '../ui/appui'
+import { Epingle } from '../ui/Icones'
 import CaseTache from './CaseTache'
 import Points from './Points'
 import { DUREE_APPUI } from './useGlisser'
@@ -45,6 +46,11 @@ const LigneTache = ({ tache, premiere, enAppui, souleve, poignees, onCocher, onO
           </Typography>
           {sous && <Typography variant="secondaire" sx={{ color: 'muted' }}>{sous}</Typography>}
         </Box>
+        {tache.fixed && !faite && (
+          <Box component="span" sx={{ color: 'muted', display: 'flex' }}>
+            <Epingle taille={16} titre="Jour fixe" />
+          </Box>
+        )}
         <Points points={pointsDe(tache)} attenue={faite} />
       </ButtonBase>
     </Box>

@@ -95,15 +95,27 @@ export const sectionsParJour = (taches, aujourdhui) => {
   return sections
 }
 
-/** Sous-ligne d'une tâche : échéance, sinon avancement des étapes, sinon rien. */
+/** « 9h », « 9h30 » : heure locale d'un instant ISO. */
+export const libelleHeure = (instant) => {
+  const date = new Date(instant)
+  const minutes = date.getMinutes()
+  return minutes === 0 ? `${date.getHours()}h` : `${date.getHours()}h${String(minutes).padStart(2, '0')}`
+}
+
+/**
+ * Sous-ligne d'une tâche : rappel (« Rappel à 9h »), échéance (« Avant le 04/12 »),
+ * sinon avancement des étapes, parties séparées par « · » ; null s'il n'y a rien.
+ */
 export const sousLigne = (tache) => {
-  if (tache.deadline) return formatEcheance(tache.deadline)
+  const parts = []
+  if (tache.status === 'todo' && tache.remind_at) parts.push(`Rappel à ${libelleHeure(tache.remind_at)}`)
+  if (tache.deadline) parts.push(`Avant le ${formatEcheance(tache.deadline)}`)
   const etapes = Array.isArray(tache.steps) ? tache.steps : []
-  if (tache.status === 'todo' && etapes.length > 0) {
+  if (parts.length === 0 && tache.status === 'todo' && etapes.length > 0) {
     const faites = etapes.filter((e) => e.fait).length
-    if (faites > 0) return `${faites} étape${faites > 1 ? 's' : ''} sur ${etapes.length}`
+    if (faites > 0) parts.push(`${faites} étape${faites > 1 ? 's' : ''} sur ${etapes.length}`)
   }
-  return null
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 /** Points comptés : 2 tant que l'IA n'a pas estimé (miroir de POINTS_PAR_DEFAUT). */
