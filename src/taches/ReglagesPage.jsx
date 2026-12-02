@@ -22,7 +22,7 @@ import BlocRappels from './BlocRappels'
 import { dateCourte, libelleRecurrence } from './jours'
 import { enregistrerCapacites, getReglages, nouveauJeton, supprimerRecurrence } from './donnees'
 
-const URL_FONCTION = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/taches`
+const URL_FONCTION = `${import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/taches`
 
 const Titre = ({ children }) => (
   <Typography variant="titre-section" component="h2">{children}</Typography>
