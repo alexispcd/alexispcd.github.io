@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { SPACE_BAS, space } from '../styles/tokens'
@@ -18,6 +18,7 @@ import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
 import EnTete from './EnTete'
 import LigneTache from './LigneTache'
+import RepereDepot from './RepereDepot'
 import CaseTache from './CaseTache'
 import SaisieJour from './SaisieJour'
 import FeuilleModifier from './FeuilleModifier'
@@ -95,6 +96,8 @@ const Accueil = () => {
 
   // Cocher : la case se remplit et le titre se barre tout de suite, la ligne descend
   // en bas de son jour un peu après. L'appel part aussitôt ; un échec remet la tâche.
+  // Rouvrir : le trait s'efface tout de suite ; le serveur replace la tâche (elle peut
+  // changer de jour), donc la ligne attend sa vraie place et ne glisse qu'une fois.
   const cocher = async (tache) => {
     if (enCours.current.has(tache.id)) return
     enCours.current.add(tache.id)
@@ -104,32 +107,43 @@ const Accueil = () => {
       (valeur) => ({ valeur }),
       (erreur) => ({ erreur }),
     )
+    if (faite) {
+      const [, { erreur }] = await Promise.all([attendre(DELAI_DESCENTE), appel])
+      const liste = erreur ? null : await lire().catch((err) => {
+        console.error('[taches] relecture', err)
+        return null
+      })
+      enCours.current.delete(tache.id)
+      if (erreur) afficher(texteErreur(erreur, "La tâche n'a pas pu être rouverte. Réessaie."))
+      else poser(liste ?? (gardee.taches ?? []).map((t) => (t.id === tache.id ? { ...t, status: 'todo', done_on: null } : t)))
+      marquer(tache.id, null)
+      return
+    }
     await attendre(DELAI_DESCENTE)
-    remplacer({ ...tache, status: faite ? 'todo' : 'done', done_on: faite ? null : aujourdhuiLocal() })
+    remplacer({ ...tache, status: 'done', done_on: aujourdhuiLocal() })
     marquer(tache.id, null)
     const { valeur, erreur } = await appel
     enCours.current.delete(tache.id)
     if (erreur) {
       remplacer(tache)
-      afficher(texteErreur(erreur, faite ? "La tâche n'a pas pu être rouverte. Réessaie." : "La tâche n'a pas pu être cochée. Réessaie."))
+      afficher(texteErreur(erreur, "La tâche n'a pas pu être cochée. Réessaie."))
       return
     }
-    if (faite) relire()
-    else if (valeur?.tache) remplacer(valeur.tache)
+    if (valeur?.tache) remplacer(valeur.tache)
   }
 
   const { depuis: flipDepuis, sortir } = useFlip(conteneurRef, etat.taches, tour)
 
-  // Ligne lâchée : elle repart de la place de la copie vers sa place (nouveau jour ou
-  // le sien), puis l'appel part.
-  const lacher = async (id, rect, jour) => {
+  // Ligne lâchée : elle repart de la place de la copie vers sa place (le point de dépôt,
+  // ou la sienne), puis l'appel part.
+  const lacher = async (id, rect, depot) => {
     flipDepuis(id, rect)
     setTour((t) => t + 1)
-    if (!jour) return
+    if (!depot) return
     const avant = gardee.taches
-    poser(deplacerLocal(avant, id, jour))
+    poser(deplacerLocal(avant, id, depot.jour, depot.avant, aujourdhuiLocal()))
     try {
-      await deplacerTache(id, jour)
+      await deplacerTache(id, depot.jour, depot.avant)
       relire()
     } catch (e) {
       poser(avant)
@@ -137,7 +151,7 @@ const Accueil = () => {
     }
   }
 
-  const { poignees, section, appui, glisse, cible: jourVise, clicIgnore } = useGlisser({ conteneurRef, onLacher: lacher })
+  const { poignees, section, appui, glisse, cible: depot, clicIgnore } = useGlisser({ conteneurRef, onLacher: lacher })
 
   const modification = useAction({
     attente: 'Enregistrement de la tâche',
@@ -225,7 +239,11 @@ const Accueil = () => {
             onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
           />
         ) : sections.map(({ jour, nom, date, taches }) => {
-          const estCible = glisse && jourVise === jour && glisse.jour !== jour
+          const estCible = glisse && depot?.jour === jour && glisse.jour !== jour
+          // Repère du point de dépôt : seulement s'il change la place de la tâche.
+          const repere = glisse && depot?.jour === jour
+            && (depot.jour !== glisse.depart.jour || depot.avant !== glisse.depart.avant)
+            ? depot.avant : undefined
           return (
             <Box key={jour} component="section" data-flip={`jour-${jour}`} sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
               <Typography variant="titre-section" component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: space[8] }}>
@@ -248,8 +266,9 @@ const Accueil = () => {
                 }}
               >
                 {taches.map((t, i) => (
+                  <Fragment key={t.id}>
+                  {repere === t.id && <RepereDepot />}
                   <LigneTache
-                    key={t.id}
                     tache={t}
                     faite={devance.get(t.id) ?? t.status === 'done'}
                     premiere={i === 0}
@@ -259,7 +278,9 @@ const Accueil = () => {
                     onCocher={() => cocher(t)}
                     onOuvrir={() => ouvrir(t)}
                   />
+                  </Fragment>
                 ))}
+                {repere === null && <RepereDepot />}
                 <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
               </Carte>
             </Box>

@@ -18,9 +18,11 @@ const DUREE_TRAIT = 420
  * - enAppui : fond qui grise ; souleve : la ligne reste en place, estompée.
  */
 const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCocher, onOuvrir }) => {
-  const sous = faite ? 'Faite' : sousLigne(tache)
+  // Sous-ligne de l'état réel : rien ne change de hauteur pendant que la ligne se barre
+  // ou se débarre, seulement quand elle change de place.
+  const sous = sousLigne(tache)
   return (
-    <Box data-flip={tache.id} sx={{
+    <Box data-flip={tache.id} data-flip-hauteur={tache.id} data-ligne={tache.id} sx={{
       display: 'flex', alignItems: 'center', minHeight: '60px',
       borderTop: premiere ? 'none' : '1px solid', borderColor: 'line',
       opacity: souleve ? 0.35 : 1,

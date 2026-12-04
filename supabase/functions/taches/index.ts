@@ -13,6 +13,7 @@ import {
   type Capacite, type Epinglee, type Options, planifier, type Priorite, PRIORITES, type Tache, tachesEnRetard,
 } from "../_shared/taches/planifier.ts"
 import { echeancesArrivees, estDate, type Unite } from "../_shared/taches/recurrences.ts"
+import { positionEntre } from "../_shared/taches/ordre.ts"
 import { phraseAjouts, phraseCibles, phraseListe } from "../_shared/taches/phrases.ts"
 import {
   estHeure, estHeureDuRappel, instantParis, momentParis, texteRappel,
@@ -260,10 +261,12 @@ async function replanifier(
   const placements = planifier(taches, capacite, { aujourdhui, journeeLancee, epinglee })
   const avant = new Map(taches.map((t) => [t.id, t.scheduled_date]))
   const changements = [...placements].filter(([id, p]) => avant.get(id) !== p.scheduled_date)
-  for (const [id, p] of changements) {
+  // Une tâche qui arrive sur un jour en prend la dernière place, dans l'ordre du calcul.
+  const arrivee = Date.now() / 1000
+  for (const [i, [id, p]] of changements.entries()) {
     const { error } = await ctx.admin
       .from("task_items")
-      .update({ scheduled_date: p.scheduled_date, updated_at: new Date().toISOString() })
+      .update({ scheduled_date: p.scheduled_date, position: arrivee + i / 1000, updated_at: new Date().toISOString() })
       .eq("user_id", ctx.userId)
       .eq("id", id)
     if (error) throw new Error(`task_items replanification: ${error.message}`)
@@ -517,10 +520,14 @@ async function modifier(ctx: Ctx, body: Body): Promise<Response> {
       if (body.jour !== undefined) {
         if (!estDate(body.jour) || body.jour < todayISO()) return json(400, BAD_INPUT)
         champs.scheduled_date = body.jour
+        champs.position = Date.now() / 1000
       } else {
         const tache = await chargerTache(ctx, id)
         if (!tache) return json(404, NOT_FOUND)
-        if (!tache.scheduled_date || (tache.scheduled_date as string) < todayISO()) champs.scheduled_date = todayISO()
+        if (!tache.scheduled_date || (tache.scheduled_date as string) < todayISO()) {
+          champs.scheduled_date = todayISO()
+          champs.position = Date.now() / 1000
+        }
       }
     }
   }
@@ -552,22 +559,56 @@ async function modifier(ctx: Ctx, body: Body): Promise<Response> {
 async function deplacer(ctx: Ctx, body: Body): Promise<Response> {
   const id = lireId(body.id)
   const jour = body.jour
-  if (!id || !estDate(jour) || jour < todayISO()) return json(400, BAD_INPUT)
+  // `avant` : la tâche devant laquelle poser celle-ci ; null : en dernier ; absent : la
+  // tâche garde sa place si elle reste sur son jour, sinon elle va en dernier.
+  const avant = body.avant === undefined || body.avant === null ? body.avant : lireId(body.avant)
+  if (!id || !estDate(jour) || jour < todayISO() || (body.avant != null && !avant) || avant === id) {
+    return json(400, BAD_INPUT)
+  }
   const tache = await chargerTache(ctx, id)
   if (!tache) return json(404, NOT_FOUND)
   if (tache.status !== "todo") return json(400, BAD_INPUT)
-  await deplacerId(ctx, id, jour, tache.fixed === true)
+  if (tache.scheduled_date !== jour) await deplacerId(ctx, id, jour, tache.fixed === true)
+  if (avant !== undefined) await placerDansJour(ctx, id, jour, avant as string | null)
   return json(200, { tache: await chargerTache(ctx, id) })
+}
+
+/**
+ * Place une tâche dans son jour : juste devant `avant` (au milieu des positions de ses
+ * deux voisines), ou en dernier si `avant` est null ou n'est pas sur ce jour.
+ */
+async function placerDansJour(ctx: Ctx, id: string, jour: string, avant: string | null): Promise<void> {
+  // Aujourd'hui, l'accueil montre aussi les tâches à faire en retard ou pas placées.
+  const duJour = jour === todayISO()
+    ? `scheduled_date.eq.${jour},and(status.eq.todo,or(scheduled_date.lt.${jour},scheduled_date.is.null))`
+    : `scheduled_date.eq.${jour}`
+  const { data, error } = await ctx.admin
+    .from("task_items")
+    .select("id, position")
+    .eq("user_id", ctx.userId)
+    .or(duJour)
+    .neq("id", id)
+    .order("position")
+    .order("created_at")
+  if (error) throw new Error(`task_items jour: ${error.message}`)
+  const voisines = (data ?? []) as { id: string; position: number }[]
+  const position = positionEntre(voisines, avant)
+  const { error: erreurMaj } = await ctx.admin
+    .from("task_items")
+    .update({ position, updated_at: new Date().toISOString() })
+    .eq("user_id", ctx.userId)
+    .eq("id", id)
+  if (erreurMaj) throw new Error(`task_items position: ${erreurMaj.message}`)
 }
 
 /** Déplace une tâche à faire ; `fixee` lu en base s'il n'est pas donné. */
 async function deplacerId(ctx: Ctx, id: string, jour: string, fixee?: boolean): Promise<void> {
   if (fixee === undefined) fixee = (await chargerTache(ctx, id))?.fixed === true
   if (fixee) {
-    // Tâche à jour fixe : elle reste fixée, sur le nouveau jour.
+    // Tâche à jour fixe : elle reste fixée, sur le nouveau jour, en dernier.
     const { error } = await ctx.admin
       .from("task_items")
-      .update({ scheduled_date: jour, updated_at: new Date().toISOString() })
+      .update({ scheduled_date: jour, position: Date.now() / 1000, updated_at: new Date().toISOString() })
       .eq("user_id", ctx.userId)
       .eq("id", id)
     if (error) throw new Error(`task_items déplacer: ${error.message}`)

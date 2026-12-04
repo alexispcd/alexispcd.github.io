@@ -12,19 +12,59 @@ const VITESSE_MAX = 14
 /** Place à l'écran de la copie qui suit le doigt. */
 const placeDe = (g) => ({ top: g.y - g.decalageY, left: g.x - g.decalageX })
 
+/** Jour sous le doigt : la carte qui le contient, sinon la plus proche. */
+const jourSous = (sections, y) => {
+  let meilleur = null
+  let distance = Infinity
+  for (const [jour, el] of sections) {
+    const r = el.getBoundingClientRect()
+    if (y >= r.top && y <= r.bottom) return jour
+    const d = Math.min(Math.abs(y - r.top), Math.abs(y - r.bottom))
+    if (d < distance) { distance = d; meilleur = jour }
+  }
+  return meilleur
+}
+
+/** Point de dépôt sous le doigt : devant la première ligne dont le milieu est plus bas. */
+const depotSous = (sections, y, id) => {
+  const jour = jourSous(sections, y)
+  const el = jour && sections.get(jour)
+  if (!el) return null
+  for (const ligne of el.querySelectorAll('[data-ligne]')) {
+    if (ligne.dataset.ligne === id) continue
+    const r = ligne.getBoundingClientRect()
+    if (y < r.top + r.height / 2) return { jour, avant: ligne.dataset.ligne }
+  }
+  return { jour, avant: null }
+}
+
+/** Point de dépôt de départ : la place actuelle de la ligne. */
+const placeActuelle = (sections, id, jour) => {
+  const el = sections.get(jour)
+  const ids = el ? [...el.querySelectorAll('[data-ligne]')].map((l) => l.dataset.ligne) : []
+  const i = ids.indexOf(id)
+  return { jour, avant: i === -1 ? null : ids[i + 1] ?? null }
+}
+
+/** Même point de dépôt. */
+const memeDepot = (a, b) => a === b || (a !== null && b !== null && a.jour === b.jour && a.avant === b.avant)
+
 /**
- * Appui long puis glisser d'une tâche d'un jour à l'autre.
+ * Appui long puis glisser d'une tâche : vers un autre jour, ou à une autre place de son
+ * jour. Le point de dépôt est { jour, avant } : la tâche se pose devant la ligne `avant`
+ * (id), ou en dernier si `avant` est null.
  * - conteneurRef : le conteneur qui défile (défilement auto près des bords).
- * - onLacher(id, rect, jour) : ligne lâchée ; rect ({ top, left }) est la place de la
- *   copie à l'écran, d'où la ligne repart en glissant ; jour : le jour visé s'il
- *   diffère du sien, sinon null (lâchée sur son jour ou glisser interrompu).
+ * - onLacher(id, rect, depot) : ligne lâchée ; rect ({ top, left }) est la place de la
+ *   copie à l'écran, d'où la ligne repart en glissant ; depot : le point de dépôt s'il
+ *   change quelque chose, sinon null (lâchée à sa place ou glisser interrompu).
  * Renvoie :
  * - poignees(tache, jour) : props à poser sur la zone touchable de la ligne ;
- * - section(jour) : ref à poser sur la carte d'un jour (cible de dépôt) ;
+ * - section(jour) : ref à poser sur la carte d'un jour (cible de dépôt), dont les lignes
+ *   portent data-ligne (id de la tâche) ;
  * - appui : id de la ligne en cours d'appui (fond qui grise) ;
  * - glisse : { tache, x, y, largeur, hauteur, decalageX, decalageY } pendant le glisser,
  *   décalages et taille pris sur la ligne entière ([data-flip]) ;
- * - cible : jour sous le doigt pendant le glisser ;
+ * - cible : point de dépôt sous le doigt pendant le glisser ({ jour, avant }) ;
  * - clicIgnore() : vrai une fois juste après un glisser (le toucher n'ouvre pas la tâche).
  */
 export const useGlisser = ({ conteneurRef, onLacher }) => {
@@ -41,17 +81,15 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
   const onLacherRef = useRef(onLacher)
   useEffect(() => { onLacherRef.current = onLacher })
 
-  const jourSous = (y) => {
-    let meilleur = null
-    let distance = Infinity
-    for (const [jour, el] of sections.current) {
-      const r = el.getBoundingClientRect()
-      if (y >= r.top && y <= r.bottom) return jour
-      const d = Math.min(Math.abs(y - r.top), Math.abs(y - r.bottom))
-      if (d < distance) { distance = d; meilleur = jour }
-    }
-    return meilleur
-  }
+  const suivre = useCallback((y) => {
+    const g = glisseRef.current
+    if (!g) return
+    const depot = depotSous(sections.current, y, g.tache.id)
+    if (!memeDepot(depot, cibleRef.current)) { cibleRef.current = depot; setCible(depot) }
+  }, [])
+
+  /** Dépôt à envoyer : null s'il ne change rien. */
+  const depotFinal = (g, depot) => (depot && !memeDepot(depot, g.depart) ? depot : null)
 
   const arreter = useCallback(() => {
     clearTimeout(minuterie.current)
@@ -82,8 +120,7 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
         else if (y > r.bottom - BORD_DEFILEMENT) pas = VITESSE_MAX * (1 - (r.bottom - y) / BORD_DEFILEMENT)
         if (pas !== 0) {
           el.scrollTop += Math.max(-VITESSE_MAX, Math.min(VITESSE_MAX, pas))
-          const jour = jourSous(y)
-          if (jour !== cibleRef.current) { cibleRef.current = jour; setCible(jour) }
+          suivre(y)
         }
       }
       image = requestAnimationFrame(defiler)
@@ -93,7 +130,7 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
       document.removeEventListener('touchmove', bloquer)
       cancelAnimationFrame(image)
     }
-  }, [actif, conteneurRef])
+  }, [actif, conteneurRef, suivre])
 
   useEffect(() => () => clearTimeout(minuterie.current), [])
 
@@ -107,8 +144,7 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
       const g = glisseRef.current
       if (g) {
         ignorerClic.current = true
-        const jourCible = annule ? null : cibleRef.current
-        onLacherRef.current(g.tache.id, placeDe(g), jourCible && jourCible !== g.jour ? jourCible : null)
+        onLacherRef.current(g.tache.id, placeDe(g), annule ? null : depotFinal(g, cibleRef.current))
       }
       arreter()
     }
@@ -158,11 +194,12 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
           hauteur: rect.height,
           decalageX: depart.current.x - rect.left,
           decalageY: depart.current.y - rect.top,
+          depart: placeActuelle(sections.current, tache.id, jour),
         }
         glisseRef.current = etat
-        cibleRef.current = jour
+        cibleRef.current = etat.depart
         setGlisse(etat)
-        setCible(jour)
+        setCible(etat.depart)
         setAppui(null)
       }, DUREE_APPUI)
     },
@@ -176,15 +213,13 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
         return
       }
       setGlisse((g) => (g ? { ...g, x: e.clientX, y: e.clientY } : g))
-      const jourCible = jourSous(e.clientY)
-      if (jourCible !== cibleRef.current) { cibleRef.current = jourCible; setCible(jourCible) }
+      suivre(e.clientY)
     },
     onPointerUp: () => {
       const g = glisseRef.current
-      const jourCible = cibleRef.current
       if (g) {
         ignorerClic.current = true
-        onLacher(g.tache.id, placeDe(g), jourCible && jourCible !== g.jour ? jourCible : null)
+        onLacher(g.tache.id, placeDe(g), depotFinal(g, cibleRef.current))
       }
       arreter()
     },

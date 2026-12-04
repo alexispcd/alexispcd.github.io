@@ -32,7 +32,8 @@ export const getReglages = async () => {
 
 export const ajouterTache = (champs) => appeler('ajouter', champs)
 export const modifierTache = (id, champs) => appeler('modifier', { id, ...champs })
-export const deplacerTache = (id, jour) => appeler('deplacer', { id, jour })
+/** Pose la tâche sur `jour`, devant la tâche `avant` (null : en dernier). */
+export const deplacerTache = (id, jour, avant) => appeler('deplacer', { id, jour, avant })
 export const terminerTache = (id) => appeler('terminer', { id })
 export const rouvrirTache = (id) => appeler('rouvrir', { id })
 export const supprimerTache = (id) => appeler('supprimer', { id })

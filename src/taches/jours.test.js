@@ -55,13 +55,13 @@ test('en retard ou pas placée : aujourd\'hui', () => {
   assert.deepEqual(aujourdhui.taches.map((t) => t.id), [retard.id, sansJour.id])
 })
 
-test('faites en bas, priorité haute en haut, faites avant aujourd\'hui ignorées', () => {
-  const faite = tache({ status: 'done', done_on: MARDI })
-  const normale = tache()
-  const haute = tache({ priority: 'haute' })
+test('ordre par position, cochée ou non ; faites avant aujourd\'hui ignorées', () => {
+  const faite = tache({ status: 'done', done_on: MARDI, position: 1 })
+  const normale = tache({ position: 3 })
+  const haute = tache({ priority: 'haute', position: 2 })
   const ancienne = tache({ status: 'done', scheduled_date: '2026-11-30', done_on: '2026-11-30' })
-  const [aujourdhui] = sectionsParJour([faite, normale, haute, ancienne], MARDI)
-  assert.deepEqual(aujourdhui.taches.map((t) => t.id), [haute.id, normale.id, faite.id])
+  const [aujourdhui] = sectionsParJour([normale, haute, faite, ancienne], MARDI)
+  assert.deepEqual(aujourdhui.taches.map((t) => t.id), [faite.id, haute.id, normale.id])
 })
 
 test('faite en avance : reste sur son jour prévu', () => {
@@ -77,10 +77,17 @@ test('sous-ligne : rappel et échéance', () => {
   assert.equal(sousLigne(tache()), null)
 })
 
-test('déplacement local', () => {
-  const a = tache()
-  const [deplacee] = deplacerLocal([a], a.id, '2026-12-05')
-  assert.equal(deplacee.scheduled_date, '2026-12-05')
+test('déplacement local : en dernier, ou devant une tâche', () => {
+  const a = tache({ position: 1 })
+  const b = tache({ position: 2 })
+  const c = tache({ scheduled_date: '2026-12-05', position: 7 })
+  const [, , versC] = deplacerLocal([a, b, c], c.id, MARDI, null, MARDI)
+  assert.equal(versC.scheduled_date, MARDI)
+  assert.equal(versC.position, 3)
+  const enTete = deplacerLocal([a, b, c], c.id, MARDI, a.id, MARDI)
+  assert.deepEqual(sectionsParJour(enTete, MARDI)[0].taches.map((t) => t.id), [c.id, a.id, b.id])
+  const milieu = deplacerLocal([a, b], b.id, MARDI, a.id, MARDI)
+  assert.deepEqual(sectionsParJour(milieu, MARDI)[0].taches.map((t) => t.id), [b.id, a.id])
 })
 
 test('libellés de récurrence', () => {

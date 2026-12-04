@@ -2,6 +2,7 @@
 // qui a une tâche. Pur, testé par jours.test.js ; dates yyyy-MM-dd lues en UTC.
 
 import { MOIS_COURTS, jourLocal } from '../lib/dates.js'
+import { positionEntre } from '../../supabase/functions/_shared/taches/ordre.ts'
 
 const JOURS_LONGS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 
@@ -54,13 +55,13 @@ export const jourAffiche = (tache, aujourdhui) => {
   return !jour || jour < aujourdhui ? aujourdhui : jour
 }
 
-const rangPriorite = { haute: 0, normale: 1, basse: 2 }
-
-/** Dans un jour : à faire d'abord (priorité, puis ancienneté), faites en bas. */
+/**
+ * Dans un jour : par position (ordre d'arrivée, puis placement à la main), cochée ou
+ * non. Miroir de `position` dans `task_items`.
+ */
 const ordreDansJour = (a, b) => {
-  if (a.status !== b.status) return a.status === 'done' ? 1 : -1
-  const pa = rangPriorite[a.priority] ?? 1
-  const pb = rangPriorite[b.priority] ?? 1
+  const pa = a.position ?? 0
+  const pb = b.position ?? 0
   if (pa !== pb) return pa - pb
   return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0
 }
@@ -139,9 +140,18 @@ export const pointsDe = (tache) => tache.points ?? 2
 
 export const libellePoints = (p) => `${p} point${p > 1 ? 's' : ''}`
 
-/** Déplace localement une tâche sur un autre jour, en attendant la réponse du serveur. */
-export const deplacerLocal = (taches, id, jour) =>
-  taches.map((t) => (t.id === id ? { ...t, scheduled_date: jour } : t))
+/**
+ * Pose localement une tâche sur `jour`, devant la tâche `avant` (null : en dernier), en
+ * attendant la réponse du serveur. Les voisines sont celles affichées sur ce jour.
+ */
+export const deplacerLocal = (taches, id, jour, avant, aujourdhui) => {
+  const voisines = taches
+    .filter((t) => t.id !== id && jourAffiche(t, aujourdhui) === jour)
+    .sort(ordreDansJour)
+    .map((t) => ({ id: t.id, position: t.position ?? 0 }))
+  const position = positionEntre(voisines, avant)
+  return taches.map((t) => (t.id === id ? { ...t, scheduled_date: jour, position } : t))
+}
 
 const UNITES = { day: ['jour', 'jours'], week: ['semaine', 'semaines'], month: ['mois', 'mois'] }
 
