@@ -104,18 +104,34 @@ export const libelleHeure = (instant) => {
 
 /**
  * Sous-ligne d'une tâche : rappel (« Rappel à 9h »), échéance (« Avant le 04/12 »),
- * sinon avancement des étapes, parties séparées par « · » ; null s'il n'y a rien.
+ * parties séparées par « · » ; null s'il n'y a rien.
  */
 export const sousLigne = (tache) => {
   const parts = []
   if (tache.status === 'todo' && tache.remind_at) parts.push(`Rappel à ${libelleHeure(tache.remind_at)}`)
   if (tache.deadline) parts.push(`Avant le ${formatEcheance(tache.deadline)}`)
-  const etapes = Array.isArray(tache.steps) ? tache.steps : []
-  if (parts.length === 0 && tache.status === 'todo' && etapes.length > 0) {
-    const faites = etapes.filter((e) => e.fait).length
-    if (faites > 0) parts.push(`${faites} étape${faites > 1 ? 's' : ''} sur ${etapes.length}`)
-  }
   return parts.length > 0 ? parts.join(' · ') : null
+}
+
+/**
+ * Résumé d'une tâche en tête de sa feuille d'actions : « Faite », sinon le jour
+ * (« Aujourd'hui », « Demain », « Jeudi 10 déc », avec « jour fixe »), le rappel,
+ * l'échéance, l'effort et la priorité si elle n'est pas normale.
+ */
+export const resumeTache = (tache, aujourdhui) => {
+  const parts = []
+  if (tache.status === 'done') {
+    parts.push('Faite')
+  } else {
+    const jour = jourAffiche(tache, aujourdhui)
+    const nom = nomJour(jour, aujourdhui)
+    parts.push(`${jour === aujourdhui || nom === 'Demain' ? nom : `${nom} ${dateCourte(jour)}`}${tache.fixed ? ', jour fixe' : ''}`)
+  }
+  const sous = sousLigne(tache)
+  if (sous) parts.push(sous)
+  parts.push(libellePoints(pointsDe(tache)))
+  if (tache.priority && tache.priority !== 'normale') parts.push(`Priorité ${libellePriorite(tache.priority).toLowerCase()}`)
+  return parts.join(' · ')
 }
 
 /** Points comptés : 2 tant que l'IA n'a pas estimé (miroir de POINTS_PAR_DEFAUT). */

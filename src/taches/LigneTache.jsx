@@ -7,14 +7,17 @@ import Points from './Points'
 import { DUREE_APPUI } from './useGlisser'
 import { pointsDe, sousLigne } from './jours'
 
+// Trait du titre barré : tiré de gauche à droite, ligne par ligne.
+const DUREE_TRAIT = 320
+
 /**
  * Ligne d'une tâche : case à gauche, puis titre, sous-ligne et effort. Toucher ouvre
- * la tâche ; rester appuyé 250 ms grise le fond peu à peu, puis la ligne se soulève
- * et se glisse sur un autre jour (poignées de useGlisser).
+ * sa feuille d'actions ; rester appuyé 250 ms grise le fond peu à peu, puis la ligne
+ * se soulève et se glisse sur un autre jour (poignées de useGlisser).
+ * - faite : état affiché, qui peut devancer la tâche (cochée, pas encore descendue).
  * - enAppui : fond qui grise ; souleve : la ligne reste en place, estompée.
  */
-const LigneTache = ({ tache, premiere, enAppui, souleve, poignees, onCocher, onOuvrir }) => {
-  const faite = tache.status === 'done'
+const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCocher, onOuvrir }) => {
   const sous = faite ? 'Faite' : sousLigne(tache)
   return (
     <Box data-flip={tache.id} sx={{
@@ -39,18 +42,19 @@ const LigneTache = ({ tache, premiere, enAppui, souleve, poignees, onCocher, onO
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', py: '8px' }}>
-          <Typography
-            variant="corps-fort"
-            // Le trait et le gris arrivent en fondu : le trait est toujours là, transparent.
-            sx={{
-              color: faite ? 'muted' : 'ink',
-              textDecorationLine: 'line-through',
-              textDecorationColor: faite ? 'currentColor' : 'transparent',
-              transition: transition(['color', 'text-decoration-color'], DURATION.fade),
+          <Typography variant="corps-fort" sx={{ color: faite ? 'muted' : 'ink', transition: transition('color', DURATION.fade), ...sansMouvement() }}>
+            {/* Trait dessiné par un fond d'une ligne de haut, qui s'allonge sur chaque ligne du titre. */}
+            <Box component="span" sx={{
+              backgroundImage: 'linear-gradient(currentColor, currentColor)',
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: '0 56%',
+              backgroundSize: faite ? '100% 1.5px' : '0% 1.5px',
+              boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone',
+              transition: transition('background-size', faite ? DUREE_TRAIT : DURATION.close),
               ...sansMouvement(),
-            }}
-          >
-            {tache.title}
+            }}>
+              {tache.title}
+            </Box>
           </Typography>
           {sous && <Typography variant="secondaire" sx={{ color: 'muted' }}>{sous}</Typography>}
         </Box>

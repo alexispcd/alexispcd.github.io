@@ -1,51 +1,66 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
+import { keyframes } from '@emotion/react'
 import { SPACE_BAS, space } from '../styles/tokens'
+import { DURATION, EASE, transition } from '../styles/motion'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
-import Carte from '../ui/Carte'
-import BoutonIcone from '../ui/BoutonIcone'
-import BarreAttente from '../ui/BarreAttente'
-import { TroisPoints } from '../ui/Icones'
-import { useFinAttente } from '../ui/useFinAttente'
-import { useMessage } from '../ui/useMessage'
+import { useAppNavigate } from '../hooks/useAppNavigate'
+import { HEADER_HEIGHT } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
-import LigneTache from './LigneTache'
-import SaisieJour from './SaisieJour'
-import Points from './Points'
-import { useGlisser } from './useGlisser'
-import { keyframes } from '@emotion/react'
-import { DURATION, EASE } from '../styles/motion'
+import Carte from '../ui/Carte'
+import BarreAttente from '../ui/BarreAttente'
+import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { sansMouvement } from '../ui/appui'
 import { consommerFinChargement } from '../ui/finChargement'
+import { useAction } from '../ui/useAction'
+import { useFinAttente } from '../ui/useFinAttente'
+import { useMessage } from '../ui/useMessage'
+import EnTete from './EnTete'
+import LigneTache from './LigneTache'
+import CaseTache from './CaseTache'
+import SaisieJour from './SaisieJour'
+import FeuilleModifier from './FeuilleModifier'
+import Points from './Points'
+import { useGlisser } from './useGlisser'
 import { useFlip } from './useFlip'
-import { aujourdhuiLocal, deplacerLocal, pointsDe, sectionsParJour } from './jours'
-import { deplacerTache, getTaches, rouvrirTache, terminerTache } from './donnees'
+import { aujourdhuiLocal, deplacerLocal, pointsDe, resumeTache, sectionsParJour } from './jours'
+import { gardee, lireTaches as lire } from './liste'
+import { deplacerTache, modifierTache, rouvrirTache, supprimerTache, terminerTache } from './donnees'
 
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
+// Ligne soulevée : la copie grossit un peu en se détachant.
+const soulever = keyframes`from { transform: scale(1); } to { transform: scale(1.03); }`
 
-// Dernière liste lue, gardée le temps de la session : revenir sur l'accueil la montre
-// tout de suite, puis la relit sans barre.
-let derniere = null
+// Une tâche cochée se barre sur place, puis descend en bas de son jour après ce délai.
+const DELAI_DESCENTE = 500
 
-const lire = () => getTaches(aujourdhuiLocal())
+const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
 /**
- * Accueil : une carte par jour, d'aujourd'hui au dernier jour qui a une tâche, avec
- * en bas de chaque jour un champ pour ajouter une tâche (SaisieJour).
+ * Accueil : barre fixe « Tâches » (Réglages dans les trois points), une carte par jour,
+ * d'aujourd'hui au dernier jour qui a une tâche, avec en bas de chaque jour un champ
+ * pour ajouter une tâche (SaisieJour). Toucher une tâche ouvre sa feuille d'actions.
  */
 const Accueil = () => {
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const { afficher } = useMessage()
-  const [etat, setEtat] = useState(() => (derniere
-    ? { status: 'ready', taches: derniere, essai: 0 }
+  const [etat, setEtat] = useState(() => (gardee.taches
+    ? { status: 'ready', taches: gardee.taches, essai: 0 }
     : { status: 'loading', taches: [], essai: 0 }))
   const attente = useFinAttente(etat.status === 'loading')
   const conteneurRef = useRef(null)
+  // Tâches cochées ou rouvertes, affichées dans leur nouvel état avant de changer de place.
+  const [devance, setDevance] = useState(() => new Map())
+  const enCours = useRef(new Set())
+  // Feuilles : actions, modifier, supprimer ; la tâche visée reste pendant la fermeture.
+  const [feuille, setFeuille] = useState(null)
+  const [cible, setCible] = useState(null)
+  const [ouvertures, setOuvertures] = useState(0)
+  const [tour, setTour] = useState(0)
 
   const poser = useCallback((taches) => {
-    derniere = taches
+    gardee.taches = taches
     setEtat((e) => ({ ...e, status: 'ready', taches }))
   }, [])
 
@@ -57,7 +72,7 @@ const Accueil = () => {
       (taches) => { if (!annule) poser(taches) },
       (err) => {
         console.error('[taches] chargement', err)
-        if (!annule) setEtat((e) => (derniere ? e : { ...e, status: 'error' }))
+        if (!annule) setEtat((e) => (gardee.taches ? e : { ...e, status: 'error' }))
       },
     )
     return () => { annule = true }
@@ -70,28 +85,48 @@ const Accueil = () => {
     return () => document.removeEventListener('visibilitychange', auRetour)
   }, [relire])
 
-  const remplacer = (tache) => poser((derniere ?? []).map((t) => (t.id === tache.id ? tache : t)))
+  const remplacer = (tache) => poser((gardee.taches ?? []).map((t) => (t.id === tache.id ? tache : t)))
+  const marquer = (id, faite) => setDevance((m) => {
+    const suite = new Map(m)
+    if (faite === null) suite.delete(id)
+    else suite.set(id, faite)
+    return suite
+  })
 
+  // Cocher : la case se remplit et le titre se barre tout de suite, la ligne descend
+  // en bas de son jour un peu après. L'appel part aussitôt ; un échec remet la tâche.
   const cocher = async (tache) => {
+    if (enCours.current.has(tache.id)) return
+    enCours.current.add(tache.id)
     const faite = tache.status === 'done'
-    const avant = derniere
+    marquer(tache.id, !faite)
+    const appel = (faite ? rouvrirTache(tache.id) : terminerTache(tache.id)).then(
+      (valeur) => ({ valeur }),
+      (erreur) => ({ erreur }),
+    )
+    await attendre(DELAI_DESCENTE)
     remplacer({ ...tache, status: faite ? 'todo' : 'done', done_on: faite ? null : aujourdhuiLocal() })
-    try {
-      if (faite) {
-        await rouvrirTache(tache.id)
-        relire()
-      } else {
-        const { tache: maj } = await terminerTache(tache.id)
-        if (maj) remplacer(maj)
-      }
-    } catch (e) {
-      poser(avant)
-      afficher(texteErreur(e, faite ? "La tâche n'a pas pu être rouverte. Réessaie." : "La tâche n'a pas pu être cochée. Réessaie."))
+    marquer(tache.id, null)
+    const { valeur, erreur } = await appel
+    enCours.current.delete(tache.id)
+    if (erreur) {
+      remplacer(tache)
+      afficher(texteErreur(erreur, faite ? "La tâche n'a pas pu être rouverte. Réessaie." : "La tâche n'a pas pu être cochée. Réessaie."))
+      return
     }
+    if (faite) relire()
+    else if (valeur?.tache) remplacer(valeur.tache)
   }
 
-  const deposer = async (id, jour) => {
-    const avant = derniere
+  const { depuis: flipDepuis, sortir } = useFlip(conteneurRef, etat.taches, tour)
+
+  // Ligne lâchée : elle repart de la place de la copie vers sa place (nouveau jour ou
+  // le sien), puis l'appel part.
+  const lacher = async (id, rect, jour) => {
+    flipDepuis(id, rect)
+    setTour((t) => t + 1)
+    if (!jour) return
+    const avant = gardee.taches
     poser(deplacerLocal(avant, id, jour))
     try {
       await deplacerTache(id, jour)
@@ -102,16 +137,57 @@ const Accueil = () => {
     }
   }
 
-  const { poignees, section, appui, glisse, cible, clicIgnore } = useGlisser({ conteneurRef, onDeposer: deposer })
+  const { poignees, section, appui, glisse, cible: jourVise, clicIgnore } = useGlisser({ conteneurRef, onLacher: lacher })
+
+  const modification = useAction({
+    attente: 'Enregistrement de la tâche',
+    duree: DUREES.enregistrement,
+    echec: "La tâche n'a pas pu être enregistrée. Réessaie.",
+  })
+  const suppression = useAction({
+    attente: 'Suppression de la tâche',
+    duree: DUREES.actionCourte,
+    echec: "La tâche n'a pas pu être supprimée. Réessaie.",
+  })
+
+  const ouvrir = (tache) => {
+    if (clicIgnore()) return
+    setCible(tache)
+    setFeuille('actions')
+  }
+
+  const enregistrer = async (champs) => {
+    const { ok, valeur } = await modification.lancer(() => modifierTache(cible.id, champs))
+    if (!ok) return
+    if (valeur?.tache) remplacer(valeur.tache)
+    relire()
+  }
+
+  const supprimer = async () => {
+    const id = cible.id
+    const { ok } = await suppression.lancer(() => supprimerTache(id))
+    if (!ok) return
+    // La ligne s'efface et se replie, puis quitte la liste : rien ne saute.
+    await sortir(id)
+    poser((gardee.taches ?? []).filter((t) => t.id !== id))
+    relire()
+  }
+
   // Après la barre de chargement, la liste arrive en fondu (comme une Page).
   const [apresChargement, setApresChargement] = useState(false)
   if (!attente.visible && etat.status !== 'loading' && !apresChargement && consommerFinChargement()) setApresChargement(true)
-  // Une tâche cochée, déplacée ou replanifiée glisse à sa place ; une nouvelle apparaît en fondu.
-  useFlip(conteneurRef, etat.taches)
+
+  const entete = (
+    <EnTete
+      titre="Tâches"
+      actions={[{ label: 'Réglages', onClick: () => navigate('/reglages', { direction: 'forward' }) }]}
+    />
+  )
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: space[16] }}>
+      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+        {entete}
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
@@ -119,6 +195,13 @@ const Accueil = () => {
 
   const aujourdhui = aujourdhuiLocal()
   const sections = sectionsParJour(etat.taches, aujourdhui)
+  // La tâche de la feuille, à jour si la liste a changé depuis l'ouverture.
+  const tacheCible = cible ? (etat.taches.find((t) => t.id === cible.id) ?? cible) : null
+  const actionsCible = tacheCible ? [
+    { libelle: 'Modifier la tâche', onClick: () => { setOuvertures((n) => n + 1); setFeuille('modifier') } },
+    ...(tacheCible.status === 'done' ? [{ libelle: 'Rouvrir la tâche', onClick: () => cocher(tacheCible) }] : []),
+    { libelle: 'Supprimer la tâche', onClick: () => setFeuille('supprimer') },
+  ] : []
 
   return (
     <Box ref={conteneurRef} sx={{
@@ -126,13 +209,13 @@ const Accueil = () => {
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>
-      <Box sx={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24], px: space[16], pt: space[16], pb: `calc(${SPACE_BAS} + 8px)` }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="titre-app" component="h1">Tâches</Typography>
-          <BoutonIcone label="Réglages" compte onClick={() => navigate('/reglages')}>
-            <TroisPoints />
-          </BoutonIcone>
-        </Box>
+      {entete}
+      <Box sx={{
+        flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24],
+        px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: `calc(${SPACE_BAS} + 8px)`,
+      }}>
+        <BarreAttente place="carte" {...modification.barre} />
+        <BarreAttente place="carte" {...suppression.barre} />
 
         {etat.status === 'error' ? (
           <CarteSysteme
@@ -142,9 +225,9 @@ const Accueil = () => {
             onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
           />
         ) : sections.map(({ jour, nom, date, taches }) => {
-          const estCible = glisse && cible === jour && glisse.jour !== jour
+          const estCible = glisse && jourVise === jour && glisse.jour !== jour
           return (
-            <Box key={jour} component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+            <Box key={jour} component="section" data-flip={`jour-${jour}`} sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
               <Typography variant="titre-section" component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: space[8] }}>
                 {nom}
                 <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}>{date}</Typography>
@@ -152,23 +235,29 @@ const Accueil = () => {
               <Carte
                 sansMarge
                 ref={section(jour)}
+                data-flip-hauteur={jour}
                 sx={{
                   py: space[4],
-                  outline: estCible ? '2px solid' : '2px solid transparent',
+                  // Rien de coupé : une ligne qui arrive d'un autre jour reste visible en chemin.
+                  overflow: 'visible',
+                  outline: '2px solid',
                   outlineColor: estCible ? 'ink' : 'transparent',
                   outlineOffset: '-2px',
+                  transition: transition('outline-color', DURATION.fade),
+                  ...sansMouvement(),
                 }}
               >
                 {taches.map((t, i) => (
                   <LigneTache
                     key={t.id}
                     tache={t}
+                    faite={devance.get(t.id) ?? t.status === 'done'}
                     premiere={i === 0}
                     enAppui={appui === t.id}
                     souleve={glisse?.tache.id === t.id}
-                    poignees={t.status === 'todo' ? poignees(t, jour) : {}}
+                    poignees={t.status === 'todo' && !devance.has(t.id) ? poignees(t, jour) : {}}
                     onCocher={() => cocher(t)}
-                    onOuvrir={() => { if (!clicIgnore()) navigate(`/tache/${t.id}`) }}
+                    onOuvrir={() => ouvrir(t)}
                   />
                 ))}
                 <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
@@ -184,16 +273,52 @@ const Accueil = () => {
           sx={{
             position: 'fixed', zIndex: 1300, pointerEvents: 'none',
             left: `${glisse.x - glisse.decalageX}px`, top: `${glisse.y - glisse.decalageY}px`,
-            width: `${glisse.largeur}px`, minHeight: '60px', boxSizing: 'border-box',
-            display: 'flex', alignItems: 'center', gap: '12px', px: space[16],
+            width: `${glisse.largeur}px`, height: `${glisse.hauteur}px`, boxSizing: 'border-box',
+            display: 'flex', alignItems: 'center', gap: '12px', pl: '2px', pr: space[16],
             bgcolor: 'surface', borderRadius: '14px', outline: '2px solid', outlineColor: 'ink',
-            transform: 'scale(1.02)',
+            transform: 'scale(1.03)',
+            animation: `${soulever} ${DURATION.press}ms ${EASE}`,
+            ...sansMouvement(),
           }}
         >
+          <CaseTache faite={false} decor sx={{ mr: '-8px' }} />
           <Typography variant="corps-fort" sx={{ flex: 1, minWidth: 0 }}>{glisse.tache.title}</Typography>
           <Points points={pointsDe(glisse.tache)} />
         </Box>
       )}
+
+      <FeuilleFlottante
+        ouverte={feuille === 'actions'}
+        onFermer={() => setFeuille(null)}
+        libelleAria={tacheCible?.title}
+        lignes={actionsCible}
+      >
+        {tacheCible && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], py: space[14], px: space[16], textAlign: 'center' }}>
+            <Typography variant="corps-fort">{tacheCible.title}</Typography>
+            <Typography variant="secondaire" sx={{ color: 'muted' }}>{resumeTache(tacheCible, aujourdhui)}</Typography>
+            {tacheCible.notes && (
+              <Typography variant="secondaire" sx={{ color: 'muted', whiteSpace: 'pre-wrap', mt: space[4] }}>{tacheCible.notes}</Typography>
+            )}
+          </Box>
+        )}
+      </FeuilleFlottante>
+
+      <FeuilleModifier
+        key={ouvertures}
+        ouverte={feuille === 'modifier'}
+        tache={tacheCible}
+        onFermer={() => setFeuille(null)}
+        onEnregistrer={enregistrer}
+      />
+
+      <FeuilleFlottante
+        ouverte={feuille === 'supprimer'}
+        onFermer={() => setFeuille(null)}
+        titre="La tâche sera supprimée pour de bon."
+        lignes={[{ libelle: 'Supprimer la tâche', onClick: supprimer }]}
+        fermerLibelle="Annuler"
+      />
     </Box>
   )
 }

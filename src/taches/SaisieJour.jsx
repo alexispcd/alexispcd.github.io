@@ -40,7 +40,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
 
   const options = actif || !vide
   return (
-    <Box sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
+    <Box data-flip={`saisie-${jour}`} sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
       {/* Au repos, une ligne basse ; à la saisie elle s'agrandit et les boutons s'ouvrent. */}
       <Box sx={{
         display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px',

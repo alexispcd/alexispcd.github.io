@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useAppNavigate } from '../hooks/useAppNavigate'
 import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
@@ -46,7 +47,7 @@ const Code = ({ children }) => (
 
 /** Réglages : points par jour, tâches récurrentes, Raccourci Siri, déconnexion. */
 const ReglagesPage = () => {
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const location = useLocation()
   const { afficher } = useMessage()
   const [etat, setEtat] = useState({ status: 'loading', essai: 0, enregistre: null, brouillon: null, recurrences: [] })
@@ -54,7 +55,7 @@ const ReglagesPage = () => {
   const [feuille, setFeuille] = useState(null) // { type: 'recurrence', r } | { type: 'jeton' } | { type: 'deconnexion' }
   const [jeton, setJeton] = useState(null)
 
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true }) : navigate(-1))
+  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
 
   useEffect(() => {
     let annule = false
@@ -209,7 +210,7 @@ const ReglagesPage = () => {
               onClick={() => setFeuille({ type: 'recurrence', r })}
             />
           ))}
-          <LigneSaisie type="action" libelle="Ajouter une tâche récurrente" onClick={() => navigate('/reglages/recurrence')} />
+          <LigneSaisie type="action" libelle="Ajouter une tâche récurrente" onClick={() => navigate('/reglages/recurrence', { direction: 'forward' })} />
         </Carte>
       </Bloc>
 

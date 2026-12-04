@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ajouterJours, dateCourte, deplacerLocal, formatEcheance, libelleRecurrence, nomJour,
-  sectionsParJour, sousLigne,
+  resumeTache, sectionsParJour, sousLigne,
 } from './jours.js'
 
 // Le 1er décembre 2026 est un mardi.
@@ -70,11 +70,10 @@ test('faite en avance : reste sur son jour prévu', () => {
   assert.equal(sections.find((s) => s.jour === '2026-12-03').taches.length, 1)
 })
 
-test('sous-ligne : échéance, sinon étapes faites', () => {
+test('sous-ligne : rappel et échéance', () => {
   assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), 'Avant le 04/12')
   assert.equal(sousLigne(tache({ deadline: '2026-12-04', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), 'Rappel à 9h30 · Avant le 04/12')
-  assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: true }, { titre: 'b', fait: false }] })), '1 étape sur 2')
-  assert.equal(sousLigne(tache({ steps: [{ titre: 'a', fait: false }] })), null)
+  assert.equal(sousLigne(tache({ status: 'done', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), null)
   assert.equal(sousLigne(tache()), null)
 })
 
@@ -89,4 +88,15 @@ test('libellés de récurrence', () => {
   assert.equal(libelleRecurrence('week', 2), 'Toutes les 2 semaines')
   assert.equal(libelleRecurrence('month', 1), 'Tous les mois')
   assert.equal(libelleRecurrence('month', 3), 'Tous les 3 mois')
+})
+
+test('résumé de la feuille d\'actions', () => {
+  assert.equal(resumeTache(tache({ points: 2 }), MARDI), "Aujourd'hui · 2 points")
+  assert.equal(resumeTache(tache({ scheduled_date: '2026-11-28' }), MARDI), "Aujourd'hui · 1 point")
+  assert.equal(resumeTache(tache({ scheduled_date: '2026-12-02', fixed: true }), MARDI), 'Demain, jour fixe · 1 point')
+  assert.equal(
+    resumeTache(tache({ scheduled_date: '2026-12-10', deadline: '2026-12-11', priority: 'haute', points: null }), MARDI),
+    'Jeudi 10 déc · Avant le 11/12 · 2 points · Priorité haute',
+  )
+  assert.equal(resumeTache(tache({ status: 'done', done_on: MARDI }), MARDI), 'Faite · 1 point')
 })

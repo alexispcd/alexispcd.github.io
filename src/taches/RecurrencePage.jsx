@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useAppNavigate } from '../hooks/useAppNavigate'
 import { InputBase, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
@@ -38,13 +39,13 @@ const Etiquette = ({ children, htmlFor }) => (
 
 /** Nouvelle tâche récurrente : créée à chaque échéance par le passage de la nuit. */
 const RecurrencePage = () => {
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const location = useLocation()
   const [saisie, setSaisie] = useState(() => ({
     title: '', points: 1, unite: 'month', nombre: 1, debut: aujourdhuiLocal(),
   }))
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
-  const retour = () => (location.key === 'default' ? navigate('/reglages', { replace: true }) : navigate(-1))
+  const retour = () => (location.key === 'default' ? navigate('/reglages', { replace: true, direction: 'back' }) : navigate(-1))
 
   const envoi = useAction({
     attente: 'Création de la récurrence',

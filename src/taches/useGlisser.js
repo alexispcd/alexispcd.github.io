@@ -9,19 +9,25 @@ const SEUIL_MOUVEMENT = 8
 const BORD_DEFILEMENT = 90
 const VITESSE_MAX = 14
 
+/** Place à l'écran de la copie qui suit le doigt. */
+const placeDe = (g) => ({ top: g.y - g.decalageY, left: g.x - g.decalageX })
+
 /**
  * Appui long puis glisser d'une tâche d'un jour à l'autre.
  * - conteneurRef : le conteneur qui défile (défilement auto près des bords).
- * - onDeposer(id, jour) : tâche posée sur un autre jour que le sien.
+ * - onLacher(id, rect, jour) : ligne lâchée ; rect ({ top, left }) est la place de la
+ *   copie à l'écran, d'où la ligne repart en glissant ; jour : le jour visé s'il
+ *   diffère du sien, sinon null (lâchée sur son jour ou glisser interrompu).
  * Renvoie :
  * - poignees(tache, jour) : props à poser sur la zone touchable de la ligne ;
  * - section(jour) : ref à poser sur la carte d'un jour (cible de dépôt) ;
  * - appui : id de la ligne en cours d'appui (fond qui grise) ;
- * - glisse : { tache, x, y, largeur, decalageX, decalageY } pendant le glisser ;
+ * - glisse : { tache, x, y, largeur, hauteur, decalageX, decalageY } pendant le glisser,
+ *   décalages et taille pris sur la ligne entière ([data-flip]) ;
  * - cible : jour sous le doigt pendant le glisser ;
  * - clicIgnore() : vrai une fois juste après un glisser (le toucher n'ouvre pas la tâche).
  */
-export const useGlisser = ({ conteneurRef, onDeposer }) => {
+export const useGlisser = ({ conteneurRef, onLacher }) => {
   const [appui, setAppui] = useState(null)
   const [glisse, setGlisse] = useState(null)
   const [cible, setCible] = useState(null)
@@ -92,8 +98,8 @@ export const useGlisser = ({ conteneurRef, onDeposer }) => {
   const poignees = (tache, jour) => ({
     onPointerDown: (e) => {
       if (e.button !== 0 || depart.current) return
-      const rect = e.currentTarget.getBoundingClientRect()
       const element = e.currentTarget
+      const rect = (element.closest('[data-flip]') ?? element).getBoundingClientRect()
       const pointerId = e.pointerId
       depart.current = { x: e.clientX, y: e.clientY }
       position.current = { x: e.clientX, y: e.clientY }
@@ -108,6 +114,7 @@ export const useGlisser = ({ conteneurRef, onDeposer }) => {
           x: position.current.x,
           y: position.current.y,
           largeur: rect.width,
+          hauteur: rect.height,
           decalageX: depart.current.x - rect.left,
           decalageY: depart.current.y - rect.top,
         }
@@ -136,11 +143,15 @@ export const useGlisser = ({ conteneurRef, onDeposer }) => {
       const jourCible = cibleRef.current
       if (g) {
         ignorerClic.current = true
-        if (jourCible && jourCible !== g.jour) onDeposer(g.tache.id, jourCible)
+        onLacher(g.tache.id, placeDe(g), jourCible && jourCible !== g.jour ? jourCible : null)
       }
       arreter()
     },
-    onPointerCancel: arreter,
+    onPointerCancel: () => {
+      const g = glisseRef.current
+      if (g) onLacher(g.tache.id, placeDe(g), null)
+      arreter()
+    },
     onContextMenu: (e) => e.preventDefault(),
   })
 

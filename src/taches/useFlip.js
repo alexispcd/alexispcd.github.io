@@ -1,44 +1,123 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { DURATION, EASE } from '../styles/motion'
 
 const REDUIRE = '(prefers-reduced-motion: reduce)'
 
+/** Relève places et hauteurs actuelles, sans rien animer. */
+const relever = (conteneur, positions, hauteurs) => {
+  if (!conteneur || !positions.current) return
+  const cadre = conteneur.getBoundingClientRect()
+  const haut = cadre.top - conteneur.scrollTop
+  const gauche = cadre.left - conteneur.scrollLeft
+  for (const el of conteneur.querySelectorAll('[data-flip]')) {
+    const r = el.getBoundingClientRect()
+    positions.current.set(el.dataset.flip, { top: r.top - haut, left: r.left - gauche })
+  }
+  for (const el of conteneur.querySelectorAll('[data-flip-hauteur]')) {
+    hauteurs.current.set(el.dataset.flipHauteur, el.getBoundingClientRect().height)
+  }
+}
+
 /**
- * Lignes qui glissent à leur nouvelle place quand la liste change (technique FLIP) :
+ * Éléments qui glissent à leur nouvelle place quand la liste change (technique FLIP) :
  * avant chaque peinture, chaque élément `[data-flip="<id>"]` du conteneur est comparé
  * à sa position précédente, puis ramené en douceur de l'ancienne à la nouvelle
- * (220 ms, courbe du Design System). Une ligne nouvelle apparaît en fondu, sauf au
- * premier affichage. Positions prises dans le contenu du conteneur, défilement
- * compris. Rien avec « Réduire les animations ».
- * - cle : valeur qui change quand la liste change (le tableau des tâches).
+ * (220 ms, courbe du Design System). Un élément nouveau apparaît en fondu, sauf au
+ * premier affichage. Positions prises dans le contenu du conteneur, défilement compris.
+ * Un élément dans un autre élément animé (une ligne dans son jour) ne glisse que de
+ * ce qui lui est propre : le déplacement de son parent est déjà animé. Rien avec
+ * « Réduire les animations ».
+ * - cle, tour : valeurs qui changent quand la liste change (les tâches), ou pour
+ *   relancer un passage sans changement de liste (ligne lâchée sur son propre jour).
+ * Un élément `[data-flip-hauteur="<id>"]` (la carte d'un jour) passe aussi en douceur
+ * de son ancienne hauteur à la nouvelle : son fond suit les lignes qui arrivent ou
+ * partent. Il ne doit pas couper son contenu (overflow visible), sinon une ligne qui
+ * vient d'un autre jour serait cachée pendant son trajet.
+ * Renvoie { depuis, sortir } :
+ * - depuis(id, { top, left }) : au prochain passage, l'élément part de ce rectangle de
+ *   l'écran au lieu de sa place d'avant (ligne lâchée après un glisser) ;
+ * - sortir(id) : l'élément s'efface et se replie (fondu et hauteur, 220 ms), ce qui
+ *   remonte ce qui le suit en douceur ; promesse tenue à la fin, tout de suite sans
+ *   élément ou avec « Réduire les animations ». Le retirer de la liste ensuite.
  */
-export const useFlip = (conteneurRef, cle) => {
+export const useFlip = (conteneurRef, cle, tour) => {
   const positions = useRef(null)
+  const hauteurs = useRef(new Map())
+  const departs = useRef(new Map())
 
   useLayoutEffect(() => {
     const conteneur = conteneurRef.current
     if (!conteneur) return
-    const haut = conteneur.getBoundingClientRect().top - conteneur.scrollTop
+    const cadre = conteneur.getBoundingClientRect()
+    const haut = cadre.top - conteneur.scrollTop
+    const gauche = cadre.left - conteneur.scrollLeft
     const avant = positions.current
     const reduire = window.matchMedia?.(REDUIRE).matches
     const apres = new Map()
+    const ecarts = new Map()
+    const imposes = departs.current
+    departs.current = new Map()
+
+    // Dans l'ordre du document : un parent passe avant ses enfants.
     for (const el of conteneur.querySelectorAll('[data-flip]')) {
       const id = el.dataset.flip
-      const top = el.getBoundingClientRect().top - haut
-      apres.set(id, top)
+      const r = el.getBoundingClientRect()
+      const pos = { top: r.top - haut, left: r.left - gauche }
+      apres.set(id, pos)
       if (!avant || reduire || typeof el.animate !== 'function') continue
-      if (!avant.has(id)) {
+
+      const impose = imposes.get(id)
+      const ancienne = impose ? { top: impose.top - haut, left: impose.left - gauche } : avant.get(id)
+      if (!ancienne) {
         el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION.open, easing: EASE })
         continue
       }
-      const ecart = avant.get(id) - top
-      if (Math.abs(ecart) > 1) {
+      const parent = el.parentElement?.closest('[data-flip]')
+      const ecartParent = (parent && conteneur.contains(parent) && ecarts.get(parent.dataset.flip)) || { dx: 0, dy: 0 }
+      const dx = ancienne.left - pos.left - ecartParent.dx
+      const dy = ancienne.top - pos.top - ecartParent.dy
+      ecarts.set(id, { dx: dx + ecartParent.dx, dy: dy + ecartParent.dy })
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
         el.animate(
-          [{ transform: `translateY(${ecart}px)` }, { transform: 'translateY(0)' }],
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
           { duration: DURATION.open, easing: EASE },
         )
       }
     }
     positions.current = apres
-  }, [conteneurRef, cle])
+
+    const nouvelles = new Map()
+    for (const el of conteneur.querySelectorAll('[data-flip-hauteur]')) {
+      const id = el.dataset.flipHauteur
+      const hauteur = el.getBoundingClientRect().height
+      nouvelles.set(id, hauteur)
+      const ancienne = hauteurs.current.get(id)
+      if (!avant || reduire || ancienne === undefined || typeof el.animate !== 'function') continue
+      if (Math.abs(ancienne - hauteur) > 1) {
+        el.animate(
+          [{ height: `${ancienne}px` }, { height: `${hauteur}px` }],
+          { duration: DURATION.open, easing: EASE },
+        )
+      }
+    }
+    hauteurs.current = nouvelles
+  }, [conteneurRef, cle, tour])
+
+  const depuis = useCallback((id, rect) => { departs.current.set(id, rect) }, [])
+
+  const sortir = useCallback((id) => {
+    const el = conteneurRef.current?.querySelector(`[data-flip="${CSS.escape(id)}"]`)
+    if (!el || typeof el.animate !== 'function' || window.matchMedia?.(REDUIRE).matches) return Promise.resolve()
+    const hauteur = el.getBoundingClientRect().height
+    el.style.overflow = 'hidden'
+    const animation = el.animate(
+      [{ opacity: 1, height: `${hauteur}px`, minHeight: '0px' }, { opacity: 0, height: '0px', minHeight: '0px' }],
+      { duration: DURATION.open, easing: EASE, fill: 'forwards' },
+    )
+    // Une fois repliée, tout est relevé à sa place actuelle : le passage qui suit le
+    // retrait ne doit rien faire glisser depuis les places d'avant la sortie.
+    return animation.finished.then(() => relever(conteneurRef.current, positions, hauteurs), () => {})
+  }, [conteneurRef])
+
+  return { depuis, sortir }
 }

@@ -1,3 +1,5 @@
+// Avant le router : son écouteur popstate doit passer après celui des transitions de page.
+import '../lib/viewTransition'
 import { useEffect, useMemo, useState } from 'react'
 import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
 import { Box, CssBaseline, ThemeProvider } from '@mui/material'
@@ -11,12 +13,11 @@ import AuthGate from '../components/AuthGate'
 import FullScreenLoader from '../components/FullScreenLoader'
 import EcranSysteme from '../components/EcranSysteme'
 import Accueil from './Accueil'
-import TachePage from './TachePage'
-import FormulairePage from './FormulairePage'
+import { prechargerTaches } from './liste'
 import ReglagesPage from './ReglagesPage'
 import RecurrencePage from './RecurrencePage'
 
-// PWA Tâches, servie sur /taches/ : routes dans le fragment (#/tache/…) pour qu'un
+// PWA Tâches, servie sur /taches/ : routes dans le fragment (#/reglages) pour qu'un
 // rechargement retombe toujours sur /taches/, que GitHub Pages sert tel quel.
 
 const Racine = () => (
@@ -42,22 +43,23 @@ const router = createHashRouter([{
   errorElement: <Erreur />,
   children: [
     { path: '/', element: <Accueil /> },
-    { path: '/tache/:id', element: <TachePage /> },
-    { path: '/tache/:id/modifier', element: <FormulairePage /> },
     { path: '/reglages', element: <ReglagesPage /> },
     { path: '/reglages/recurrence', element: <RecurrencePage /> },
   ],
 }])
 
-/** Droits du compte : le module Tâches doit lui être attribué. */
+/**
+ * Droits du compte : le module Tâches doit lui être attribué. Les tâches sont lues en
+ * même temps, sous la même barre : l'accueil arrive rempli, sans seconde attente.
+ */
 const Acces = ({ user, children }) => {
   const [acces, setAcces] = useState(null)
   const courant = acces?.userId === user.id ? acces : null
 
   useEffect(() => {
     let annule = false
-    fetchAccess(user.id).then(
-      (a) => { if (!annule) setAcces(a) },
+    Promise.all([fetchAccess(user.id), prechargerTaches()]).then(
+      ([a]) => { if (!annule) setAcces(a) },
       (err) => {
         console.error('[taches] droits', err)
         if (!annule) setAcces({ userId: user.id, error: true })
