@@ -38,6 +38,8 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
   const cibleRef = useRef(null)
   const ignorerClic = useRef(false)
   const glisseRef = useRef(null)
+  const onLacherRef = useRef(onLacher)
+  useEffect(() => { onLacherRef.current = onLacher })
 
   const jourSous = (y) => {
     let meilleur = null
@@ -95,9 +97,48 @@ export const useGlisser = ({ conteneurRef, onLacher }) => {
 
   useEffect(() => () => clearTimeout(minuterie.current), [])
 
+  // Filet de sécurité : sur iPhone, la fin d'un toucher n'arrive pas toujours sur la
+  // ligne (défilement lancé, ligne déplacée, capture perdue). Sans lui, l'appui resterait
+  // ouvert et plus aucune ligne ne réagirait. La ligne traite d'abord sa propre fin
+  // (écouteurs de React, plus bas dans l'arbre) ; ceux-ci ne font que ce qu'elle a manqué.
+  useEffect(() => {
+    const fin = (annule) => () => {
+      if (!depart.current) return
+      const g = glisseRef.current
+      if (g) {
+        ignorerClic.current = true
+        const jourCible = annule ? null : cibleRef.current
+        onLacherRef.current(g.tache.id, placeDe(g), jourCible && jourCible !== g.jour ? jourCible : null)
+      }
+      arreter()
+    }
+    const lache = fin(false)
+    const annule = fin(true)
+    // La liste défile pendant l'attente de l'appui long : ce n'était pas un appui long.
+    const defile = () => { if (depart.current && !glisseRef.current) arreter() }
+    const el = conteneurRef.current
+    document.addEventListener('pointerup', lache)
+    document.addEventListener('touchend', lache)
+    document.addEventListener('pointercancel', annule)
+    document.addEventListener('touchcancel', annule)
+    el?.addEventListener('scroll', defile, { passive: true })
+    return () => {
+      document.removeEventListener('pointerup', lache)
+      document.removeEventListener('touchend', lache)
+      document.removeEventListener('pointercancel', annule)
+      document.removeEventListener('touchcancel', annule)
+      el?.removeEventListener('scroll', defile)
+    }
+  }, [arreter, conteneurRef])
+
   const poignees = (tache, jour) => ({
     onPointerDown: (e) => {
-      if (e.button !== 0 || depart.current) return
+      if (e.button !== 0) return
+      if (depart.current) {
+        // Un glisser en cours garde la main ; un appui resté ouvert est oublié.
+        if (glisseRef.current) return
+        arreter()
+      }
       const element = e.currentTarget
       const rect = (element.closest('[data-flip]') ?? element).getBoundingClientRect()
       const pointerId = e.pointerId

@@ -1,5 +1,5 @@
 import { Box, ButtonBase } from '@mui/material'
-import { DURATION, transition } from '../styles/motion'
+import { DOUX, transitionDouce } from '../styles/motion'
 import { Coche } from '../ui/Icones'
 import { focusContour, sansMouvement } from '../ui/appui'
 
@@ -10,14 +10,14 @@ const Rond = ({ faite }) => (
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     border: '2px solid', borderColor: 'ink', color: 'on-ink',
     bgcolor: faite ? 'ink' : 'transparent',
-    transition: transition('background-color', DURATION.fade),
+    transition: transitionDouce('background-color', DOUX.fondu),
     ...sansMouvement(),
   }}>
     <Box component="span" sx={{
       display: 'flex',
       transform: faite ? 'scale(1)' : 'scale(0)',
       opacity: faite ? 1 : 0,
-      transition: transition(['transform', 'opacity'], faite ? DURATION.open : DURATION.close),
+      transition: transitionDouce(['transform', 'opacity'], faite ? DOUX.ouverture : DOUX.fermeture),
       ...sansMouvement(),
     }}>
       <Coche taille={14} strokeWidth="3" />

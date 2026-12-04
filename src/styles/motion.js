@@ -16,6 +16,27 @@ export const DURATION = {
   ressort: 390, // relâchement avec le petit ressort du réglage Animations
 }
 
+/**
+ * Mouvement doux, pour ce qui se déplace sous les yeux (Tâches : lignes qui changent de
+ * place, glisser-déposer, feuilles, champ qui s'agrandit) : départ progressif et arrivée
+ * longue, un peu plus lent que la courbe du Design System, toujours sans rebond.
+ */
+export const COURBE_DOUCE = 'cubic-bezier(0.45, 0, 0.2, 1)'
+
+/** Durées du mouvement doux, en millisecondes. */
+export const DOUX = {
+  deplacement: 380, // une ligne ou une carte qui change de place ou de hauteur
+  ouverture: 320, // feuille qui monte, champ qui s'agrandit, élément qui apparaît
+  fermeture: 260, // feuille qui descend, champ qui se replie, élément qui part
+  fondu: 220, // couleur, contour, case qui se remplit
+}
+
+/** transitionDouce('min-height', DOUX.ouverture) : comme transition(), sur la courbe douce. */
+export const transitionDouce = (props, duration) => []
+  .concat(props)
+  .map((p) => `${p} ${duration}ms ${COURBE_DOUCE}`)
+  .join(', ')
+
 /** Agrandissement à l'appui du réglage « Pression », 3 %. */
 export const AGRANDISSEMENT = 1.03
 

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { DURATION, EASE } from '../styles/motion'
+import { COURBE_DOUCE, DOUX } from '../styles/motion'
 
 const REDUIRE = '(prefers-reduced-motion: reduce)'
 
@@ -22,7 +22,7 @@ const relever = (conteneur, positions, hauteurs) => {
  * Éléments qui glissent à leur nouvelle place quand la liste change (technique FLIP) :
  * avant chaque peinture, chaque élément `[data-flip="<id>"]` du conteneur est comparé
  * à sa position précédente, puis ramené en douceur de l'ancienne à la nouvelle
- * (220 ms, courbe du Design System). Un élément nouveau apparaît en fondu, sauf au
+ * (380 ms, courbe douce de motion.js). Un élément nouveau apparaît en fondu, sauf au
  * premier affichage. Positions prises dans le contenu du conteneur, défilement compris.
  * Un élément dans un autre élément animé (une ligne dans son jour) ne glisse que de
  * ce qui lui est propre : le déplacement de son parent est déjà animé. Rien avec
@@ -36,7 +36,7 @@ const relever = (conteneur, positions, hauteurs) => {
  * Renvoie { depuis, sortir } :
  * - depuis(id, { top, left }) : au prochain passage, l'élément part de ce rectangle de
  *   l'écran au lieu de sa place d'avant (ligne lâchée après un glisser) ;
- * - sortir(id) : l'élément s'efface et se replie (fondu et hauteur, 220 ms), ce qui
+ * - sortir(id) : l'élément s'efface et se replie (fondu et hauteur, 260 ms), ce qui
  *   remonte ce qui le suit en douceur ; promesse tenue à la fin, tout de suite sans
  *   élément ou avec « Réduire les animations ». Le retirer de la liste ensuite.
  */
@@ -69,7 +69,7 @@ export const useFlip = (conteneurRef, cle, tour) => {
       const impose = imposes.get(id)
       const ancienne = impose ? { top: impose.top - haut, left: impose.left - gauche } : avant.get(id)
       if (!ancienne) {
-        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION.open, easing: EASE })
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DOUX.ouverture, easing: COURBE_DOUCE })
         continue
       }
       const parent = el.parentElement?.closest('[data-flip]')
@@ -80,7 +80,7 @@ export const useFlip = (conteneurRef, cle, tour) => {
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
         el.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-          { duration: DURATION.open, easing: EASE },
+          { duration: DOUX.deplacement, easing: COURBE_DOUCE },
         )
       }
     }
@@ -96,7 +96,7 @@ export const useFlip = (conteneurRef, cle, tour) => {
       if (Math.abs(ancienne - hauteur) > 1) {
         el.animate(
           [{ height: `${ancienne}px` }, { height: `${hauteur}px` }],
-          { duration: DURATION.open, easing: EASE },
+          { duration: DOUX.deplacement, easing: COURBE_DOUCE },
         )
       }
     }
@@ -112,7 +112,7 @@ export const useFlip = (conteneurRef, cle, tour) => {
     el.style.overflow = 'hidden'
     const animation = el.animate(
       [{ opacity: 1, height: `${hauteur}px`, minHeight: '0px' }, { opacity: 0, height: '0px', minHeight: '0px' }],
-      { duration: DURATION.open, easing: EASE, fill: 'forwards' },
+      { duration: DOUX.fermeture, easing: COURBE_DOUCE, fill: 'forwards' },
     )
     // Une fois repliée, tout est relevé à sa place actuelle : le passage qui suit le
     // retrait ne doit rien faire glisser depuis les places d'avant la sortie.

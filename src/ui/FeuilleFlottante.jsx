@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Box, ButtonBase, Modal, Slide, Typography } from '@mui/material'
 import { SPACE_BAS, border, radius, size, space, textStyles } from '../styles/tokens'
-import { DURATION } from '../styles/motion'
+import { COURBE_DOUCE, DOUX, DURATION } from '../styles/motion'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { useReduireAnimations } from './useReduireAnimations'
 import { fermerFeuille, ouvrirFeuille } from '../lib/barreEtat'
@@ -43,6 +43,8 @@ const ligne = {
  *   `titre` (usage Date : le titre est dans children) ; sinon le titre la nomme.
  * - ancree : usage Plan, la feuille tient du bas de la barre du haut (48 px) jusqu'en bas même si
  *   son contenu est court ; le premier bloc défile.
+ * - douce : mouvement doux de motion.js (320 ms à l'ouverture, 260 ms à la fermeture,
+ *   COURBE_DOUCE), pour Tâches ; sinon la courbe et les durées du Design System.
  * Le premier bloc défile s'il dépasse l'écran, le second reste visible. Aucune
  * couleur, même pour une action qui défait : sa place en dernier suffit.
  */
@@ -54,10 +56,13 @@ const FeuilleFlottante = ({
   fermerLibelle = 'Fermer',
   libelleAria,
   ancree = false,
+  douce = false,
   children,
 }) => {
   const reduire = useReduireAnimations()
-  const durees = reduire ? 0 : { enter: DURATION.open, exit: DURATION.close }
+  const durees = reduire ? 0 : douce
+    ? { enter: DOUX.ouverture, exit: DOUX.fermeture }
+    : { enter: DURATION.open, exit: DURATION.close }
 
   // Bande de la barre d'état (src/lib/barreEtat.js) : posée à l'ouverture, retirée à la fermeture.
   useEffect(() => {
@@ -82,7 +87,12 @@ const FeuilleFlottante = ({
       onClose={() => onFermer?.()}
       slotProps={{ backdrop: { transitionDuration: durees } }}
     >
-      <Slide direction="up" in={Boolean(ouverte)} timeout={durees}>
+      <Slide
+        direction="up"
+        in={Boolean(ouverte)}
+        timeout={durees}
+        easing={douce ? { enter: COURBE_DOUCE, exit: COURBE_DOUCE } : undefined}
+      >
         <Box
           role="dialog"
           aria-modal="true"

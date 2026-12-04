@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Box, InputBase } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
-import { DURATION, avecRetour, transition } from '../styles/motion'
+import { DOUX, DURATION, avecRetour, transition, transitionDouce } from '../styles/motion'
 import BoutonIcone from '../ui/BoutonIcone'
 import BarreAttente from '../ui/BarreAttente'
 import { Envoyer, Epingle } from '../ui/Icones'
@@ -45,7 +45,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
       <Box sx={{
         display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px',
         pl: space[16], pr: space[4], gap: space[4],
-        transition: transition('min-height', options ? DURATION.open : DURATION.close),
+        transition: transitionDouce('min-height', options ? DOUX.ouverture : DOUX.fermeture),
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}>
         <InputBase
@@ -71,8 +71,8 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
           sx={{
             display: 'flex', alignItems: 'center', gap: space[4], flexShrink: 0, overflow: 'hidden',
             width: options ? '92px' : 0, height: options ? '44px' : 0, opacity: options ? 1 : 0,
-            transition: transition(['width', 'height'], options ? DURATION.open : DURATION.close)
-              + `, ${transition('opacity', DURATION.fade)}`,
+            transition: transitionDouce(['width', 'height'], options ? DOUX.ouverture : DOUX.fermeture)
+              + `, ${transitionDouce('opacity', DOUX.fondu)}`,
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
           }}
         >

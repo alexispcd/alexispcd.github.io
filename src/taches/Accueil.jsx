@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { SPACE_BAS, space } from '../styles/tokens'
-import { DURATION, EASE, transition } from '../styles/motion'
+import { COURBE_DOUCE, DOUX, DURATION, EASE, transitionDouce } from '../styles/motion'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
 import { useAppNavigate } from '../hooks/useAppNavigate'
@@ -33,7 +33,7 @@ const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 const soulever = keyframes`from { transform: scale(1); } to { transform: scale(1.03); }`
 
 // Une tâche cochée se barre sur place, puis descend en bas de son jour après ce délai.
-const DELAI_DESCENTE = 500
+const DELAI_DESCENTE = 600
 
 const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
@@ -243,7 +243,7 @@ const Accueil = () => {
                   outline: '2px solid',
                   outlineColor: estCible ? 'ink' : 'transparent',
                   outlineOffset: '-2px',
-                  transition: transition('outline-color', DURATION.fade),
+                  transition: transitionDouce('outline-color', DOUX.fondu),
                   ...sansMouvement(),
                 }}
               >
@@ -277,7 +277,7 @@ const Accueil = () => {
             display: 'flex', alignItems: 'center', gap: '12px', pl: '2px', pr: space[16],
             bgcolor: 'surface', borderRadius: '14px', outline: '2px solid', outlineColor: 'ink',
             transform: 'scale(1.03)',
-            animation: `${soulever} ${DURATION.press}ms ${EASE}`,
+            animation: `${soulever} ${DOUX.fondu}ms ${COURBE_DOUCE}`,
             ...sansMouvement(),
           }}
         >
@@ -288,6 +288,7 @@ const Accueil = () => {
       )}
 
       <FeuilleFlottante
+        douce
         ouverte={feuille === 'actions'}
         onFermer={() => setFeuille(null)}
         libelleAria={tacheCible?.title}
@@ -313,6 +314,7 @@ const Accueil = () => {
       />
 
       <FeuilleFlottante
+        douce
         ouverte={feuille === 'supprimer'}
         onFermer={() => setFeuille(null)}
         titre="La tâche sera supprimée pour de bon."

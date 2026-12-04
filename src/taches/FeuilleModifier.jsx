@@ -74,6 +74,7 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
 
   return (
     <FeuilleFlottante
+      douce
       ouverte={ouverte}
       onFermer={onFermer}
       libelleAria="Modifier la tâche"

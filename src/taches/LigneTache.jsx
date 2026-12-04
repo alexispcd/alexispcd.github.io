@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
-import { DURATION, transition } from '../styles/motion'
+import { DOUX, transitionDouce } from '../styles/motion'
 import { focusContourInterieur, sansMouvement } from '../ui/appui'
 import { Epingle } from '../ui/Icones'
 import CaseTache from './CaseTache'
@@ -8,7 +8,7 @@ import { DUREE_APPUI } from './useGlisser'
 import { pointsDe, sousLigne } from './jours'
 
 // Trait du titre barré : tiré de gauche à droite, ligne par ligne.
-const DUREE_TRAIT = 320
+const DUREE_TRAIT = 420
 
 /**
  * Ligne d'une tâche : case à gauche, puis titre, sous-ligne et effort. Toucher ouvre
@@ -42,7 +42,7 @@ const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCoch
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', py: '8px' }}>
-          <Typography variant="corps-fort" sx={{ color: faite ? 'muted' : 'ink', transition: transition('color', DURATION.fade), ...sansMouvement() }}>
+          <Typography variant="corps-fort" sx={{ color: faite ? 'muted' : 'ink', transition: transitionDouce('color', DOUX.fondu), ...sansMouvement() }}>
             {/* Trait dessiné par un fond d'une ligne de haut, qui s'allonge sur chaque ligne du titre. */}
             <Box component="span" sx={{
               backgroundImage: 'linear-gradient(currentColor, currentColor)',
@@ -50,7 +50,7 @@ const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCoch
               backgroundPosition: '0 56%',
               backgroundSize: faite ? '100% 1.5px' : '0% 1.5px',
               boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone',
-              transition: transition('background-size', faite ? DUREE_TRAIT : DURATION.close),
+              transition: transitionDouce('background-size', faite ? DUREE_TRAIT : DOUX.fermeture),
               ...sansMouvement(),
             }}>
               {tache.title}

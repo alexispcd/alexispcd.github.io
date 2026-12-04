@@ -18,6 +18,7 @@ const EnTete = ({ titre, onBack, actions, titreActions }) => (
       onBack={onBack}
       actions={actions}
       titreActions={titreActions}
+      feuilleDouce
       sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, pt: 'env(safe-area-inset-top, 0px)', viewTransitionName: 'app-header' }}
     />
   </>

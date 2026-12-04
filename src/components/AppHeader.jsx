@@ -25,9 +25,10 @@ const BORD = `calc(${space[16]} - 10px)`
  *   FeuilleFlottante (second bloc « Fermer ») ; titreActions : son titre facultatif.
  * - pastille : texte d'une Pastille à contour posée avant les trois points, à 4 px
  *   (« S5 / 11 » sur le dashboard Training).
+ * - feuilleDouce : feuille au mouvement doux (Tâches).
  * La feuille se ferme au changement de route.
  */
-const AppHeader = ({ titre, actions = [], titreActions, pastille, onBack, sx = {} }) => {
+const AppHeader = ({ titre, actions = [], titreActions, pastille, onBack, feuilleDouce = false, sx = {} }) => {
   const [ouverte, setOuverte] = useState(false)
 
   // AppHeader n'est jamais démonté : ajustement pendant le rendu plutôt qu'un effet,
@@ -73,6 +74,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, onBack, sx = {
       )}
 
       <FeuilleFlottante
+        douce={feuilleDouce}
         ouverte={ouverte && aDesActions}
         onFermer={() => setOuverte(false)}
         titre={titreActions || undefined}
