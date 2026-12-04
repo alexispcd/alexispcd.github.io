@@ -5,15 +5,17 @@ import { anthropicSimple } from "../_shared/anthropic.ts"
 import { withCors } from "../_shared/cors.ts"
 import { errorMessage, internalError } from "../_shared/http.ts"
 import {
-  type Analyse, type Etape, lireAnalyse, lireExplication, MODELE_ESTIMATION, MODELE_EXPLICATION, messageAnalyse,
-  messageExplication, SYSTEME_ANALYSE, SYSTEME_EXPLICATION,
+  type Commande, commandeDeSecours, type Etape, lireCommande, lireExplication, MAX_TACHES_LISTEES, MODELE_ESTIMATION,
+  MODELE_EXPLICATION, messageCommande, messageExplication, poseDe, SYSTEME_COMMANDE, SYSTEME_EXPLICATION, type TacheDite,
+  verifierCommande,
 } from "../_shared/taches/ia.ts"
 import {
-  type Capacite, type Options, planifier, type Priorite, PRIORITES, type Tache, tachesEnRetard,
+  type Capacite, type Epinglee, type Options, planifier, type Priorite, PRIORITES, type Tache, tachesEnRetard,
 } from "../_shared/taches/planifier.ts"
 import { echeancesArrivees, estDate, type Unite } from "../_shared/taches/recurrences.ts"
+import { phraseAjouts, phraseCibles, phraseListe } from "../_shared/taches/phrases.ts"
 import {
-  estHeure, estHeureDuRappel, instantParis, libelleHeure, momentParis, texteRappel,
+  estHeure, estHeureDuRappel, instantParis, momentParis, texteRappel,
 } from "../_shared/taches/rappels.ts"
 import { type Abonnement, type CleVapid, envoyer } from "../_shared/taches/webpush.ts"
 import { todayISO } from "../_shared/training/weeks.ts"
@@ -55,7 +57,7 @@ type Body = Record<string, unknown>
 // ── Entrée ───────────────────────────────────────────────────────────────────
 // Trois chemins :
 // - cron (service role) : actions `nuit` et `notifier` seulement ;
-// - Raccourci Siri (en-tête x-taches-token, sans session) : action `ajouter` seulement ;
+// - Raccourci Siri (en-tête x-taches-token, sans session) : actions `ajouter` et `consignes` ;
 // - app (session Supabase) : toutes les actions de l'utilisateur.
 
 async function handleRequest(req: Request): Promise<Response> {
@@ -97,14 +99,17 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const ctx: Ctx = { admin, userId }
   if (!authHeader) {
-    // Raccourci Siri : ajout seulement.
-    if (body.action !== "ajouter") return json(400, { error: "Action inconnue" })
-    return await ajouter(ctx, body)
+    // Raccourci Siri : une phrase (ou une commande déjà lue), et les consignes pour la lire.
+    if (body.action === "ajouter") return await ajouter(ctx, body)
+    if (body.action === "consignes") return await consignes(ctx, body)
+    return json(400, { error: "Action inconnue" })
   }
 
   switch (body.action) {
     case "ajouter":
       return await ajouter(ctx, body)
+    case "consignes":
+      return await consignes(ctx, body)
     case "modifier":
       return await modifier(ctx, body)
     case "deplacer":
@@ -274,41 +279,52 @@ async function reponseApres(ctx: Ctx, id: string, journeeLancee = true): Promise
 
 // ── IA ───────────────────────────────────────────────────────────────────────
 
+interface Listee {
+  id: string
+  title: string
+  scheduled_date: string | null
+}
+
+/** Tâches à faire montrées au modèle pour cocher, déplacer ou supprimer, les plus proches d'abord. */
+async function chargerListe(ctx: Ctx): Promise<Listee[]> {
+  const { data, error } = await ctx.admin
+    .from("task_items")
+    .select("id, title, scheduled_date")
+    .eq("user_id", ctx.userId)
+    .eq("status", "todo")
+    .order("scheduled_date", { ascending: true, nullsFirst: true })
+    .order("created_at")
+    .limit(MAX_TACHES_LISTEES)
+  if (error) throw new Error(`task_items liste: ${error.message}`)
+  return (data ?? []) as Listee[]
+}
+
+const pourLeModele = (liste: Listee[]) => liste.map((t) => ({ titre: t.title, jour: t.scheduled_date }))
+
 /**
- * Lit une phrase libre (vocal, champ d'un jour) : titre, jour fixe, échéance, heure du
- * rappel, priorité, effort et précisions. null si l'IA ne répond pas à temps ou mal :
- * la phrase devient alors le titre, et la tâche compte pour 2 points.
+ * Lit une phrase libre (vocal, champ d'un jour) : ajouter une ou plusieurs tâches, en
+ * cocher, en déplacer, en supprimer, ou lister un jour. Si l'IA ne répond pas à temps
+ * ou mal, la phrase devient une tâche à ajouter, qui compte pour 2 points.
  */
-async function analyser(texte: string, aujourdhui: string): Promise<Analyse | null> {
+async function lirePhrase(texte: string, aujourdhui: string, liste: Listee[]): Promise<Commande> {
   try {
     const brut = await anthropicSimple({
       model: MODELE_ESTIMATION,
-      system: SYSTEME_ANALYSE,
-      messages: [{ role: "user", content: messageAnalyse(texte, aujourdhui) }],
-      max_tokens: 400,
+      system: SYSTEME_COMMANDE,
+      messages: [{ role: "user", content: messageCommande(texte, aujourdhui, pourLeModele(liste)) }],
+      max_tokens: 1500,
       timeoutMs: ANALYSE_TIMEOUT_MS,
     })
-    const analyse = lireAnalyse(brut, aujourdhui)
-    if (analyse === null) console.error(`[${TAG}] analyse illisible`)
-    return analyse
+    const commande = lireCommande(brut, aujourdhui, liste.length)
+    if (commande) return commande
+    console.error(`[${TAG}] commande illisible`)
   } catch (err) {
-    console.error(`[${TAG}] analyse`, errorMessage(err))
-    return null
+    console.error(`[${TAG}] commande`, errorMessage(err))
   }
+  return commandeDeSecours(texte)
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
-
-const JOUR_LONG = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
-
-/** Phrase pour le Raccourci Siri et l'app : « Ajoutée pour jeudi 3 décembre, rappel à 9h. » */
-const phraseAjout = (jour: string | null, aujourdhui: string, rappel: string | null): string => {
-  const quand = !jour ? "" : jour === aujourdhui
-    ? " pour aujourd'hui"
-    : ` pour ${JOUR_LONG.format(new Date(`${jour}T00:00:00Z`))}`
-  const heure = rappel ? `, rappel à ${libelleHeure(new Date(rappel))}` : ""
-  return `Ajoutée${quand}${heure}.`
-}
 
 const lireTexte = (v: unknown): string | null => {
   if (typeof v !== "string") return null
@@ -317,53 +333,150 @@ const lireTexte = (v: unknown): string | null => {
 }
 
 /**
- * Ajout depuis une phrase libre (`texte`, ou `title` pour le Raccourci Siri).
- * - Un jour dit dans la phrase (« demain ») : jour fixe.
- * - Sinon, `jour` (champ d'un jour de la liste) : posée sur ce jour, fixée si `fixe`,
- *   sinon déplaçable aux calculs suivants.
- * - Une heure dite : rappel ce jour-là (le jour dit, celui du champ, ou aujourd'hui).
+ * Consignes pour lire la phrase ailleurs (modèle d'Apple dans le Raccourci) : le même
+ * texte que celui envoyé à Claude, liste des tâches comprise. La réponse revient par
+ * `ajouter { commande }`.
+ */
+async function consignes(ctx: Ctx, body: Body): Promise<Response> {
+  const texte = lireTexte(body.texte ?? body.title)
+  if (!texte) return json(400, BAD_INPUT)
+  const liste = await chargerListe(ctx)
+  return json(200, { prompt: `${SYSTEME_COMMANDE}\n\n${messageCommande(texte, todayISO(), pourLeModele(liste))}` })
+}
+
+/**
+ * Une phrase libre (`texte`, ou `title` pour le Raccourci Siri), ou une `commande` déjà
+ * lue par le Raccourci (même format que la réponse du modèle, vérifiée pareil).
+ * - `jour` (champ d'un jour de la liste) : jour des tâches ajoutées sans jour dit,
+ *   fixées si `fixe`, sinon posées là pour ce calcul.
+ * Réponse { message, tache? } : la phrase lue par Siri ou affichée par l'app.
  */
 async function ajouter(ctx: Ctx, body: Body): Promise<Response> {
-  const texte = lireTexte(body.texte ?? body.title)
+  const texte = body.texte ?? body.title
+  const lu = texte === undefined ? null : lireTexte(texte)
   const aujourdhui = todayISO()
   const jourChamp = body.jour ?? null
   if (
-    !texte ||
+    (texte !== undefined && !lu) ||
+    (!lu && (body.commande === undefined || body.commande === null)) ||
     (jourChamp !== null && (!estDate(jourChamp) || jourChamp < aujourdhui)) ||
     (body.fixe !== undefined && typeof body.fixe !== "boolean")
   ) return json(400, BAD_INPUT)
 
-  const analyse = await analyser(texte, aujourdhui)
-  let jourFixe = analyse?.jour ?? (body.fixe === true ? jourChamp as string | null : null)
-  if (!jourFixe && analyse?.heure) jourFixe = (jourChamp as string | null) ?? aujourdhui
-  let rappel: string | null = null
-  if (jourFixe && analyse?.heure) {
-    const instant = instantParis(jourFixe, analyse.heure)
-    if (instant.getTime() > Date.now()) rappel = instant.toISOString()
+  const liste = await chargerListe(ctx)
+  let commande: Commande | null = null
+  if (body.commande !== undefined && body.commande !== null) {
+    commande = verifierCommande(body.commande, aujourdhui, liste.length)
+    if (!commande && !lu) return json(400, BAD_INPUT)
+  }
+  commande ??= await lirePhrase(lu!, aujourdhui, liste)
+
+  switch (commande.intention) {
+    case "ajouter":
+      return await ajouterTaches(ctx, commande.taches, {
+        aujourdhui,
+        jourChamp: jourChamp as string | null,
+        fixe: body.fixe === true,
+      })
+    case "terminer": {
+      const cibles = commande.cibles.map((c) => liste[c - 1])
+      for (const t of cibles) await terminerId(ctx, t.id, t.scheduled_date)
+      return json(200, { message: phraseCibles("terminer", cibles.map((t) => t.title)) })
+    }
+    case "supprimer": {
+      const cibles = commande.cibles.map((c) => liste[c - 1])
+      for (const t of cibles) {
+        const { error } = await ctx.admin.from("task_items").delete().eq("user_id", ctx.userId).eq("id", t.id)
+        if (error) throw new Error(`task_items delete: ${error.message}`)
+      }
+      if (cibles.length > 0) await replanifier(ctx, true)
+      return json(200, { message: phraseCibles("supprimer", cibles.map((t) => t.title)) })
+    }
+    case "deplacer": {
+      const cibles = commande.cibles.map((c) => liste[c - 1])
+      for (const t of cibles) await deplacerId(ctx, t.id, commande.jour)
+      return json(200, { message: phraseCibles("deplacer", cibles.map((t) => t.title), commande.jour, aujourdhui) })
+    }
+    case "lister": {
+      const titres = await titresDuJour(ctx, commande.jour, aujourdhui)
+      return json(200, { message: phraseListe(titres, commande.jour, aujourdhui) })
+    }
+  }
+}
+
+/** Tâches à faire d'un jour ; aujourd'hui compte aussi les tâches en retard ou pas encore placées. */
+async function titresDuJour(ctx: Ctx, jour: string, aujourdhui: string): Promise<string[]> {
+  let requete = ctx.admin.from("task_items").select("title").eq("user_id", ctx.userId).eq("status", "todo")
+  requete = jour === aujourdhui
+    ? requete.or(`scheduled_date.is.null,scheduled_date.lte.${aujourdhui}`)
+    : requete.eq("scheduled_date", jour)
+  const { data, error } = await requete.order("created_at")
+  if (error) throw new Error(`task_items du jour: ${error.message}`)
+  return (data ?? []).map((t: { title: string }) => t.title)
+}
+
+/** Ajoute les tâches dites (et leurs récurrences), replanifie, puis dit ce qui a été fait. */
+async function ajouterTaches(
+  ctx: Ctx,
+  taches: TacheDite[],
+  contexte: { aujourdhui: string; jourChamp: string | null; fixe: boolean },
+): Promise<Response> {
+  const maintenant = new Date()
+  const epinglees: Epinglee[] = []
+  const ajouts: { id: string; tache: TacheDite; remind_at: string | null }[] = []
+  for (const t of taches) {
+    const pose = poseDe(t, { ...contexte, maintenant }, instantParis)
+    let recurrenceId: string | null = null
+    if (t.recurrence) {
+      const { data, error } = await ctx.admin
+        .from("task_recurrences")
+        .insert({
+          user_id: ctx.userId,
+          title: t.titre,
+          points: t.points ?? 2,
+          interval_unit: t.recurrence.unite,
+          interval_count: t.recurrence.nombre,
+          next_on: pose.prochaine,
+        })
+        .select("id")
+        .single()
+      if (error) throw new Error(`task_recurrences insert: ${error.message}`)
+      recurrenceId = data.id
+    }
+    const { data, error } = await ctx.admin
+      .from("task_items")
+      .insert({
+        user_id: ctx.userId,
+        title: t.titre,
+        notes: t.precisions,
+        deadline: pose.deadline,
+        priority: t.priorite,
+        points: t.points,
+        points_source: "ia",
+        fixed: pose.fixed,
+        scheduled_date: pose.scheduled_date,
+        remind_at: pose.remind_at,
+        recurrence_id: recurrenceId,
+      })
+      .select("id")
+      .single()
+    if (error) throw new Error(`task_items insert: ${error.message}`)
+    if (pose.epinglee) epinglees.push({ id: data.id, jour: pose.epinglee })
+    ajouts.push({ id: data.id, tache: t, remind_at: pose.remind_at })
   }
 
-  const { data, error } = await ctx.admin
-    .from("task_items")
-    .insert({
-      user_id: ctx.userId,
-      title: analyse?.titre ?? texte.slice(0, 200),
-      notes: analyse?.precisions ?? null,
-      deadline: analyse?.echeance ?? null,
-      priority: analyse?.priorite ?? "normale",
-      points: analyse?.points ?? null,
-      points_source: "ia",
-      fixed: jourFixe !== null,
-      scheduled_date: jourFixe ?? jourChamp,
-      remind_at: rappel,
-    })
-    .select("id")
-    .single()
-  if (error) throw new Error(`task_items insert: ${error.message}`)
-
-  const epinglee = !jourFixe && jourChamp ? { id: data.id as string, jour: jourChamp as string } : undefined
-  await replanifier(ctx, true, epinglee)
-  const tache = await chargerTache(ctx, data.id)
-  return json(200, { tache, message: phraseAjout(tache?.scheduled_date as string | null, aujourdhui, rappel) })
+  await replanifier(ctx, true, epinglees)
+  const tache = await chargerTache(ctx, ajouts[0].id)
+  const message = phraseAjouts(
+    ajouts.map((a, i) => ({
+      titre: a.tache.titre,
+      jour: i === 0 ? (tache?.scheduled_date as string | null) ?? null : null,
+      rappel: a.remind_at,
+      recurrence: a.tache.recurrence,
+    })),
+    contexte.aujourdhui,
+  )
+  return json(200, { tache, message })
 }
 
 /** « 2026-12-03T09:00 » (heure de Paris, champ datetime-local) en instant ISO, null si invalide. */
@@ -443,7 +556,14 @@ async function deplacer(ctx: Ctx, body: Body): Promise<Response> {
   const tache = await chargerTache(ctx, id)
   if (!tache) return json(404, NOT_FOUND)
   if (tache.status !== "todo") return json(400, BAD_INPUT)
-  if (tache.fixed) {
+  await deplacerId(ctx, id, jour, tache.fixed === true)
+  return json(200, { tache: await chargerTache(ctx, id) })
+}
+
+/** Déplace une tâche à faire ; `fixee` lu en base s'il n'est pas donné. */
+async function deplacerId(ctx: Ctx, id: string, jour: string, fixee?: boolean): Promise<void> {
+  if (fixee === undefined) fixee = (await chargerTache(ctx, id))?.fixed === true
+  if (fixee) {
     // Tâche à jour fixe : elle reste fixée, sur le nouveau jour.
     const { error } = await ctx.admin
       .from("task_items")
@@ -455,7 +575,6 @@ async function deplacer(ctx: Ctx, body: Body): Promise<Response> {
   } else {
     await replanifier(ctx, true, { id, jour })
   }
-  return json(200, { tache: await chargerTache(ctx, id) })
 }
 
 /** Une tâche faite garde son jour prévu (sa place reste prise) ; sans jour, elle prend aujourd'hui. */
@@ -465,13 +584,17 @@ async function terminer(ctx: Ctx, body: Body): Promise<Response> {
   const tache = await chargerTache(ctx, id)
   if (!tache) return json(404, NOT_FOUND)
   if (tache.status === "done") return json(200, { tache })
+  return json(200, { tache: await terminerId(ctx, id, (tache.scheduled_date as string | null) ?? null) })
+}
+
+async function terminerId(ctx: Ctx, id: string, jourPrevu: string | null): Promise<Record<string, unknown>> {
   const aujourdhui = todayISO()
   const { data, error } = await ctx.admin
     .from("task_items")
     .update({
       status: "done",
       done_on: aujourdhui,
-      scheduled_date: tache.scheduled_date ?? aujourdhui,
+      scheduled_date: jourPrevu ?? aujourdhui,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", ctx.userId)
@@ -479,7 +602,7 @@ async function terminer(ctx: Ctx, body: Body): Promise<Response> {
     .select(COLONNES)
     .single()
   if (error) throw new Error(`task_items terminer: ${error.message}`)
-  return json(200, { tache: data })
+  return data
 }
 
 async function rouvrir(ctx: Ctx, body: Body): Promise<Response> {

@@ -54,6 +54,11 @@ export interface Placement {
   depasse: boolean
 }
 
+export interface Epinglee {
+  id: string
+  jour: string
+}
+
 export interface Options {
   /** Aujourd'hui, yyyy-MM-dd. */
   aujourdhui: string
@@ -63,8 +68,11 @@ export interface Options {
    * Faux pour le recalcul de la nuit, qui construit la journée.
    */
   journeeLancee: boolean
-  /** Tâche glissée à la main sur un jour : placée là en premier, pour ce calcul seulement. */
-  epinglee?: { id: string; jour: string }
+  /**
+   * Tâche glissée à la main sur un jour, ou tâches posées sur un jour souple : placées
+   * là en premier, pour ce calcul seulement.
+   */
+  epinglee?: Epinglee | Epinglee[]
 }
 
 export const estWeekend = (jour: string): boolean => dayOfWeek(jour) >= 6
@@ -140,16 +148,20 @@ export const planifier = (
   }
 
   const placements = new Map<string, Placement>()
-  const epingle = epinglee ? taches.find((t) => t.id === epinglee.id && t.status === "todo") : undefined
-  if (epingle && epinglee) {
+  const epinglees = epinglee === undefined ? [] : Array.isArray(epinglee) ? epinglee : [epinglee]
+  const epingles = new Set<Tache>()
+  for (const e of epinglees) {
+    const epingle = taches.find((t) => t.id === e.id && t.status === "todo")
+    if (!epingle || epingles.has(epingle)) continue
+    epingles.add(epingle)
     // Retirée de la charge d'aujourd'hui si elle y était figée, puis posée sur son jour.
     if (estFigee(epingle, options)) ajouter(epingle.scheduled_date!, -pointsDe(epingle))
-    const depasse = reste(epinglee.jour) < pointsDe(epingle)
-    ajouter(epinglee.jour, pointsDe(epingle))
-    placements.set(epingle.id, { scheduled_date: epinglee.jour, depasse })
+    const depasse = reste(e.jour) < pointsDe(epingle)
+    ajouter(e.jour, pointsDe(epingle))
+    placements.set(epingle.id, { scheduled_date: e.jour, depasse })
   }
 
-  const aPlacer = taches.filter((t) => t.status === "todo" && !estFigee(t, options) && t !== epingle)
+  const aPlacer = taches.filter((t) => t.status === "todo" && !estFigee(t, options) && !epingles.has(t))
   const debutNormal = journeeLancee ? addDaysISO(aujourdhui, 1) : aujourdhui
 
   for (const t of ordreDePlacement(aPlacer, debutNormal)) {

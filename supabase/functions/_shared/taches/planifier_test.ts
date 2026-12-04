@@ -187,3 +187,17 @@ Deno.test("jour fixe passé : la tâche redevient automatique", () => {
   const p = planifier([passee], CAPACITE, NUIT)
   assertEquals(p.get(passee.id)?.scheduled_date, MARDI)
 })
+
+Deno.test("plusieurs tâches posées sur un jour souple, dans l'ordre donné", () => {
+  const a = tache({ points: 2 })
+  const b = tache({ points: 2 })
+  const autre = tache({ points: 1 })
+  const p = planifier([a, b, autre], CAPACITE, {
+    ...JOURNEE,
+    epinglee: [{ id: a.id, jour: "2026-12-03" }, { id: b.id, jour: "2026-12-03" }],
+  })
+  assertEquals(p.get(a.id), { scheduled_date: "2026-12-03", depasse: false })
+  // Le jour est plein après a : b y va quand même, signalée.
+  assertEquals(p.get(b.id), { scheduled_date: "2026-12-03", depasse: true })
+  assertEquals(p.get(autre.id)?.scheduled_date, "2026-12-02")
+})
