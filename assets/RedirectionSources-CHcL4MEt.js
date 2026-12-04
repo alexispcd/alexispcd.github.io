@@ -1,0 +1,1 @@
+import{Vn as e,Yn as t,nr as n}from"./MessageProvider-B6ELq097.js";var r=e(),i=()=>{let{search:e}=n();return(0,r.jsx)(t,{to:{pathname:`/compte/sources`,search:e},replace:!0})};export{i as default};

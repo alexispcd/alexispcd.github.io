@@ -1,1 +1,0 @@
-import{et as e,ht as t,nt as n}from"./MessageProvider-XECmvlNT.js";var r={display:`flex`,alignItems:`center`,gap:t[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...e,...n};export{r as t};
