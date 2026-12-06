@@ -1,14 +1,13 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
-import { SPACE_BAS, space } from '../styles/tokens'
+import { SPACE_BAS, radius, space } from '../styles/tokens'
 import { COURBE_DOUCE, DOUX, DURATION, EASE, transitionDouce } from '../styles/motion'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
-import Carte from '../ui/Carte'
 import BarreAttente from '../ui/BarreAttente'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { sansMouvement } from '../ui/appui'
@@ -250,21 +249,25 @@ const Accueil = () => {
                 {nom}
                 <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}>{date}</Typography>
               </Typography>
-              <Carte
-                sansMarge
+              <Box
                 ref={section(jour)}
-                data-flip-hauteur={jour}
-                sx={{
-                  py: space[4],
-                  // Rien de coupé : une ligne qui arrive d'un autre jour reste visible en chemin.
-                  overflow: 'visible',
-                  outline: '2px solid',
-                  outlineColor: estCible ? 'ink' : 'transparent',
-                  outlineOffset: '-2px',
-                  transition: transitionDouce('outline-color', DOUX.fondu),
-                  ...sansMouvement(),
-                }}
+                sx={{ position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column', py: space[4] }}
               >
+                {/* Fond de la carte hors du flux : sa hauteur suit les lignes en douceur sans
+                    pousser ce qui la suit, qui glisse déjà de son côté. */}
+                <Box
+                  aria-hidden
+                  data-flip-hauteur={jour}
+                  sx={{
+                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -1,
+                    bgcolor: 'surface', borderRadius: radius.card,
+                    outline: '2px solid',
+                    outlineColor: estCible ? 'ink' : 'transparent',
+                    outlineOffset: '-2px',
+                    transition: transitionDouce('outline-color', DOUX.fondu),
+                    ...sansMouvement(),
+                  }}
+                />
                 {taches.map((t, i) => (
                   <Fragment key={t.id}>
                   {repere === t.id && <RepereDepot />}
@@ -282,7 +285,7 @@ const Accueil = () => {
                 ))}
                 {repere === null && <RepereDepot />}
                 <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
-              </Carte>
+              </Box>
             </Box>
           )
         })}
