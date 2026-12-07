@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
-import { Plus } from '../ui/Icones'
+import { Liste, Plus } from '../ui/Icones'
 import { useMessage } from '../ui/useMessage'
 import { texteErreur } from '../lib/reseau'
 import { SPACE_BAS, space } from '../styles/tokens'
@@ -90,9 +90,10 @@ const Courses = () => {
         </Carte>
       ))}
       {!groupes.length && (
-        <Carte>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>La liste est vide.</Typography>
-        </Carte>
+        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: space[12], p: space[24], color: 'muted' }}>
+          <Liste taille={40} />
+          <Typography variant="corps-fort" sx={{ color: 'muted' }}>La liste est vide.</Typography>
+        </Box>
       )}
 
       <Box sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton }}>
