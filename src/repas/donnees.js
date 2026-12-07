@@ -80,3 +80,27 @@ export const modifierACuisiner = async (id, portions) => verifier(await supabase
   .from('meal_to_cook').update({ portions }).eq('id', id))
 
 export const supprimerACuisiner = async (id) => verifier(await supabase.from('meal_to_cook').delete().eq('id', id))
+
+// ── Courses ───────────────────────────────────────────────────────────────────
+
+export const getRayons = async () => verifier(await supabase
+  .from('shopping_aisles').select('id, name, position').order('position'))
+
+export const getArticles = async () => verifier(await supabase
+  .from('shopping_items')
+  .select('id, name, quantity, unit, aisle_id, checked, checked_at, created_at'))
+
+export const getConnus = async () => verifier(await supabase
+  .from('shopping_known_items').select('name_key, name, aisle_id, used_at'))
+
+export const insererArticle = async (article) => verifier(await supabase.from('shopping_items').insert(article))
+
+export const cocherArticle = async (id, checked) => verifier(await supabase
+  .from('shopping_items')
+  .update({ checked, checked_at: checked ? new Date().toISOString() : null })
+  .eq('id', id))
+
+export const supprimerArticles = async (ids) => verifier(await supabase.from('shopping_items').delete().in('id', ids))
+
+export const retenirArticle = async (connu) => verifier(await supabase
+  .from('shopping_known_items').upsert(connu, { onConflict: 'household_id,name_key' }))

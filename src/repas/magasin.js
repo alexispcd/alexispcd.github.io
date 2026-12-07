@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { jourLocal } from '../lib/dates'
 import * as db from './donnees'
-import { corrigerLots, dernieresFois } from './plats'
+import { corrigerLots, dernieresFois, normaliser } from './plats'
 import { JOURS_PASSES, ajouterJours, cle, indexer, lireCle, planEchange, sortirDesLots } from './menus'
 
 // Données du foyer gardées en mémoire et partagées par les onglets. Chaque écriture
 // est appliquée tout de suite à l'écran, puis envoyée ; en cas d'échec, l'état d'avant
 // revient et l'erreur remonte à l'appelant (qui affiche le Message).
 
-let etat = { foyerId: null, plats: [], lots: [], dernieres: {}, aCuisiner: [], creneaux: [], charge: false }
+let etat = { foyerId: null, plats: [], lots: [], dernieres: {}, aCuisiner: [], creneaux: [], rayons: [], articles: [], connus: [], charge: false }
 const abonnes = new Set()
 
 const publier = (suivant) => {
@@ -30,11 +30,14 @@ export const heure = () => new Date().getHours()
 
 /** Lit tout le foyer (à l'ouverture et au retour au premier plan). */
 export const charger = async (foyerId) => {
-  const [plats, lots, cuisinees, aCuisiner, creneaux] = await Promise.all([
+  const [plats, lots, cuisinees, aCuisiner, creneaux, rayons, articles, connus] = await Promise.all([
     db.getPlats(), db.getLots(), db.getPartsCuisinees(), db.getACuisiner(),
-    db.getCreneaux(ajouterJours(aujourdhui(), -JOURS_PASSES)),
+    db.getCreneaux(ajouterJours(aujourdhui(), -JOURS_PASSES)), db.getRayons(), db.getArticles(), db.getConnus(),
   ])
-  publier({ ...etat, foyerId, plats, lots, dernieres: dernieresFois(cuisinees, aujourdhui()), aCuisiner, creneaux, charge: true })
+  publier({
+    ...etat, foyerId, plats, lots, dernieres: dernieresFois(cuisinees, aujourdhui()), aCuisiner, creneaux,
+    rayons, articles, connus, charge: true,
+  })
 }
 
 export const relire = () => (etat.foyerId ? charger(etat.foyerId) : Promise.resolve())
@@ -46,7 +49,10 @@ const optimiste = async (local, distant) => {
   try {
     await distant()
   } catch (err) {
-    publier({ ...etat, plats: avant.plats, lots: avant.lots, aCuisiner: avant.aCuisiner, creneaux: avant.creneaux })
+    publier({
+      ...etat, plats: avant.plats, lots: avant.lots, aCuisiner: avant.aCuisiner, creneaux: avant.creneaux,
+      articles: avant.articles, connus: avant.connus,
+    })
     throw err
   }
 }
@@ -304,4 +310,37 @@ export const deplacerRepas = (de, vers) => {
       }
     },
   ).then(() => relireMenus().catch(() => {}))
+}
+
+// ── Courses ───────────────────────────────────────────────────────────────────
+
+/** Ajoute un article à la liste et retient son rayon pour la prochaine fois. */
+export const ajouterArticle = ({ nom, quantite, unite, rayonId }) => {
+  const article = {
+    id: nouvelId(), household_id: etat.foyerId, name: nom, quantity: quantite,
+    unit: quantite == null ? null : unite, aisle_id: rayonId,
+  }
+  const connu = { household_id: etat.foyerId, name_key: normaliser(nom), name: nom, aisle_id: rayonId, used_at: new Date().toISOString() }
+  return optimiste(
+    (e) => ({
+      articles: [...e.articles, { ...article, checked: false, checked_at: null, created_at: new Date().toISOString() }],
+      connus: [...e.connus.filter((c) => c.name_key !== connu.name_key), connu],
+    }),
+    async () => {
+      await db.insererArticle(article)
+      await db.retenirArticle(connu)
+    },
+  )
+}
+
+export const cocherArticle = (id, checked) => optimiste(
+  (e) => ({ articles: e.articles.map((a) => (a.id === id ? { ...a, checked } : a)) }),
+  () => db.cocherArticle(id, checked),
+)
+
+/** Retire de la liste tous les articles cochés. */
+export const viderCoches = () => {
+  const ids = etat.articles.filter((a) => a.checked).map((a) => a.id)
+  if (!ids.length) return Promise.resolve()
+  return optimiste((e) => ({ articles: e.articles.filter((a) => !ids.includes(a.id)) }), () => db.supprimerArticles(ids))
 }

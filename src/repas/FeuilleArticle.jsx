@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
+import Bouton from '../ui/Bouton'
+import FeuilleFlottante from '../ui/FeuilleFlottante'
+import { Alerte } from '../ui/Icones'
+import { focusContour } from '../ui/appui'
+import { radius, size, space, textStyles } from '../styles/tokens'
+import { DURATION, avecRetour } from '../styles/motion'
+import { majuscule } from './plats'
+import { UNITES, connuDe, lireQuantite, lireSaisie, suggestions } from './courses'
+import { champ, titreFeuille } from './styles'
+
+const pastille = (actif) => ({
+  ...textStyles['corps-fort'], fontSize: 14, minHeight: size.cible, px: space[12], borderRadius: radius.inner,
+  bgcolor: actif ? 'ink' : 'chip', color: actif ? 'on-ink' : 'ink', ...focusContour,
+})
+
+const Erreur = ({ children }) => (
+  <Typography role="alert" variant="corps-fort" sx={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: '6px' }}>
+    <Alerte taille={18} />
+    {children}
+  </Typography>
+)
+
+/**
+ * « Ajouter un article » : article, quantité et unité sur une ligne (« 2 L lait » est
+ * découpé en quittant le champ ou à l'ajout), jusqu'à 3 suggestions déjà achetées,
+ * puis le rayon, choisi d'office pour un article déjà acheté. « Ajouter » reste
+ * grisé tant que l'article ou le rayon manque, et dit ce qui manque si on le touche.
+ */
+const FeuilleArticle = ({ ouverte, rayons, connus, onAjouter, onFermer }) => {
+  const [nom, setNom] = useState('')
+  const [quantite, setQuantite] = useState('')
+  const [unite, setUnite] = useState('pce')
+  const [rayon, setRayon] = useState(null)
+  // Rayon posé d'office (article déjà acheté) : remplacé si le nom change.
+  const [auto, setAuto] = useState(false)
+  const [erreur, setErreur] = useState(null)
+
+  const rayonPour = (texte) => connuDe(connus, lireSaisie(texte)?.nom ?? texte)?.aisle_id ?? null
+  const suivreNom = (texte) => {
+    setNom(texte)
+    setErreur(null)
+    const habituel = rayonPour(texte)
+    if (habituel && (!rayon || auto)) {
+      setRayon(habituel)
+      setAuto(true)
+    } else if (!habituel && auto) {
+      setRayon(null)
+      setAuto(false)
+    }
+  }
+  const decouper = () => {
+    const lu = lireSaisie(nom)
+    if (!lu) return null
+    setNom(lu.nom)
+    setQuantite(String(lu.quantite).replace('.', ','))
+    setUnite(lu.unite)
+    return lu
+  }
+
+  const pret = Boolean(nom.trim()) && Boolean(rayon)
+  const ajouter = () => {
+    const lu = lireSaisie(nom)
+    const nomFinal = majuscule(lu?.nom ?? nom)
+    const rayonFinal = rayon ?? (lu ? connuDe(connus, lu.nom)?.aisle_id : null)
+    if (!nomFinal) return setErreur('nom')
+    if (!rayonFinal) return setErreur('rayon')
+    onAjouter({
+      nom: nomFinal,
+      quantite: lu ? lu.quantite : lireQuantite(quantite),
+      unite: lu ? lu.unite : unite,
+      rayonId: rayonFinal,
+    })
+    onFermer()
+  }
+
+  const propositions = suggestions(connus, nom)
+
+  return (
+    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria="Ajouter un article" fermerLibelle="Annuler">
+      <Typography variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter un article</Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
+        <Box sx={{ display: 'flex', gap: '6px' }}>
+          <InputBase
+            value={nom}
+            onChange={(e) => suivreNom(e.target.value)}
+            onBlur={decouper}
+            onKeyDown={(e) => { if (e.key === 'Enter') ajouter() }}
+            placeholder="Ex. 2 L lait"
+            inputProps={{ 'aria-label': 'Article', autoCapitalize: 'sentences', enterKeyHint: 'done' }}
+            sx={{ ...champ, flex: 1, width: 'auto', minWidth: 0 }}
+          />
+          <InputBase
+            value={quantite}
+            onChange={(e) => setQuantite(e.target.value)}
+            placeholder="Qté"
+            inputProps={{ 'aria-label': 'Quantité', inputMode: 'decimal', style: { textAlign: 'center' } }}
+            sx={{ ...champ, width: 60, px: space[4], flexShrink: 0 }}
+          />
+          <Box
+            component="select"
+            value={unite}
+            onChange={(e) => setUnite(e.target.value)}
+            aria-label="Unité"
+            sx={{
+              ...champ, width: 88, flexShrink: 0, px: space[8], border: 0, color: 'ink', fontFamily: 'inherit',
+              appearance: 'none', WebkitAppearance: 'none', outline: 'none', ...focusContour,
+            }}
+          >
+            {UNITES.map((u) => <option key={u} value={u}>{u}</option>)}
+          </Box>
+        </Box>
+        {erreur === 'nom' && !nom.trim() && <Erreur>Indique l’article.</Erreur>}
+        {propositions.length > 0 && (
+          <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {propositions.map((c) => (
+              <ButtonBase
+                key={c.name_key}
+                onClick={() => { setNom(c.name); setRayon(c.aisle_id); setAuto(true); setErreur(null) }}
+                sx={{
+                  ...textStyles['corps-fort'], fontSize: 13, height: 36, px: space[12], borderRadius: radius.pill,
+                  boxShadow: 'inset 0 0 0 1px var(--line)', color: 'ink', ...focusContour,
+                }}
+              >
+                {c.name}
+              </ButtonBase>
+            ))}
+          </Box>
+        )}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Typography variant="etiquette" sx={{ color: 'muted' }}>Rayon</Typography>
+          {auto && rayon && <Typography variant="legende" sx={{ color: 'muted' }}>Rayon habituel</Typography>}
+        </Box>
+        <Box role="radiogroup" aria-label="Rayon" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+          {rayons.map((r) => (
+            <ButtonBase
+              key={r.id}
+              role="radio"
+              aria-checked={rayon === r.id}
+              onClick={() => { setRayon(r.id); setAuto(false); setErreur(null) }}
+              sx={{ ...pastille(rayon === r.id), transition: avecRetour(`background-color ${DURATION.fade}ms, color ${DURATION.fade}ms`) }}
+            >
+              {r.name}
+            </ButtonBase>
+          ))}
+        </Box>
+        {erreur === 'rayon' && !rayon && <Erreur>Choisis un rayon.</Erreur>}
+        <Bouton
+          pleineLargeur
+          aria-disabled={!pret}
+          onClick={ajouter}
+          sx={{ opacity: pret ? 1 : 0.55, transition: avecRetour(`opacity ${DURATION.fade}ms`) }}
+        >
+          Ajouter
+        </Bouton>
+      </Box>
+    </FeuilleFlottante>
+  )
+}
+
+export default FeuilleArticle
