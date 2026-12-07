@@ -1,0 +1,1 @@
+import{At as e,dt as t,pt as n}from"./MessageProvider-BYqrZHA2.js";var r={display:`flex`,alignItems:`center`,gap:e[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...t,...n};export{r as t};

@@ -1,1 +1,0 @@
-import{Dt as e,ct as t,ut as n}from"./MessageProvider-SEyon3ts.js";var r={display:`flex`,alignItems:`center`,gap:e[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...t,...n};export{r as t};
