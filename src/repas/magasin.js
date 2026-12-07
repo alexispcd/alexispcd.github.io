@@ -531,6 +531,24 @@ export const ajouterArticle = ({ nom, quantite, unite, rayonId }) => {
   )
 }
 
+/** Modifie le nom, la quantité ou le rayon d'un article, et retient son rayon. */
+export const modifierArticle = (id, { nom, quantite, unite, rayonId }) => {
+  const valeurs = { name: nom, quantity: quantite, unit: quantite == null ? null : unite, aisle_id: rayonId }
+  const connu = { household_id: etat.foyerId, name_key: normaliser(nom), name: nom, aisle_id: rayonId, used_at: new Date().toISOString() }
+  return optimiste(
+    (e) => ({
+      articles: e.articles.map((a) => (a.id === id ? { ...a, ...valeurs } : a)),
+      connus: [...e.connus.filter((c) => c.name_key !== connu.name_key), connu],
+    }),
+    [db.modifierArticle(id, valeurs), db.retenirArticle(connu)],
+  )
+}
+
+export const supprimerArticle = (id) => optimiste(
+  (e) => ({ articles: e.articles.filter((a) => a.id !== id) }),
+  [db.supprimerArticles([id])],
+)
+
 export const cocherArticle = (id, checked) => optimiste(
   (e) => ({ articles: e.articles.map((a) => (a.id === id ? { ...a, checked } : a)) }),
   [db.cocherArticle(id, checked)],

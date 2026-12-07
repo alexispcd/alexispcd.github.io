@@ -23,16 +23,18 @@ const Erreur = ({ children }) => (
 )
 
 /**
- * « Ajouter un article » : article, quantité et unité sur une ligne (« 2 L lait » est
+ * « Ajouter un article », ou « Modifier l'article » avec `article` (prérempli,
+ * « Enregistrer » et « Supprimer l'article ») : article, quantité et unité sur une ligne (« 2 L lait » est
  * découpé en quittant le champ ou à l'ajout), jusqu'à 3 suggestions déjà achetées,
  * puis le rayon, choisi d'office pour un article déjà acheté. « Ajouter » reste
  * grisé tant que l'article ou le rayon manque, et dit ce qui manque si on le touche.
  */
-const FeuilleArticle = ({ ouverte, rayons, connus, onAjouter, onFermer }) => {
-  const [nom, setNom] = useState('')
-  const [quantite, setQuantite] = useState('')
-  const [unite, setUnite] = useState('pce')
-  const [rayon, setRayon] = useState(null)
+const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregistrer, onSupprimer, onFermer }) => {
+  const [nom, setNom] = useState(article?.name ?? '')
+  const [quantite, setQuantite] = useState(article?.quantity == null ? '' : String(article.quantity).replace('.', ','))
+  const [unite, setUnite] = useState(article?.unit ?? 'pce')
+  const [rayon, setRayon] = useState(article?.aisle_id ?? null)
+  const titre = article ? 'Modifier l’article' : 'Ajouter un article'
   // Rayon posé d'office (article déjà acheté) : remplacé si le nom change.
   const [auto, setAuto] = useState(false)
   const [erreur, setErreur] = useState(null)
@@ -66,7 +68,8 @@ const FeuilleArticle = ({ ouverte, rayons, connus, onAjouter, onFermer }) => {
     const rayonFinal = rayon ?? (lu ? connuDe(connus, lu.nom)?.aisle_id : null)
     if (!nomFinal) return setErreur('nom')
     if (!rayonFinal) return setErreur('rayon')
-    onAjouter({
+    const envoyer = article ? onEnregistrer : onAjouter
+    envoyer({
       nom: nomFinal,
       quantite: lu ? lu.quantite : lireQuantite(quantite),
       unite: lu ? lu.unite : unite,
@@ -78,8 +81,8 @@ const FeuilleArticle = ({ ouverte, rayons, connus, onAjouter, onFermer }) => {
   const propositions = suggestions(connus, nom)
 
   return (
-    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria="Ajouter un article" fermerLibelle="Annuler">
-      <Typography variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter un article</Typography>
+    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler">
+      <Typography variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
         <Box sx={{ display: 'flex', gap: '6px' }}>
           <InputBase
@@ -152,8 +155,13 @@ const FeuilleArticle = ({ ouverte, rayons, connus, onAjouter, onFermer }) => {
           onClick={ajouter}
           sx={{ opacity: pret ? 1 : 0.55, transition: avecRetour(`opacity ${DURATION.fade}ms`) }}
         >
-          Ajouter
+          {article ? 'Enregistrer' : 'Ajouter'}
         </Bouton>
+        {article && (
+          <Bouton pleineLargeur variante="chip" onClick={() => { onSupprimer(); onFermer() }}>
+            Supprimer l’article
+          </Bouton>
+        )}
       </Box>
     </FeuilleFlottante>
   )

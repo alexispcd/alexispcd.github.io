@@ -4,6 +4,7 @@ import { space, textStyles } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import { texteQuantite } from './courses'
 import { styleSurbrillance } from './surbrillance'
+import { useAppuiLong } from './useAppuiLong'
 
 const anim = (proprietes, delai = 0) => ({
   transition: proprietes.map((p) => `${p} 220ms ${EASE} ${delai}ms`).join(', '),
@@ -13,9 +14,11 @@ const anim = (proprietes, delai = 0) => ({
 /**
  * Un article de la liste. Toucher la ligne le coche ou le décoche, sur place : le
  * disque se remplit, la coche se trace, puis le nom se barre de gauche à droite.
+ * Appui long : `onModifier` (feuille de l'article).
  * `allume` : changé par l'autre membre du foyer, le fond s'allume un instant.
  */
-const LigneArticle = ({ article, allume, onCocher }) => {
+const LigneArticle = ({ article, allume, onCocher, onModifier }) => {
+  const { ecouteurs, garde } = useAppuiLong(onModifier)
   const fait = article.checked
   const quantite = texteQuantite(article.quantity, article.unit)
   return (
@@ -23,7 +26,9 @@ const LigneArticle = ({ article, allume, onCocher }) => {
       role="checkbox"
       aria-checked={fait}
       aria-label={quantite ? `${article.name}, ${quantite}` : article.name}
-      onClick={onCocher}
+      aria-description="Appui long pour modifier"
+      onClick={garde(onCocher)}
+      {...ecouteurs}
       sx={{
         width: '100%', minHeight: 52, px: space[14], gap: space[12], justifyContent: 'flex-start', textAlign: 'left',
         borderTop: '1px solid', borderColor: 'line', ...appuiLigne, ...focusContourInterieur,

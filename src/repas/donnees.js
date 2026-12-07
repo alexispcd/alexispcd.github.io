@@ -101,6 +101,8 @@ export const cocherArticle = (id, checked) => ({
   valeurs: { checked, checked_at: checked ? new Date().toISOString() : null }, ids: [id],
 })
 
+export const modifierArticle = (id, valeurs) => ({ table: 'shopping_items', action: 'update', valeurs, ids: [id] })
+
 export const supprimerArticles = (ids) => ({ table: 'shopping_items', action: 'delete', ids })
 
 export const retenirArticle = (connu) => ({

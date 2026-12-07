@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
-import { Box, CssBaseline, ThemeProvider } from '@mui/material'
+import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import createTheme from '../styles/theme'
 import { useApparence } from '../hooks/useApparence'
@@ -31,6 +31,13 @@ const Racine = () => (
     <BarreOnglets />
   </Box>
 )
+
+// Comme une app iOS : un appui long ne sélectionne pas de texte et n'ouvre ni loupe
+// ni menu (feuilles comprises, montées sur body). Les champs restent sélectionnables.
+const sansSelection = {
+  body: { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' },
+  'input, textarea': { userSelect: 'text', WebkitUserSelect: 'text', WebkitTouchCallout: 'default' },
+}
 
 const Erreur = () => (
   <EcranSysteme
@@ -145,6 +152,7 @@ const App = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <GlobalStyles styles={sansSelection} />
       <MessageProvider>
         <AuthGate>
           {user ? (

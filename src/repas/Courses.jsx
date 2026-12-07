@@ -12,11 +12,11 @@ import FeuilleArticle from './FeuilleArticle'
 import { HAUTEUR_BARRE } from './ecran'
 import { useBarre } from './useBarre'
 import { parRayon } from './courses'
-import { ajouterArticle, cocherArticle, useMagasin, viderCoches } from './magasin'
+import { ajouterArticle, cocherArticle, modifierArticle, supprimerArticle, useMagasin, viderCoches } from './magasin'
 
 /**
  * Onglet Courses : une carte par rayon qui a des articles, dans l'ordre des rayons.
- * Toucher un article le coche, barré sur place. « Vider les cochés » dans les trois
+ * Toucher un article le coche, barré sur place ; un appui long ouvre sa feuille. « Vider les cochés » dans les trois
  * points. Bouton flottant « Ajouter un article » au-dessus de la barre d'onglets.
  */
 const Courses = () => {
@@ -25,13 +25,16 @@ const Courses = () => {
   const { cote, bas } = useBarre()
   const [feuille, setFeuille] = useState(0)
   const [ouverte, setOuverte] = useState(false)
+  // Article modifié par la feuille, null pour un ajout.
+  const [cible, setCible] = useState(null)
 
   const groupes = parRayon(rayons, articles)
   const coches = articles.filter((a) => a.checked).length
   const essayer = (promesse, phrase) => promesse.catch((e) => afficher(texteErreur(e, phrase)))
   const basBouton = `calc(${bas == null ? SPACE_BAS : `${bas}px`} + ${HAUTEUR_BARRE + 12}px)`
 
-  const ouvrir = () => {
+  const ouvrir = (article = null) => {
+    setCible(article)
     setFeuille((n) => n + 1)
     setOuverte(true)
   }
@@ -55,6 +58,7 @@ const Courses = () => {
               article={a}
               allume={Boolean(surbrillance[`article:${a.id}`])}
               onCocher={() => essayer(cocherArticle(a.id, !a.checked), "L'article n'a pas pu être coché. Réessaie.")}
+              onModifier={() => ouvrir(a)}
             />
           ))}
         </Carte>
@@ -66,7 +70,7 @@ const Courses = () => {
       )}
 
       <Box sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton }}>
-        <Bouton pleineLargeur niveau="page" onClick={ouvrir} sx={{ gap: space[8] }}>
+        <Bouton pleineLargeur niveau="page" onClick={() => ouvrir()} sx={{ gap: space[8] }}>
           <Plus taille={20} />
           Ajouter un article
         </Bouton>
@@ -78,6 +82,9 @@ const Courses = () => {
           ouverte={ouverte}
           rayons={[...rayons].sort((a, b) => a.position - b.position)}
           connus={connus}
+          article={cible}
+          onEnregistrer={(valeurs) => essayer(modifierArticle(cible.id, valeurs), "L'article n'a pas pu être modifié. Réessaie.")}
+          onSupprimer={() => essayer(supprimerArticle(cible.id), "L'article n'a pas pu être supprimé. Réessaie.")}
           onAjouter={(article) => essayer(ajouterArticle(article), "L'article n'a pas pu être ajouté. Réessaie.")}
           onFermer={() => setOuverte(false)}
         />

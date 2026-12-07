@@ -5,7 +5,7 @@
 // gardées par l'app elle-même.
 const VERSION = 'repas-v1'
 const PAGES = 'repas-pages'
-const FICHIERS = 'repas-fichiers'
+const FICHIERS = 'repas-fichiers-2'
 
 self.addEventListener('install', () => self.skipWaiting())
 
