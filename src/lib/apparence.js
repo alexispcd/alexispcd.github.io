@@ -1,11 +1,10 @@
-// Réglages d'apparence de la page Compte : thème, pression et retour en place.
+// Réglage d'apparence de la page Compte : le thème. Pression (agrandit) et retour en
+// place (ressort) sont fixes depuis la 1.66.0, plus des réglages.
 // Pur, sans DOM ni React : lu par useApparence et par les tests Node.
 
 /** Valeurs admises et valeur par défaut de chaque réglage. */
 export const REGLAGES = {
   theme: { valeurs: ['auto', 'light', 'dark'], defaut: 'auto', stockage: 'cairn-theme', cle: 'dark_mode' },
-  pression: { valeurs: ['fond', 'agrandit'], defaut: 'fond', stockage: 'cairn-pression', cle: 'press_style' },
-  retour: { valeurs: ['sobre', 'ressort'], defaut: 'sobre', stockage: 'cairn-retour', cle: 'release_style' },
 }
 
 /** Clés de user_preferences lues à la connexion. */
@@ -28,7 +27,7 @@ export const resoudreSombre = (theme, systemeSombre) => {
 
 /**
  * Lignes de user_preferences ([{ key, value }]) vers les réglages qu'elles portent :
- * { theme?, pression?, retour? }. Une valeur inconnue est ignorée.
+ * { theme? }. Une valeur inconnue est ignorée.
  */
 export const reglagesDepuisPreferences = (lignes = []) => {
   const sortie = {}

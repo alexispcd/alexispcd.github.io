@@ -12,7 +12,7 @@ import { border, opacity } from '../styles/tokens'
 export const appuiLigne = {
   '&::after': { backgroundColor: 'var(--ink)' },
   '&:active::after': { opacity: opacity.ligne },
-  'html[data-pression="agrandit"] &:active': { transform: 'none' },
+  '&:active': { transform: 'none' },
 }
 
 /** Focus clavier visible : contour 2 px ink, décalé de 2 px. */

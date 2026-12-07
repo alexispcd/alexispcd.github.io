@@ -7,7 +7,8 @@ import { DURATION, EASE, avecRetour } from '../styles/motion'
 /**
  * Bandeau « À cuisiner » au-dessus de la grille : une pastille par plat prévu (nom et
  * parts pas encore placées), qui défile de côté. Toucher une pastille ouvre la mini-grille.
- * Une pastille changée par l'autre membre du foyer s'entoure un instant.
+ * Une pastille changée par l'autre membre du foyer s'entoure un instant. Masqué par
+ * Menus quand il n'y a rien à cuisiner.
  */
 const BandeauACuisiner = ({ lignes, surbrillance = {}, onChoisir }) => (
   <Carte sx={{ gap: space[8], px: 0, py: space[12], flexShrink: 0 }}>
@@ -32,11 +33,6 @@ const BandeauACuisiner = ({ lignes, surbrillance = {}, onChoisir }) => (
           <Box component="span" sx={{ fontWeight: 400, color: 'muted' }}>{`x${l.portions}`}</Box>
         </ButtonBase>
       ))}
-      {!lignes.length && (
-        <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
-          Rien à cuisiner. Ajoute un plat depuis l’onglet Plats.
-        </Typography>
-      )}
     </Box>
   </Carte>
 )

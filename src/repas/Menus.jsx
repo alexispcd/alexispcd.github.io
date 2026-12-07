@@ -136,14 +136,14 @@ const Menus = () => {
                 plats={index[prochain].parts.map((p) => ({ id: p.id, name: p.nom, jow_url: parId[p.dish_id]?.jow_url }))}
               />
             )}
-            <BandeauACuisiner
+            {lignesACuisiner.length > 0 && <BandeauACuisiner
               lignes={lignesACuisiner}
               surbrillance={surbrillance}
               onChoisir={(l) => ouvrir({
                 type: 'placer', plat: parId[l.dish_id], source: 'to_cook', disponibles: l.portions,
                 toCookId: l.id, depuis: courant,
               })}
-            />
+            />}
           </>
         )}
 

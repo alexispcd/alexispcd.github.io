@@ -23,11 +23,16 @@ const ecrireStockage = (nom, valeur) => {
   }
 }
 
-const lireTout = () => ({
-  theme: lireStockage('theme'),
-  pression: lireStockage('pression'),
-  retour: lireStockage('retour'),
-})
+const lireTout = () => ({ theme: lireStockage('theme') })
+
+// Anciens réglages Pression et Retour en place, devenus fixes (agrandit, ressort) :
+// leurs clés sont effacées une fois, au chargement.
+try {
+  localStorage.removeItem('cairn-pression')
+  localStorage.removeItem('cairn-retour')
+} catch {
+  // Stockage indisponible : rien à effacer.
+}
 
 // ─── Thème du système ───────────────────────────────────────────────────────
 
@@ -41,12 +46,11 @@ const abonnerSysteme = (rappel) => {
 
 const systemeSombre = () => window.matchMedia(SOMBRE).matches
 
-const memes = (a, b) => a.theme === b.theme && a.pression === b.pression && a.retour === b.retour
+const memes = (a, b) => a.theme === b.theme
 
 /**
  * Apparence de l'app, réglée sur la page Compte et appliquée tout de suite.
  * - theme : 'auto' (suit l'iPhone), 'light' ou 'dark' ; dark : thème affiché.
- * - pression : 'fond' ou 'agrandit' ; retour : 'sobre' ou 'ressort'.
  * Stockage local d'abord, puis user_preferences à la connexion : la base l'emporte.
  * Chaque changement est écrit dans les deux, l'échec en base part en console.
  */
@@ -54,7 +58,7 @@ export const useApparence = (user) => {
   const [reglages, setReglages] = useState(lireTout)
   const sombreSysteme = useSyncExternalStore(abonnerSysteme, systemeSombre, () => false)
   const dark = resoudreSombre(reglages.theme, sombreSysteme)
-  const { theme, pression, retour } = reglages
+  const { theme } = reglages
 
   // Avant le premier affichage : body.dark (lu par src/lib/barreEtat.js) et theme-color
   // sur le fond bg du thème affiché. Les deux metas media reçoivent la même valeur :
@@ -65,18 +69,7 @@ export const useApparence = (user) => {
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', couleur))
   }, [dark])
 
-  // Réglage Animations : lu par le thème (src/styles/theme.js) sur <html>.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.pression = pression
-  }, [pression])
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.retour = retour
-  }, [retour])
-
   useEffect(() => { ecrireStockage('theme', theme) }, [theme])
-  useEffect(() => { ecrireStockage('pression', pression) }, [pression])
-  useEffect(() => { ecrireStockage('retour', retour) }, [retour])
 
   // Réconciliation : une fois le compte connu, la base prend le dessus.
   const userId = user?.id
@@ -116,8 +109,6 @@ export const useApparence = (user) => {
   }, [userId])
 
   const setTheme = useCallback((v) => changer('theme', v), [changer])
-  const setPression = useCallback((v) => changer('pression', v), [changer])
-  const setRetour = useCallback((v) => changer('retour', v), [changer])
 
-  return { theme, setTheme, dark, pression, setPression, retour, setRetour }
+  return { theme, setTheme, dark }
 }

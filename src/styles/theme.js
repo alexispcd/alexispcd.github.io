@@ -4,13 +4,13 @@ import { EASE, DURATION, RESSORT, AGRANDISSEMENT, transition, avecRetour } from 
 
 // Thème MUI du Design System (src/styles/tokens.json). `shape` et `spacing` restent
 // ceux d'avant : les anciens écrans en dépendent (borderRadius et marges numériques).
-// Réglage Animations (page Compte) : agrandissement à l'appui, seulement si
-// l'iPhone ne demande pas de réduire les animations. Jamais sur une ligne (appuiLigne,
+// Agrandissement à l'appui (3 %), seulement si l'iPhone ne demande pas de réduire les
+// animations. Jamais sur une ligne (appuiLigne,
 // MuiListItemButton, MuiMenuItem), ni sur le curseur d'un Switch, déjà placé par un
 // translateX.
 // :where garde la spécificité de la règle des lignes : sans lui, :not(.classe) la battrait.
-const AGRANDIT_ACTIF = 'html[data-pression="agrandit"] &:active:where(:not(.MuiSwitch-switchBase))'
-const LIGNE_SANS_AGRANDIR = { 'html[data-pression="agrandit"] &:active': { transform: 'none' } }
+const AGRANDIT_ACTIF = '&:active:where(:not(.MuiSwitch-switchBase))'
+const LIGNE_SANS_AGRANDIR = { '&:active': { transform: 'none' } }
 
 const theme = (dark) => {
   const mode = dark ? 'dark' : 'light'
@@ -79,12 +79,12 @@ const theme = (dark) => {
           ':root': {
             ...cssVars(mode),
             // Retour en place après l'agrandissement, ajouté à chaque transition d'un
-            // objet touchable (avecRetour de motion.js). Sobre par défaut.
+            // objet touchable (avecRetour de motion.js) : ressort, sinon sobre.
             '--retour-transition': transition('transform', DURATION.release),
           },
           // Ressort : courbe linear(), seulement là où elle est prise en charge.
           '@supports (transition-timing-function: linear(0, 1))': {
-            'html[data-retour="ressort"]': {
+            ':root': {
               '--retour-transition': `transform ${DURATION.ressort}ms ${RESSORT}`,
             },
           },

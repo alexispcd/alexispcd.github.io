@@ -37,11 +37,11 @@ export const transitionDouce = (props, duration) => []
   .map((p) => `${p} ${duration}ms ${COURBE_DOUCE}`)
   .join(', ')
 
-/** Agrandissement à l'appui du réglage « Pression », 3 %. */
+/** Agrandissement à l'appui de toute ButtonBase (sauf les lignes), 3 %. */
 export const AGRANDISSEMENT = 1.03
 
 /**
- * Courbe du petit ressort du réglage « Retour en place » : raideur 400, amortissement
+ * Courbe du petit ressort du retour en place après l'agrandissement : raideur 400, amortissement
  * 30, masse 1, dépassement d'environ 3 %, 390 ms. Échantillonnage testé sur l'iPhone
  * (copie de public/labo/labo.js). Sans prise en charge de linear() : la courbe sobre.
  */
