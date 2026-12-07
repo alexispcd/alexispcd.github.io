@@ -35,9 +35,10 @@ const nomDe = (index, c) => {
  * Appui long sur un repas rempli ou dehors, puis glisser : posé sur un repas vide il
  * s'y déplace, sur un repas rempli les deux s'échangent. La copie soulevée suit le
  * doigt, la grille défile près des bords, et les deux repas s'entourent un instant
- * au dépôt. Un repas lâché hors de la grille revient à sa place.
+ * au dépôt. Un repas lâché hors de la grille revient à sa place. Un repas changé par
+ * l'autre membre du foyer s'entoure de la même façon.
  */
-const GrilleMenus = ({ jours, index, jour, deplacement, espace, refDefiler, onToucher, onDeplacer }) => {
+const GrilleMenus = ({ jours, index, jour, deplacement, surbrillance = {}, espace, refDefiler, onToucher, onDeplacer }) => {
   const reduire = useReduireAnimations()
   const [glisse, setGlisse] = useState(null)
   const [eclairs, setEclairs] = useState([])
@@ -137,7 +138,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, espace, refDefiler, onTo
                         dehors={dehors}
                         cible={Boolean(deplacement) && deplacement !== c}
                         source={deplacement === c}
-                        eclair={eclairs.includes(c)}
+                        eclair={eclairs.includes(c) || Boolean(creneau && surbrillance[`creneau:${creneau.id}`])}
                         onClick={() => toucher(c)}
                       />
                     </Box>

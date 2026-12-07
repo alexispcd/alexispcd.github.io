@@ -29,7 +29,7 @@ import {
  * récemment fait au plus récent, puis les plats archivés repliés.
  */
 const Plats = () => {
-  const { plats, lots, dernieres } = useMagasin()
+  const { plats, lots, dernieres, surbrillance } = useMagasin()
   const { afficher } = useMessage()
   const [recherche, setRecherche] = useState('')
   const [congelateurSeul, setCongelateurSeul] = useState(false)
@@ -125,6 +125,7 @@ const Plats = () => {
               plat={p}
               sousLigne={ilYa(dernieres[p.id], jour)}
               stock={stock[p.id] ?? 0}
+              allume={Boolean(surbrillance[`plat:${p.id}`])}
               onOuvrir={() => ouvrir({ type: 'plat', plat: p })}
               onCuisiner={() => ouvrir({ type: 'cuisiner', plat: p })}
             />

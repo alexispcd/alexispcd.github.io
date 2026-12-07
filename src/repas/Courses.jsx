@@ -20,7 +20,7 @@ import { ajouterArticle, cocherArticle, useMagasin, viderCoches } from './magasi
  * points. Bouton flottant « Ajouter un article » au-dessus de la barre d'onglets.
  */
 const Courses = () => {
-  const { rayons, articles, connus } = useMagasin()
+  const { rayons, articles, connus, surbrillance } = useMagasin()
   const { afficher } = useMessage()
   const { cote, bas } = useBarre()
   const [feuille, setFeuille] = useState(0)
@@ -53,6 +53,7 @@ const Courses = () => {
             <LigneArticle
               key={a.id}
               article={a}
+              allume={Boolean(surbrillance[`article:${a.id}`])}
               onCocher={() => essayer(cocherArticle(a.id, !a.checked), "L'article n'a pas pu être coché. Réessaie.")}
             />
           ))}

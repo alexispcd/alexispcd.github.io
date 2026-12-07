@@ -6,6 +6,7 @@ import createTheme from '../styles/theme'
 import { useApparence } from '../hooks/useApparence'
 import supabase from '../lib/supabase'
 import { fetchAccess, hasModule } from '../lib/access'
+import { estErreurReseau } from '../lib/reseau'
 import MessageProvider from '../ui/MessageProvider'
 import AuthGate from '../components/AuthGate'
 import FullScreenLoader from '../components/FullScreenLoader'
@@ -15,7 +16,7 @@ import Menus from './Menus'
 import Courses from './Courses'
 import Plats from './Plats'
 import { getFoyer } from './donnees'
-import { charger, relire } from './magasin'
+import { lireCopie, ouvrir, ouvrirHorsLigne, suivre } from './magasin'
 import { useClavier } from './useClavier'
 
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
@@ -62,10 +63,22 @@ const Acces = ({ user, children }) => {
 
   useEffect(() => {
     let annule = false
-    // Le foyer est lu tout de suite, ses données juste après : les onglets arrivent remplis.
-    const lireFoyer = () => getFoyer().then((foyer) => (foyer ? charger(foyer.id).then(() => foyer) : null))
-    Promise.all([fetchAccess(user.id), lireFoyer()]).then(
-      ([acces, foyer]) => { if (!annule) setEtat({ ...acces, userId: user.id, foyer }) },
+    // Droits et foyer lus ensemble, puis ses données : les onglets arrivent remplis.
+    // Sans réseau, l'app repart de la dernière copie gardée sur le téléphone.
+    const lire = async () => {
+      try {
+        const [acces, foyer] = await Promise.all([fetchAccess(user.id), getFoyer()])
+        if (foyer && hasModule(acces, 'repas')) await ouvrir({ userId: user.id, acces, foyer })
+        return { ...acces, foyer }
+      } catch (err) {
+        const copie = estErreurReseau(err) ? await lireCopie(user.id) : null
+        if (!copie) throw err
+        await ouvrirHorsLigne(copie)
+        return { ...copie.acces, foyer: copie.foyer }
+      }
+    }
+    lire().then(
+      (acces) => { if (!annule) setEtat({ ...acces, userId: user.id }) },
       (err) => {
         console.error('[repas] droits', err)
         if (!annule) setEtat({ userId: user.id, error: true })
@@ -74,14 +87,9 @@ const Acces = ({ user, children }) => {
     return () => { annule = true }
   }, [user.id])
 
-  // Retour au premier plan : relecture sans attente visible (l'autre membre a pu changer des choses).
-  useEffect(() => {
-    const auRetour = () => {
-      if (document.visibilityState === 'visible') relire().catch((err) => console.error('[repas] relecture', err))
-    }
-    document.addEventListener('visibilitychange', auRetour)
-    return () => document.removeEventListener('visibilitychange', auRetour)
-  }, [])
+  // Changements de l'autre membre, file d'écritures et relecture au retour au premier plan.
+  const foyerId = courant?.foyer?.id
+  useEffect(() => (foyerId ? suivre(foyerId) : undefined), [foyerId])
 
   if (!courant) return <FullScreenLoader />
   if (courant.error) {

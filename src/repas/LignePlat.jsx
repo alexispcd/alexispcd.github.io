@@ -3,18 +3,21 @@ import BoutonIcone from '../ui/BoutonIcone'
 import { Flocon, LienExterne, Plus } from '../ui/Icones'
 import { appuiLigne, focusContour, focusContourInterieur } from '../ui/appui'
 import { radius, size, space, textStyles } from '../styles/tokens'
+import { styleSurbrillance } from './surbrillance'
 
 /**
  * Un plat dans la liste : nom et dernière fois (toucher ouvre la fiche), bouton Jow
  * s'il a un lien, bouton + pour l'ajouter à cuisiner. Le stock du congélateur est un
- * badge noir (flocon et nombre de parts) au coin du +.
+ * badge noir (flocon et nombre de parts) au coin du +. `allume` : changé par l'autre
+ * membre du foyer, le fond s'allume un instant.
  */
-const LignePlat = ({ plat, sousLigne, stock, onOuvrir, onCuisiner }) => (
+const LignePlat = ({ plat, sousLigne, stock, allume, onOuvrir, onCuisiner }) => (
   <Box
     data-ligne
     sx={{
       display: 'flex', alignItems: 'center', gap: space[4], minHeight: 64, pr: space[12],
       '& + &': { borderTop: '1px solid', borderColor: 'line' },
+      ...styleSurbrillance(allume),
     }}
   >
     <ButtonBase

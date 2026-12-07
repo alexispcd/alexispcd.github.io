@@ -1,6 +1,8 @@
 import supabase from '../lib/supabase'
 
-// Accès aux tables de Repas, écritures directes sous RLS (voir CLAUDE.md, Repas).
+// Accès aux tables de Repas, sous RLS (voir CLAUDE.md, Repas). Les lectures
+// s'exécutent tout de suite ; chaque écriture est d'abord décrite par une opération
+// (objet simple, gardé tel quel dans la file hors ligne), puis passée à `executer`.
 
 const verifier = ({ data, error }) => {
   if (error) throw error
@@ -34,19 +36,19 @@ export const getPartsCuisinees = async () => {
   return data.map((p) => ({ dish_id: p.dish_id, day: p.slot.day }))
 }
 
-export const insererPlat = async (plat) => verifier(await supabase.from('meal_dishes').insert(plat))
+export const insererPlat = (plat) => ({ table: 'meal_dishes', action: 'insert', valeurs: plat })
 
-export const modifierPlat = async (id, champs) => verifier(await supabase.from('meal_dishes').update(champs).eq('id', id))
+export const modifierPlat = (id, champs) => ({ table: 'meal_dishes', action: 'update', valeurs: champs, ids: [id] })
 
-export const supprimerPlat = async (id) => verifier(await supabase.from('meal_dishes').delete().eq('id', id))
+export const supprimerPlat = (id) => ({ table: 'meal_dishes', action: 'delete', ids: [id] })
 
-export const insererACuisiner = async (ligne) => verifier(await supabase.from('meal_to_cook').insert(ligne))
+export const insererACuisiner = (ligne) => ({ table: 'meal_to_cook', action: 'insert', valeurs: ligne })
 
-export const insererLot = async (lot) => verifier(await supabase.from('meal_freezer').insert(lot))
+export const insererLot = (lot) => ({ table: 'meal_freezer', action: 'insert', valeurs: lot })
 
-export const modifierLot = async (id, portions) => verifier(await supabase.from('meal_freezer').update({ portions }).eq('id', id))
+export const modifierLot = (id, portions) => ({ table: 'meal_freezer', action: 'update', valeurs: { portions }, ids: [id] })
 
-export const supprimerLots = async (ids) => verifier(await supabase.from('meal_freezer').delete().in('id', ids))
+export const supprimerLots = (ids) => ({ table: 'meal_freezer', action: 'delete', ids })
 
 // ── Menus ─────────────────────────────────────────────────────────────────────
 
@@ -61,25 +63,24 @@ export const getCreneaux = async (depuis) => verifier(await supabase
   .select('id, day, moment, places, eaten_out, parts:meal_slot_portions(id, dish_id, portions, source)')
   .gte('day', depuis))
 
-export const placerParts = async ({ dishId, placements, from, toCookId = null }) => verifier(await supabase
-  .rpc('meal_place_portions', { p_dish_id: dishId, p_placements: placements, p_from: from, p_to_cook_id: toCookId }))
+export const placerParts = ({ dishId, placements, from, toCookId = null }) => ({
+  rpc: 'meal_place_portions',
+  args: { p_dish_id: dishId, p_placements: placements, p_from: from, p_to_cook_id: toCookId },
+})
 
-export const insererCreneau = async (creneau) => verifier(await supabase.from('meal_slots').insert(creneau))
+export const insererCreneau = (creneau) => ({ table: 'meal_slots', action: 'insert', valeurs: creneau })
 
-export const modifierCreneau = async (id, champs) => verifier(await supabase.from('meal_slots').update(champs).eq('id', id))
+export const modifierCreneau = (id, champs) => ({ table: 'meal_slots', action: 'update', valeurs: champs, ids: [id] })
 
-export const supprimerParts = async (ids) => verifier(await supabase.from('meal_slot_portions').delete().in('id', ids))
+export const supprimerParts = (ids) => ({ table: 'meal_slot_portions', action: 'delete', ids })
 
-export const deplacerParts = async (ids, slotId) => verifier(await supabase
-  .from('meal_slot_portions').update({ slot_id: slotId }).in('id', ids))
+export const deplacerParts = (ids, slotId) => ({ table: 'meal_slot_portions', action: 'update', valeurs: { slot_id: slotId }, ids })
 
-export const modifierPart = async (id, portions) => verifier(await supabase
-  .from('meal_slot_portions').update({ portions }).eq('id', id))
+export const modifierPart = (id, portions) => ({ table: 'meal_slot_portions', action: 'update', valeurs: { portions }, ids: [id] })
 
-export const modifierACuisiner = async (id, portions) => verifier(await supabase
-  .from('meal_to_cook').update({ portions }).eq('id', id))
+export const modifierACuisiner = (id, portions) => ({ table: 'meal_to_cook', action: 'update', valeurs: { portions }, ids: [id] })
 
-export const supprimerACuisiner = async (id) => verifier(await supabase.from('meal_to_cook').delete().eq('id', id))
+export const supprimerACuisiner = (id) => ({ table: 'meal_to_cook', action: 'delete', ids: [id] })
 
 // ── Courses ───────────────────────────────────────────────────────────────────
 
@@ -93,14 +94,28 @@ export const getArticles = async () => verifier(await supabase
 export const getConnus = async () => verifier(await supabase
   .from('shopping_known_items').select('name_key, name, aisle_id, used_at'))
 
-export const insererArticle = async (article) => verifier(await supabase.from('shopping_items').insert(article))
+export const insererArticle = (article) => ({ table: 'shopping_items', action: 'insert', valeurs: article })
 
-export const cocherArticle = async (id, checked) => verifier(await supabase
-  .from('shopping_items')
-  .update({ checked, checked_at: checked ? new Date().toISOString() : null })
-  .eq('id', id))
+export const cocherArticle = (id, checked) => ({
+  table: 'shopping_items', action: 'update',
+  valeurs: { checked, checked_at: checked ? new Date().toISOString() : null }, ids: [id],
+})
 
-export const supprimerArticles = async (ids) => verifier(await supabase.from('shopping_items').delete().in('id', ids))
+export const supprimerArticles = (ids) => ({ table: 'shopping_items', action: 'delete', ids })
 
-export const retenirArticle = async (connu) => verifier(await supabase
-  .from('shopping_known_items').upsert(connu, { onConflict: 'household_id,name_key' }))
+export const retenirArticle = (connu) => ({
+  table: 'shopping_known_items', action: 'upsert', valeurs: connu, onConflict: 'household_id,name_key',
+})
+/**
+ * Exécute une opération d'écriture : `{ table, action, valeurs?, ids?, onConflict? }`
+ * (insert, update, delete, upsert ; `ids` filtre par id) ou `{ rpc, args }`.
+ */
+export const executer = async (op) => {
+  if (op.rpc) return verifier(await supabase.rpc(op.rpc, op.args))
+  const table = supabase.from(op.table)
+  if (op.action === 'insert') return verifier(await table.insert(op.valeurs))
+  if (op.action === 'upsert') return verifier(await table.upsert(op.valeurs, { onConflict: op.onConflict }))
+  if (op.action === 'update') return verifier(await table.update(op.valeurs).in('id', op.ids))
+  if (op.action === 'delete') return verifier(await table.delete().in('id', op.ids))
+  throw new Error(`[repas] opération inconnue ${op.action}`)
+}

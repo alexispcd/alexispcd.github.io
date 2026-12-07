@@ -35,7 +35,7 @@ const ECART = 5
  * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions.
  */
 const Menus = () => {
-  const { plats, lots, dernieres, aCuisiner, creneaux } = useMagasin()
+  const { plats, lots, dernieres, aCuisiner, creneaux, surbrillance } = useMagasin()
   const { afficher } = useMessage()
   const espace = useEspaceBarre()
   const [feuille, setFeuille] = useState(null)
@@ -138,6 +138,7 @@ const Menus = () => {
             )}
             <BandeauACuisiner
               lignes={lignesACuisiner}
+              surbrillance={surbrillance}
               onChoisir={(l) => ouvrir({
                 type: 'placer', plat: parId[l.dish_id], source: 'to_cook', disponibles: l.portions,
                 toCookId: l.id, depuis: courant,
@@ -155,6 +156,7 @@ const Menus = () => {
             index={index}
             jour={jour}
             deplacement={deplacement}
+            surbrillance={surbrillance}
             espace={espace}
             refDefiler={defilerAujourdhui}
             onToucher={toucher}
