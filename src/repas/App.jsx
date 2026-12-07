@@ -1,3 +1,5 @@
+// Avant le router : son écouteur popstate doit passer après celui des transitions de page.
+import '../lib/viewTransition'
 import { useEffect, useMemo, useState } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
