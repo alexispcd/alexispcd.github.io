@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useState } from 'react'
+import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { Box, CssBaseline, ThemeProvider } from '@mui/material'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import createTheme from '../styles/theme'
+import { useApparence } from '../hooks/useApparence'
+import supabase from '../lib/supabase'
+import { fetchAccess, hasModule } from '../lib/access'
+import MessageProvider from '../ui/MessageProvider'
+import AuthGate from '../components/AuthGate'
+import FullScreenLoader from '../components/FullScreenLoader'
+import EcranSysteme from '../components/EcranSysteme'
+import BarreOnglets from './BarreOnglets'
+import Menus from './Menus'
+import Courses from './Courses'
+import Plats from './Plats'
+import { getFoyer } from './donnees'
+
+// PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
+// rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
+
+const Racine = () => (
+  <Box sx={{
+    height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+    '& > *': { overscrollBehavior: 'none' },
+  }}>
+    <Outlet />
+    <BarreOnglets />
+  </Box>
+)
+
+const Erreur = () => (
+  <EcranSysteme
+    titre="Cette page n'a pas pu s'afficher"
+    phrase="Recharge l'app pour reprendre."
+    bouton="Recharger"
+    onClick={() => window.location.assign('/repas/')}
+  />
+)
+
+const router = createHashRouter([{
+  element: <Racine />,
+  errorElement: <Erreur />,
+  children: [
+    { path: '/', element: <Menus /> },
+    { path: '/courses', element: <Courses /> },
+    { path: '/plats', element: <Plats /> },
+  ],
+}])
+
+const ouvrirCairn = () => window.location.assign('/')
+
+/**
+ * Droits du compte (module Repas) et foyer, lus ensemble sous la même barre.
+ * Sans module ou sans foyer : écran système, aucun onglet.
+ */
+const Acces = ({ user, children }) => {
+  const [etat, setEtat] = useState(null)
+  const courant = etat?.userId === user.id ? etat : null
+
+  useEffect(() => {
+    let annule = false
+    Promise.all([fetchAccess(user.id), getFoyer()]).then(
+      ([acces, foyer]) => { if (!annule) setEtat({ ...acces, userId: user.id, foyer }) },
+      (err) => {
+        console.error('[repas] droits', err)
+        if (!annule) setEtat({ userId: user.id, error: true })
+      },
+    )
+    return () => { annule = true }
+  }, [user.id])
+
+  if (!courant) return <FullScreenLoader />
+  if (courant.error) {
+    return (
+      <EcranSysteme
+        titre="Tes accès n'ont pas pu être chargés"
+        phrase="Vérifie ta connexion, puis réessaie."
+        bouton="Réessayer"
+        onClick={() => window.location.reload()}
+      />
+    )
+  }
+  if (!hasModule(courant, 'repas')) {
+    return (
+      <EcranSysteme
+        titre="Repas n'est pas activé"
+        phrase="Ce module n'est pas attribué à ton compte."
+        bouton="Ouvrir le Cairn"
+        onClick={ouvrirCairn}
+      />
+    )
+  }
+  if (!courant.foyer) {
+    return (
+      <EcranSysteme
+        titre="Aucun foyer"
+        phrase="Ton compte n'est rattaché à aucun foyer pour l'instant."
+        bouton="Ouvrir le Cairn"
+        onClick={ouvrirCairn}
+      />
+    )
+  }
+  return children
+}
+
+const App = () => {
+  const [user, setUser] = useState(null)
+  const { dark } = useApparence(user)
+  const theme = useMemo(() => createTheme(dark), [dark])
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (isAuthRetryableFetchError(error)) return
+      setUser(data.user ?? null)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <MessageProvider>
+        <AuthGate>
+          {user ? (
+            <Acces user={user}>
+              <RouterProvider router={router} />
+            </Acces>
+          ) : <FullScreenLoader />}
+        </AuthGate>
+      </MessageProvider>
+    </ThemeProvider>
+  )
+}
+
+export default App

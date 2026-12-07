@@ -116,3 +116,24 @@ export const Cloche = (props) => (
     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
   </Trait>
 )
+
+// Calendrier : onglet Menus de Repas.
+export const Calendrier = (props) => (
+  <Trait {...props}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </Trait>
+)
+
+// Liste : onglet Courses de Repas.
+export const Liste = (props) => (
+  <Trait {...props}><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" /></Trait>
+)
+
+// Bol : onglet Plats de Repas.
+export const Bol = (props) => (
+  <Trait {...props}>
+    <path d="M3 11h18a9 9 0 0 1-18 0z" />
+    <path d="M9 7V4M15 7V4" />
+  </Trait>
+)

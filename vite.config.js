@@ -98,9 +98,9 @@ export default defineConfig(({ mode }) => {
           // Valeur par défaut de workbox-build (**/*.{js,wasm,css,html}), la police, et
           // les logos des sources de données (public/sources) : seulement ce dossier.
           globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'sources/*.{svg,png}'],
-          // Tâches (/taches/) est une PWA à part, avec son propre service worker.
-          navigateFallbackDenylist: [/^\/labo\//, /^\/pepettes\//, /^\/taches\//],
-          globIgnores: ['labo/**', 'pepettes/**', 'taches/**'],
+          // Tâches (/taches/) et Repas (/repas/) sont des PWA à part, avec leur propre service worker.
+          navigateFallbackDenylist: [/^\/labo\//, /^\/pepettes\//, /^\/taches\//, /^\/repas\//],
+          globIgnores: ['labo/**', 'pepettes/**', 'taches/**', 'repas/**'],
           runtimeCaching: [...dataCacheRule(env.VITE_SUPABASE_URL), renfoImagesRule],
         },
       }),
@@ -109,8 +109,8 @@ export default defineConfig(({ mode }) => {
     base: '/',
     build: {
       rollupOptions: {
-        // Deux pages : le Cairn et la PWA Tâches (/taches/).
-        input: { main: 'index.html', taches: 'taches/index.html' },
+        // Trois pages : le Cairn et les PWA Tâches (/taches/) et Repas (/repas/).
+        input: { main: 'index.html', taches: 'taches/index.html', repas: 'repas/index.html' },
       },
     },
   }
