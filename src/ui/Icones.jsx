@@ -158,3 +158,16 @@ export const LienExterne = (props) => (
     <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
   </Trait>
 )
+
+// Crayon : modifier (bulle du balayage d'un article de Repas).
+export const Crayon = (props) => (
+  <Trait {...props}>
+    <path d="M4 20h4L19 9l-4-4L4 16z" />
+    <path d="M13.5 6.5l4 4" />
+  </Trait>
+)
+
+// Corbeille : supprimer (bulle du balayage d'un article de Repas).
+export const Corbeille = (props) => (
+  <Trait {...props}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Trait>
+)

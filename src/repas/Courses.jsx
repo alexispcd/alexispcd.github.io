@@ -7,7 +7,8 @@ import { useMessage } from '../ui/useMessage'
 import { texteErreur } from '../lib/reseau'
 import { SPACE_BAS, space } from '../styles/tokens'
 import Onglet from './Onglet'
-import LigneArticle from './LigneArticle'
+import LigneArticle, { DUREE_SUPPRESSION } from './LigneArticle'
+import { useReduireAnimations } from '../ui/useReduireAnimations'
 import FeuilleArticle from './FeuilleArticle'
 import { HAUTEUR_BARRE } from './ecran'
 import { useBarre } from './useBarre'
@@ -16,7 +17,9 @@ import { ajouterArticle, cocherArticle, modifierArticle, supprimerArticle, useMa
 
 /**
  * Onglet Courses : une carte par rayon qui a des articles, dans l'ordre des rayons.
- * Toucher un article le coche, barré sur place ; un appui long ouvre sa feuille. « Vider les cochés » dans les trois
+ * Toucher un article le coche, barré sur place ; le glisser vers la gauche révèle
+ * Modifier (sa feuille) et Supprimer. Une seule ligne ouverte à la fois : toucher la
+ * liste la referme. « Vider les cochés » dans les trois
  * points. Bouton flottant « Ajouter un article » au-dessus de la barre d'onglets.
  */
 const Courses = () => {
@@ -27,6 +30,10 @@ const Courses = () => {
   const [ouverte, setOuverte] = useState(false)
   // Article modifié par la feuille, null pour un ajout.
   const [cible, setCible] = useState(null)
+  // Ligne ouverte par un balayage, et lignes en train de s'effacer.
+  const [balaye, setBalaye] = useState(null)
+  const [sortants, setSortants] = useState([])
+  const sansAnim = useReduireAnimations()
 
   const groupes = parRayon(rayons, articles)
   const coches = articles.filter((a) => a.checked).length
@@ -34,9 +41,21 @@ const Courses = () => {
   const basBouton = `calc(${bas == null ? SPACE_BAS : `${bas}px`} + ${HAUTEUR_BARRE + 12}px)`
 
   const ouvrir = (article = null) => {
+    setBalaye(null)
     setCible(article)
     setFeuille((n) => n + 1)
     setOuverte(true)
+  }
+
+  const supprimer = (id) => {
+    setBalaye(null)
+    const partir = () => essayer(supprimerArticle(id), "L'article n'a pas pu être supprimé. Réessaie.")
+    if (sansAnim) return partir()
+    setSortants((l) => [...l, id])
+    setTimeout(() => {
+      partir()
+      setSortants((l) => l.filter((x) => x !== id))
+    }, DUREE_SUPPRESSION)
   }
 
   return (
@@ -57,8 +76,15 @@ const Courses = () => {
               key={a.id}
               article={a}
               allume={Boolean(surbrillance[`article:${a.id}`])}
-              onCocher={() => essayer(cocherArticle(a.id, !a.checked), "L'article n'a pas pu être coché. Réessaie.")}
+              ouverte={balaye === a.id}
+              sortante={sortants.includes(a.id)}
+              onCocher={() => {
+                if (balaye != null) return setBalaye(null)
+                essayer(cocherArticle(a.id, !a.checked), "L'article n'a pas pu être coché. Réessaie.")
+              }}
+              onOuvrir={(oui) => setBalaye(oui ? a.id : (b) => (b === a.id ? null : b))}
               onModifier={() => ouvrir(a)}
+              onSupprimer={() => supprimer(a.id)}
             />
           ))}
         </Carte>
