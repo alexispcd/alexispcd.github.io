@@ -1,1 +1,0 @@
-import{Xn as e,dr as t,ir as n}from"./MessageProvider-BtFR9vGN.js";var r=e(),i=()=>{let{search:e}=t();return(0,r.jsx)(n,{to:{pathname:`/compte/sources`,search:e},replace:!0})};export{i as default};
