@@ -90,7 +90,8 @@ const LigneBalayable = ({ bulles, ouverte, onOuvrir, sortante = false, children 
 
   return (
     <Box sx={{
-      position: 'relative', overflow: 'hidden', borderTop: '1px solid', borderColor: 'line',
+      // Fond de la page derrière la ligne : la zone des bulles se détache de la ligne.
+      position: 'relative', overflow: 'hidden', borderTop: '1px solid', borderColor: 'line', bgcolor: 'background.default',
       maxHeight: sortante ? 0 : 160, opacity: sortante ? 0 : 1,
       transition: sansAnim ? 'none' : `max-height ${DUREE_REPLI}ms ${EASE} 140ms, opacity 200ms ${EASE} 140ms`,
     }}>
