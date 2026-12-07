@@ -1,0 +1,1 @@
+import{C as e,Yn as t,r as n}from"./MessageProvider-BbgcihEN.js";var r=t(),i=({titre:t,onReessayer:i})=>(0,r.jsx)(e,{children:(0,r.jsx)(n,{titre:t,phrase:`Les données n'ont pas pu être chargées.`,bouton:`Réessayer`,onClick:i})});export{i as t};

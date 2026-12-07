@@ -1,1 +1,0 @@
-import{$ as e,Z as t,ht as n}from"./MessageProvider-B0WKepWb.js";var r={display:`flex`,alignItems:`center`,gap:n[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...t,...e};export{r as t};
