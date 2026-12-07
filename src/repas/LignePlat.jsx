@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
-import { Corbeille, Flocon, LienExterne, Plus } from '../ui/Icones'
+import { Corbeille, Flocon, LienExterne } from '../ui/Icones'
 import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { space, textStyles } from '../styles/tokens'
 import { styleSurbrillance } from './surbrillance'
@@ -8,19 +8,19 @@ import LigneBalayable from './LigneBalayable'
 /**
  * Un plat dans la liste : nom et dernière fois, parts au congélateur à droite (flocon
  * et nombre). Toucher ouvre la fiche (`onFiche`). Glisser vers la gauche
- * (`LigneBalayable`) révèle Supprimer, Jow (s'il a un lien) et, au bord, Cuisiner.
+ * (`LigneBalayable`) révèle Jow (s'il a un lien) et, au bord, Supprimer,
+ * comme la corbeille d'un article de Courses.
  * `allume` : changé par l'autre membre du foyer, le fond s'allume un instant.
  */
-const LignePlat = ({ plat, sousLigne, stock, allume, ouverte, onOuvrir, onFiche, onCuisiner, onSupprimer }) => (
+const LignePlat = ({ plat, sousLigne, stock, allume, ouverte, onOuvrir, onFiche, onSupprimer }) => (
   <LigneBalayable
     ouverte={ouverte}
     onOuvrir={onOuvrir}
     bulles={[
-      { label: `Supprimer ${plat.name}`, icone: <Corbeille taille={20} />, onClick: onSupprimer },
       ...(plat.jow_url
         ? [{ label: `Ouvrir ${plat.name} dans Jow`, icone: <LienExterne taille={20} />, href: plat.jow_url, onClick: () => onOuvrir(false) }]
         : []),
-      { label: `Cuisiner ${plat.name}`, icone: <Plus taille={20} />, onClick: onCuisiner, plein: true },
+      { label: `Supprimer ${plat.name}`, icone: <Corbeille taille={20} />, onClick: onSupprimer, plein: true },
     ]}
   >
     {(garde) => (

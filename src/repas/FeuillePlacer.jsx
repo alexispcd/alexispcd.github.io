@@ -21,24 +21,20 @@ const petitRond = {
 /**
  * Mini-grille pour répartir les parts d'un plat, dès aujourd'hui : toucher un repas libre
  * y pose une part, − et + ajustent. Une répartition est proposée à l'ouverture, à partir
- * du repas touché. Pour un plat cuisiné pour l'occasion (`direct`), le nombre de parts
- * se règle en haut et des parts peuvent partir au congélateur ; les autres restent à cuisiner.
+ * du repas touché. Plat du congélateur (`freezer`) : au plus ses parts disponibles. Plat
+ * cuisiné (`direct`) : autant de parts que de places, et des parts peuvent partir au
+ * congélateur.
  */
 const FeuillePlacer = ({
-  ouverte, plat, source, disponibles, jours, index, cles, depuis, premier, onPlacer, onRetirerListe, onFermer,
+  ouverte, plat, source, disponibles, jours, index, cles, depuis, premier, onPlacer, onFermer,
 }) => {
-  const [parts, setParts] = useState(source === 'direct' ? plat.usual_portions : disponibles)
-  const [alloc, setAlloc] = useState(() => proposer(index, cles, parts, depuis, premier))
+  const congelo = source === 'freezer'
+  const [alloc, setAlloc] = useState(() => proposer(index, cles, congelo ? disponibles : plat.usual_portions, depuis, premier))
   const [congeler, setCongeler] = useState(0)
 
   const placees = somme(alloc)
-  const plein = placees + congeler >= parts
+  const plein = congelo && placees >= disponibles
 
-  const changerParts = (n) => {
-    setParts(n)
-    setCongeler(0)
-    setAlloc(proposer(index, cles, n, depuis, premier))
-  }
   const plus = (c) => {
     if ((alloc[c] ?? 0) >= libres(index[c]) || plein) return
     setAlloc({ ...alloc, [c]: (alloc[c] ?? 0) + 1 })
@@ -49,38 +45,22 @@ const FeuillePlacer = ({
     setAlloc(suivant)
   }
 
-  const valider = () => onPlacer({
-    placements: placementsDe(alloc, cles),
-    congeler,
-    reste: source === 'direct' ? parts - placees - congeler : 0,
-  })
-
-  const lignes = [{ libelle: 'Enregistrer', disabled: placees + congeler === 0, onClick: valider }]
-  if (source === 'to_cook') lignes.push({ libelle: 'Retirer de « À cuisiner »', onClick: onRetirerListe })
+  const valider = () => onPlacer({ placements: placementsDe(alloc, cles), congeler })
 
   return (
-    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={`Placer ${plat.name}`} lignes={lignes} fermerLibelle="Annuler">
+    <FeuilleFlottante
+      ouverte={ouverte}
+      onFermer={onFermer}
+      libelleAria={`Placer ${plat.name}`}
+      lignes={[{ libelle: 'Enregistrer', disabled: placees + congeler === 0, onClick: valider }]}
+      fermerLibelle="Annuler"
+    >
       <Box sx={titreFeuille}>
         <Typography variant="titre-barre" component="h2">{plat.name}</Typography>
-        {source !== 'direct' && (
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
-            {source === 'freezer' ? `${pluriel(disponibles, 'part')} au congélateur` : `${pluriel(disponibles, 'part')} à cuisiner`}
-          </Typography>
+        {congelo && (
+          <Typography variant="secondaire" sx={{ color: 'muted' }}>{`${pluriel(disponibles, 'part')} au congélateur`}</Typography>
         )}
       </Box>
-      {source === 'direct' && (
-        <Box sx={{ ...blocFeuille, py: 0 }}>
-          <Compteur
-            libelle="Parts cuisinées"
-            valeur={parts}
-            min={1}
-            max={40}
-            onChange={changerParts}
-            labelMoins="Une part de moins"
-            labelPlus="Une part de plus"
-          />
-        </Box>
-      )}
       <Box sx={{ ...blocFeuille, pt: 0, gap: 0 }}>
         <Box sx={{ maxHeight: '40dvh', overflowY: 'auto', overscrollBehavior: 'contain' }}>
           <Box sx={{
@@ -143,21 +123,21 @@ const FeuillePlacer = ({
           </Box>
         </Box>
       </Box>
-      {source === 'direct' && (
+      {!congelo && (
         <Box sx={{ ...blocFeuille, py: 0 }}>
           <Compteur
             libelle="Au congélateur"
             valeur={congeler}
             min={0}
-            max={parts - placees}
+            max={40}
             onChange={setCongeler}
             labelMoins="Une part de moins au congélateur"
             labelPlus="Une part de plus au congélateur"
           />
         </Box>
       )}
-      <Typography variant="secondaire" sx={{ color: 'muted', px: space[16], pb: space[12], pt: source === 'direct' ? 0 : space[4] }}>
-        {piedPlacement({ total: parts, placees, congelees: congeler, source })}
+      <Typography variant="secondaire" sx={{ color: 'muted', px: space[16], pb: space[12], pt: congelo ? space[4] : 0 }}>
+        {piedPlacement({ total: disponibles, placees, congelees: congeler, source })}
       </Typography>
     </FeuilleFlottante>
   )

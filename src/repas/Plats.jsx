@@ -15,11 +15,10 @@ import { DURATION, EASE } from '../styles/motion'
 import Onglet from './Onglet'
 import LignePlat from './LignePlat'
 import FeuillePlat from './FeuillePlat'
-import FeuilleCuisiner from './FeuilleCuisiner'
 import FeuilleCongelateur from './FeuilleCongelateur'
 import { ilYa, majuscule, platsArchives, platsVisibles, stockParPlat } from './plats'
 import {
-  ajouterACuisiner, ajouterAuCongelateur, aujourdhui, corrigerCongelateur, creerPlat, modifierPlat,
+  ajouterAuCongelateur, aujourdhui, corrigerCongelateur, creerPlat, modifierPlat,
   supprimerPlat, useMagasin,
 } from './magasin'
 
@@ -27,7 +26,7 @@ import {
  * Onglet Plats : recherche fixe en haut, flocon pour ne garder que le congélateur,
  * Ajouter (au congélateur quand le flocon est actif). Liste du plat le moins
  * récemment fait au plus récent, puis les plats archivés repliés. Glisser un plat
- * vers la gauche révèle Supprimer, Jow et Cuisiner ; une seule ligne ouverte à la
+ * vers la gauche révèle Supprimer et Jow ; une seule ligne ouverte à la
  * fois, toucher la liste la referme.
  */
 const Plats = () => {
@@ -137,7 +136,6 @@ const Plats = () => {
                 if (balaye != null) return setBalaye(null)
                 ouvrir({ type: 'plat', plat: p })
               }}
-              onCuisiner={() => ouvrir({ type: 'cuisiner', plat: p })}
               onSupprimer={() => ouvrir({ type: 'supprimer', plat: p })}
             />
           ))}
@@ -205,18 +203,6 @@ const Plats = () => {
           onEnregistrer={enregistrerPlat(feuille.plat)}
           onArchiver={() => archiver(feuille.plat, true)}
           onSupprimer={() => setTimeout(() => ouvrir({ type: 'supprimer', plat: feuille.plat }), DURATION.close)}
-        />
-      )}
-      {feuille?.type === 'cuisiner' && (
-        <FeuilleCuisiner
-          key={feuille.cle}
-          ouverte={ouverte}
-          plat={feuille.plat}
-          onFermer={fermer}
-          onAjouter={(portions) => essayer(
-            ajouterACuisiner(feuille.plat.id, portions).then(() => afficher(`${feuille.plat.name} ajouté à cuisiner.`)),
-            "Le plat n'a pas pu être ajouté. Réessaie.",
-          )}
         />
       )}
       {feuille?.type === 'congelateur' && (

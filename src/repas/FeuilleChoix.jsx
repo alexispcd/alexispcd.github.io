@@ -28,24 +28,21 @@ const Ligne = ({ nom, sous, icone, onClick, fort }) => (
 )
 
 /**
- * Choisir quoi manger à un repas : À cuisiner, Au congélateur, puis Tous les plats
+ * Choisir quoi manger à un repas : Au congélateur, puis Tous les plats
  * (du moins récemment fait au plus récent), avec une recherche. En tête, « Repas pris
  * dehors » (ou l'inverse pour un repas déjà dehors) ; rien de tout ça pour un changement.
- * onChoisir({ type: 'to_cook' | 'freezer' | 'direct', ... }).
+ * onChoisir({ type: 'freezer' | 'direct', ... }).
  */
 const FeuilleChoix = ({
-  ouverte, titre, sousTitre, aCuisiner, plats, stock, lots, dernieres, ilYa, aujourdhui,
+  ouverte, titre, sousTitre, plats, stock, lots, dernieres, ilYa, aujourdhui,
   dehors, remplacement, onDehors, onFinDehors, onChoisir, onFermer,
 }) => {
   const [recherche, setRecherche] = useState('')
   const q = normaliser(recherche)
   const garde = (nom) => !q || normaliser(nom).includes(q)
-  const parId = Object.fromEntries(plats.map((p) => [p.id, p]))
-
-  const enListe = aCuisiner.filter((l) => parId[l.dish_id] && garde(parId[l.dish_id].name))
   const auCongelo = plats.filter((p) => (stock[p.id] ?? 0) > 0 && garde(p.name))
   const tous = platsVisibles(plats, { recherche, dernieres })
-  const rien = !enListe.length && !auCongelo.length && !tous.length
+  const rien = !auCongelo.length && !tous.length
 
   // « depuis 3 sem. » : ancienneté du plus vieux lot du plat.
   const ancienDe = (dishId) => anciennete(lots.filter((l) => l.dish_id === dishId), aujourdhui)
@@ -71,18 +68,6 @@ const FeuilleChoix = ({
           {!remplacement && !q && (dehors
             ? <Ligne fort nom="Ce repas n’est plus dehors" onClick={onFinDehors} />
             : <Ligne fort nom="Repas pris dehors" onClick={onDehors} />)}
-          {enListe.length > 0 && (
-            <Section titre="À cuisiner">
-              {enListe.map((l) => (
-                <Ligne
-                  key={l.id}
-                  nom={parId[l.dish_id].name}
-                  sous={`x${l.portions}`}
-                  onClick={() => onChoisir({ type: 'to_cook', plat: parId[l.dish_id], ligne: l, disponibles: l.portions })}
-                />
-              ))}
-            </Section>
-          )}
           {auCongelo.length > 0 && (
             <Section titre="Au congélateur">
               {auCongelo.map((p) => {

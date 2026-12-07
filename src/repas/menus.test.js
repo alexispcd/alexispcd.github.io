@@ -58,10 +58,12 @@ test('proposition de répartition', () => {
 })
 
 test('ligne sous la mini-grille', () => {
-  assert.equal(piedPlacement({ total: 4, placees: 4 }), '4 parts placées sur 4')
-  assert.equal(piedPlacement({ total: 4, placees: 3, source: 'to_cook' }), '3 parts placées sur 4, la dernière reste à cuisiner')
+  assert.equal(piedPlacement({ total: 4, placees: 4, source: 'freezer' }), '4 parts placées sur 4')
+  assert.equal(piedPlacement({ total: 4, placees: 3, source: 'freezer' }), '3 parts placées sur 4, la dernière reste au congélateur')
   assert.equal(piedPlacement({ total: 5, placees: 1, source: 'freezer' }), '1 part placée sur 5, les 4 autres restent au congélateur')
-  assert.equal(piedPlacement({ total: 4, placees: 2, congelees: 2, source: 'direct' }), '2 parts placées sur 4')
+  assert.equal(piedPlacement({ placees: 4, source: 'direct' }), '4 parts placées')
+  assert.equal(piedPlacement({ placees: 1, congelees: 2, source: 'direct' }), '1 part placée, 2 au congélateur')
+  assert.equal(piedPlacement({ placees: 0, source: 'direct' }), 'Aucune part placée')
 })
 
 test('sortie du congélateur, lots les plus anciens d’abord', () => {

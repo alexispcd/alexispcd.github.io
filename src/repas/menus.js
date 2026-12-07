@@ -107,15 +107,20 @@ export const placementsDe = (alloc, cles) => cles
 
 const parts = (n) => `${n} part${n > 1 ? 's' : ''}`
 
-/** Ligne sous la mini-grille : « 3 parts placées sur 4, la dernière reste à cuisiner ». */
+const placeesTexte = (n) => (n === 0 ? 'Aucune part placée' : `${parts(n)} placée${n > 1 ? 's' : ''}`)
+
+/**
+ * Ligne sous la mini-grille. Plat du congélateur : « 1 part placée sur 5, les 4 autres
+ * restent au congélateur ». Plat cuisiné : « 4 parts placées, 2 au congélateur ».
+ */
 export const piedPlacement = ({ total, placees, congelees = 0, source }) => {
-  const reste = total - placees - congelees
-  const debut = `${parts(placees)} placée${placees > 1 ? 's' : ''} sur ${total}`
+  if (source !== 'freezer') return congelees > 0 ? `${placeesTexte(placees)}, ${congelees} au congélateur` : placeesTexte(placees)
+  const debut = `${placeesTexte(placees)} sur ${total}`
+  const reste = total - placees
   if (reste <= 0) return debut
-  const ou = source === 'freezer' ? 'au congélateur' : 'à cuisiner'
   return reste === 1
-    ? `${debut}, la dernière reste ${ou}`
-    : `${debut}, les ${reste} autres restent ${ou}`
+    ? `${debut}, la dernière reste au congélateur`
+    : `${debut}, les ${reste} autres restent au congélateur`
 }
 
 /** Parts au congélateur d'un plat, retirées des lots les plus anciens d'abord. */
@@ -156,6 +161,3 @@ export const planEchange = (partsA, partsB) => {
     communs,
   }
 }
-
-/** Parts d'un plat qui attendent d'être placées, toutes lignes confondues. */
-export const aCuisinerDuPlat = (aCuisiner, dishId) => aCuisiner.filter((l) => l.dish_id === dishId)

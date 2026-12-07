@@ -12,7 +12,6 @@ import EnTete from './EnTete'
 import { HAUTEUR_CASE } from './CaseRepas'
 import GrilleMenus from './GrilleMenus'
 import ProchainRepas from './ProchainRepas'
-import BandeauACuisiner from './BandeauACuisiner'
 import FeuilleChoix from './FeuilleChoix'
 import FeuillePlacer from './FeuillePlacer'
 import FeuilleRepas from './FeuilleRepas'
@@ -24,18 +23,18 @@ import {
 } from './menus'
 import {
   annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
-  retirerACuisiner, retirerPart, useMagasin,
+  retirerPart, useMagasin,
 } from './magasin'
 
 const ECART = 5
 
 /**
- * Onglet Menus : prochain repas, bandeau « À cuisiner », puis la grille de 3 jours
+ * Onglet Menus : prochain repas, puis la grille de 3 jours
  * passés à 14 jours à venir (midi et soir), qui défile seule et s'ouvre sur aujourd'hui.
  * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions.
  */
 const Menus = () => {
-  const { plats, lots, dernieres, aCuisiner, creneaux, surbrillance } = useMagasin()
+  const { plats, lots, dernieres, creneaux, surbrillance } = useMagasin()
   const { afficher } = useMessage()
   const espace = useEspaceBarre()
   const [feuille, setFeuille] = useState(null)
@@ -54,9 +53,6 @@ const Menus = () => {
   const courant = momentCourant(jour, heure())
   const stock = stockParPlat(lots)
   const prochain = prochainRepas(index, cles, courant)
-  const lignesACuisiner = aCuisiner
-    .filter((l) => parId[l.dish_id])
-    .map((l) => ({ ...l, nom: parId[l.dish_id].name }))
 
   const ouvrir = (f) => {
     setFeuille((avant) => ({ ...f, cleFeuille: (avant?.cleFeuille ?? 0) + 1 }))
@@ -87,22 +83,18 @@ const Menus = () => {
       const portions = choix.type === 'direct' ? ancienne.portions : Math.min(ancienne.portions, choix.disponibles)
       fermer()
       essayer(
-        remplacer(index[f.cle], ancienne, { dishId: choix.plat.id, from: choix.type, toCookId: choix.ligne?.id ?? null, portions }),
+        remplacer(index[f.cle], ancienne, { dishId: choix.plat.id, from: choix.type, portions }),
         "Le plat n'a pas pu être changé. Réessaie.",
       )
       return
     }
     enchainer({
-      type: 'placer', plat: choix.plat, source: choix.type, disponibles: choix.disponibles,
-      toCookId: choix.ligne?.id ?? null, depuis: f.cle,
+      type: 'placer', plat: choix.plat, source: choix.type, disponibles: choix.disponibles, depuis: f.cle,
     })
   }
 
-  const placerParts = ({ placements, congeler, reste }) => essayer(
-    placer({
-      dishId: feuille.plat.id, placements, from: feuille.source, toCookId: feuille.toCookId,
-      congeler, resteACuisiner: reste,
-    }),
+  const placerParts = ({ placements, congeler }) => essayer(
+    placer({ dishId: feuille.plat.id, placements, from: feuille.source, congeler }),
     "Les parts n'ont pas pu être placées. Réessaie.",
   )
 
@@ -128,23 +120,11 @@ const Menus = () => {
             </Typography>
             <Bouton variante="chip" petit onClick={() => setDeplacement(null)} sx={{ px: space[12] }}>Annuler</Bouton>
           </Carte>
-        ) : (
-          <>
-            {prochain && (
-              <ProchainRepas
-                quand={quand(prochain, jour)}
-                plats={index[prochain].parts.map((p) => ({ id: p.id, name: p.nom, jow_url: parId[p.dish_id]?.jow_url }))}
-              />
-            )}
-            {lignesACuisiner.length > 0 && <BandeauACuisiner
-              lignes={lignesACuisiner}
-              surbrillance={surbrillance}
-              onChoisir={(l) => ouvrir({
-                type: 'placer', plat: parId[l.dish_id], source: 'to_cook', disponibles: l.portions,
-                toCookId: l.id, depuis: courant,
-              })}
-            />}
-          </>
+        ) : prochain && (
+          <ProchainRepas
+            quand={quand(prochain, jour)}
+            plats={index[prochain].parts.map((p) => ({ id: p.id, name: p.nom, jow_url: parId[p.dish_id]?.jow_url }))}
+          />
         )}
 
         <Box sx={{
@@ -171,7 +151,6 @@ const Menus = () => {
           ouverte={ouverte}
           titre={feuille.remplacement ? `Remplacer ${feuille.remplacement.nom}` : libelleRepas(feuille.cle)}
           sousTitre={feuille.remplacement ? libelleRepas(feuille.cle) : null}
-          aCuisiner={aCuisiner}
           plats={plats}
           stock={stock}
           lots={lots}
@@ -205,7 +184,6 @@ const Menus = () => {
           depuis={feuille.depuis}
           premier={courant}
           onPlacer={placerParts}
-          onRetirerListe={() => essayer(retirerACuisiner(feuille.toCookId), "Le plat n'a pas pu être retiré. Réessaie.")}
           onFermer={fermer}
         />
       )}
@@ -218,7 +196,11 @@ const Menus = () => {
           places={placesDe(repasOuvert)}
           onPlaces={(n) => essayer(changerPlaces(feuille.cle, n), "Les places n'ont pas pu être changées. Réessaie.")}
           onChanger={(p) => enchainer({ type: 'choix', cle: feuille.cle, remplacement: p })}
-          onPasMange={(p) => enchainer({ type: 'pasMange', cle: feuille.cle, part: p })}
+          onPasMange={(p) => {
+            // Part du congélateur : y retourne ou est jetée. Part cuisinée : retirée.
+            if (p.source === 'freezer') enchainer({ type: 'pasMange', cle: feuille.cle, part: p })
+            else essayer(retirerPart(repasOuvert.id, p), "Le repas n'a pas pu être modifié. Réessaie.")
+          }}
           onDeplacer={() => setDeplacement(feuille.cle)}
           onDehors={() => essayer(mettreDehors(feuille.cle), "Le repas n'a pas pu être enregistré. Réessaie.")}
           onFermer={fermer}
@@ -230,10 +212,8 @@ const Menus = () => {
           onFermer={fermer}
           titre={`${feuille.part.nom} pas mangé : que deviennent ${feuille.part.portions > 1 ? `ses ${feuille.part.portions} parts` : 'sa part'} ?`}
           lignes={[
-            feuille.part.source === 'freezer'
-              ? { libelle: 'Remettre au congélateur', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, 'freezer'), "Le repas n'a pas pu être modifié. Réessaie.") }
-              : { libelle: 'Remettre à cuisiner', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, 'to_cook'), "Le repas n'a pas pu être modifié. Réessaie.") },
-            { libelle: 'Jeter les parts', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, null), "Le repas n'a pas pu être modifié. Réessaie.") },
+            { libelle: 'Remettre au congélateur', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, true), "Le repas n'a pas pu être modifié. Réessaie.") },
+            { libelle: 'Jeter les parts', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part), "Le repas n'a pas pu être modifié. Réessaie.") },
           ]}
           fermerLibelle="Annuler"
         />

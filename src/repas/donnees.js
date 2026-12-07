@@ -42,8 +42,6 @@ export const modifierPlat = (id, champs) => ({ table: 'meal_dishes', action: 'up
 
 export const supprimerPlat = (id) => ({ table: 'meal_dishes', action: 'delete', ids: [id] })
 
-export const insererACuisiner = (ligne) => ({ table: 'meal_to_cook', action: 'insert', valeurs: ligne })
-
 export const insererLot = (lot) => ({ table: 'meal_freezer', action: 'insert', valeurs: lot })
 
 export const modifierLot = (id, portions) => ({ table: 'meal_freezer', action: 'update', valeurs: { portions }, ids: [id] })
@@ -52,20 +50,15 @@ export const supprimerLots = (ids) => ({ table: 'meal_freezer', action: 'delete'
 
 // ── Menus ─────────────────────────────────────────────────────────────────────
 
-export const getACuisiner = async () => verifier(await supabase
-  .from('meal_to_cook')
-  .select('id, dish_id, portions, position')
-  .order('position'))
-
 /** Repas à partir de `depuis` (jour), avec leurs parts. */
 export const getCreneaux = async (depuis) => verifier(await supabase
   .from('meal_slots')
   .select('id, day, moment, places, eaten_out, parts:meal_slot_portions(id, dish_id, portions, source)')
   .gte('day', depuis))
 
-export const placerParts = ({ dishId, placements, from, toCookId = null }) => ({
+export const placerParts = ({ dishId, placements, from }) => ({
   rpc: 'meal_place_portions',
-  args: { p_dish_id: dishId, p_placements: placements, p_from: from, p_to_cook_id: toCookId },
+  args: { p_dish_id: dishId, p_placements: placements, p_from: from },
 })
 
 export const insererCreneau = (creneau) => ({ table: 'meal_slots', action: 'insert', valeurs: creneau })
@@ -77,10 +70,6 @@ export const supprimerParts = (ids) => ({ table: 'meal_slot_portions', action: '
 export const deplacerParts = (ids, slotId) => ({ table: 'meal_slot_portions', action: 'update', valeurs: { slot_id: slotId }, ids })
 
 export const modifierPart = (id, portions) => ({ table: 'meal_slot_portions', action: 'update', valeurs: { portions }, ids: [id] })
-
-export const modifierACuisiner = (id, portions) => ({ table: 'meal_to_cook', action: 'update', valeurs: { portions }, ids: [id] })
-
-export const supprimerACuisiner = (id) => ({ table: 'meal_to_cook', action: 'delete', ids: [id] })
 
 // ── Courses ───────────────────────────────────────────────────────────────────
 

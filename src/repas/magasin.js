@@ -16,7 +16,7 @@ import { ecrireCle, lireCle as lireLocal } from './stockage'
 // Les changements de l'autre membre arrivent par Realtime et s'allument un instant.
 
 const VIDE = {
-  foyerId: null, plats: [], lots: [], dernieres: {}, aCuisiner: [], creneaux: [], rayons: [], articles: [],
+  foyerId: null, plats: [], lots: [], dernieres: {}, creneaux: [], rayons: [], articles: [],
   connus: [], surbrillance: {}, charge: false,
 }
 let etat = VIDE
@@ -46,7 +46,7 @@ const COPIE = 'copie'
 let contexte = null // { userId, acces, foyer } du compte ouvert
 let minuterieCopie = null
 
-const DONNEES = ['plats', 'lots', 'dernieres', 'aCuisiner', 'creneaux', 'rayons', 'articles', 'connus']
+const DONNEES = ['plats', 'lots', 'dernieres', 'creneaux', 'rayons', 'articles', 'connus']
 
 const garderCopie = () => {
   if (!contexte || !etat.charge) return
@@ -120,11 +120,11 @@ export const vider = () => {
 // ── Lecture ───────────────────────────────────────────────────────────────────
 
 const lireTout = async () => {
-  const [plats, lots, cuisinees, aCuisiner, creneaux, rayons, articles, connus] = await Promise.all([
-    db.getPlats(), db.getLots(), db.getPartsCuisinees(), db.getACuisiner(),
+  const [plats, lots, cuisinees, creneaux, rayons, articles, connus] = await Promise.all([
+    db.getPlats(), db.getLots(), db.getPartsCuisinees(),
     db.getCreneaux(ajouterJours(aujourdhui(), -JOURS_PASSES)), db.getRayons(), db.getArticles(), db.getConnus(),
   ])
-  return { plats, lots, dernieres: dernieresFois(cuisinees, aujourdhui()), aCuisiner, creneaux, rayons, articles, connus }
+  return { plats, lots, dernieres: dernieresFois(cuisinees, aujourdhui()), creneaux, rayons, articles, connus }
 }
 
 /** Relit tout le foyer, sauf si des écritures attendent encore (l'écran les montre déjà). */
@@ -162,7 +162,7 @@ export const ouvrirHorsLigne = async (copie) => {
 
 // ── Temps réel ────────────────────────────────────────────────────────────────
 
-const TABLES = ['meal_dishes', 'meal_to_cook', 'meal_slots', 'meal_slot_portions', 'meal_freezer', 'shopping_items']
+const TABLES = ['meal_dishes', 'meal_slots', 'meal_slot_portions', 'meal_freezer', 'shopping_items']
 const SURBRILLANCE_MS = 1400
 const PROPRE_MS = 4000
 
@@ -191,7 +191,6 @@ const cleSurbrillance = (table, ligne) => {
   if (table === 'shopping_items') return `article:${ligne.id}`
   if (table === 'meal_slots') return `creneau:${ligne.id}`
   if (table === 'meal_slot_portions') return ligne.slot_id ? `creneau:${ligne.slot_id}` : null
-  if (table === 'meal_to_cook') return `aCuisiner:${ligne.id}`
   if (table === 'meal_dishes') return `plat:${ligne.id}`
   if (table === 'meal_freezer') return ligne.dish_id ? `plat:${ligne.dish_id}` : null
   return null
@@ -324,23 +323,6 @@ export const corrigerCongelateur = (dishId, cible) => {
 
 // ── Menus ─────────────────────────────────────────────────────────────────────
 
-/** Ajoute des parts à cuisiner : sur la ligne du plat s'il en a une, sinon une nouvelle. */
-const versACuisiner = (dishId, portions) => {
-  const ligne = etat.aCuisiner.find((l) => l.dish_id === dishId)
-  if (ligne) {
-    const total = ligne.portions + portions
-    return {
-      local: (e) => ({ aCuisiner: e.aCuisiner.map((l) => (l.id === ligne.id ? { ...l, portions: total } : l)) }),
-      ops: [db.modifierACuisiner(ligne.id, total)],
-    }
-  }
-  const nouvelle = { id: nouvelId(), household_id: etat.foyerId, dish_id: dishId, portions }
-  return {
-    local: (e) => ({ aCuisiner: [...e.aCuisiner, { ...nouvelle, position: Date.now() / 1000 }] }),
-    ops: [db.insererACuisiner(nouvelle)],
-  }
-}
-
 /** Remet des parts au congélateur, en un lot du jour. */
 const versCongelateur = (dishId, portions) => {
   const lot = { id: nouvelId(), household_id: etat.foyerId, dish_id: dishId, portions, frozen_on: aujourdhui() }
@@ -352,16 +334,6 @@ const versCongelateur = (dishId, portions) => {
 
 /** Plusieurs changements locaux à la suite. */
 const enchainer = (...locaux) => (e) => locaux.reduce((acc, f) => ({ ...acc, ...f({ ...e, ...acc }) }), {})
-
-export const ajouterACuisiner = (dishId, portions) => {
-  const op = versACuisiner(dishId, portions)
-  return optimiste(op.local, op.ops)
-}
-
-export const retirerACuisiner = (id) => optimiste(
-  (e) => ({ aCuisiner: e.aCuisiner.filter((l) => l.id !== id) }),
-  [db.supprimerACuisiner(id)],
-)
 
 /** Ajoute des parts à des repas, localement (créneaux créés au besoin). */
 const ajouterAuxRepas = (dishId, placements, source) => (e) => {
@@ -382,39 +354,27 @@ const ajouterAuxRepas = (dishId, placements, source) => (e) => {
 
 /**
  * Place les parts d'un plat dans les repas.
- * - from : `to_cook` (ligne `toCookId`), `freezer` ou `direct` (plat cuisiné pour l'occasion).
+ * - from : `freezer` (parts sorties des lots les plus anciens) ou `direct` (plat cuisiné).
  * - congeler : parts cuisinées mises au congélateur (direct seulement).
- * - resteACuisiner : parts cuisinées pas placées, gardées à cuisiner (direct seulement).
  */
-export const placer = async ({ dishId, placements, from, toCookId = null, congeler = 0, resteACuisiner = 0 }) => {
+export const placer = async ({ dishId, placements, from, congeler = 0 }) => {
   const total = placements.reduce((s, p) => s + p.portions, 0)
   const locaux = []
   if (total > 0) locaux.push(ajouterAuxRepas(dishId, placements, from === 'freezer' ? 'freezer' : 'cooked'))
-  if (from === 'to_cook' && total > 0) {
-    locaux.push((e) => ({
-      aCuisiner: e.aCuisiner
-        .map((l) => (l.id === toCookId ? { ...l, portions: l.portions - total } : l))
-        .filter((l) => l.portions > 0),
-    }))
-  }
   if (from === 'freezer' && total > 0) locaux.push((e) => ({ lots: sortirDesLots(e.lots, dishId, total) }))
   const gel = congeler > 0 ? versCongelateur(dishId, congeler) : null
   if (gel) locaux.push(gel.local)
-  const reste = resteACuisiner > 0 ? versACuisiner(dishId, resteACuisiner) : null
-  if (reste) locaux.push(reste.local)
 
   const parti = await optimiste(enchainer(...locaux), [
-    ...(total > 0 ? [db.placerParts({ dishId, placements, from, toCookId })] : []),
+    ...(total > 0 ? [db.placerParts({ dishId, placements, from })] : []),
     ...(gel ? gel.ops : []),
-    ...(reste ? reste.ops : []),
   ])
   relireApres(parti)
 }
 
-/** Retire une part d'un repas ; `vers` : `to_cook`, `freezer` ou null (jetée). */
-export const retirerPart = (creneauId, part, vers) => {
-  const retour = vers === 'to_cook' ? versACuisiner(part.dish_id, part.portions)
-    : vers === 'freezer' ? versCongelateur(part.dish_id, part.portions) : null
+/** Retire une part d'un repas ; `auCongelateur` : ses parts y retournent, sinon elles sont retirées. */
+export const retirerPart = (creneauId, part, auCongelateur = false) => {
+  const retour = auCongelateur ? versCongelateur(part.dish_id, part.portions) : null
   return optimiste(
     enchainer(
       (e) => ({ creneaux: e.creneaux.map((c) => (c.id === creneauId ? { ...c, parts: c.parts.filter((p) => p.id !== part.id) } : c)) }),
@@ -424,10 +384,13 @@ export const retirerPart = (creneauId, part, vers) => {
   )
 }
 
-/** Remplace un plat d'un repas par un autre, avec le même nombre de parts au plus. */
-export const remplacer = async (creneau, ancienne, { dishId, from, toCookId = null, portions }) => {
-  await retirerPart(creneau.id, ancienne, ancienne.source === 'freezer' ? 'freezer' : 'to_cook')
-  await placer({ dishId, from, toCookId, placements: [{ day: creneau.day, moment: creneau.moment, portions }] })
+/**
+ * Remplace un plat d'un repas par un autre, avec le même nombre de parts au plus. Les
+ * parts congelées de l'ancien plat retournent au congélateur, les cuisinées sont retirées.
+ */
+export const remplacer = async (creneau, ancienne, { dishId, from, portions }) => {
+  await retirerPart(creneau.id, ancienne, ancienne.source === 'freezer')
+  await placer({ dishId, from, placements: [{ day: creneau.day, moment: creneau.moment, portions }] })
 }
 
 /** Change un champ d'un repas, en le créant s'il n'existe pas encore. */
@@ -453,12 +416,11 @@ export const changerPlaces = (c, places) => {
   return optimiste(op.local, op.ops)
 }
 
-/** Repas pris dehors : ses parts repartent (cuisinées à cuisiner, congelées au congélateur). */
+/** Repas pris dehors : les parts congelées retournent au congélateur, les cuisinées sont retirées. */
 export const mettreDehors = (c) => {
   const creneau = indexer(etat.creneaux)[c]
   const parts = creneau?.parts ?? []
-  // Un plat n'a qu'une ligne cuisinée par repas : les retours ne se chevauchent pas.
-  const retours = parts.map((p) => (p.source === 'freezer' ? versCongelateur : versACuisiner)(p.dish_id, p.portions))
+  const retours = parts.filter((p) => p.source === 'freezer').map((p) => versCongelateur(p.dish_id, p.portions))
   const op = champsRepas(c, { eaten_out: true })
   return optimiste(
     enchainer(
