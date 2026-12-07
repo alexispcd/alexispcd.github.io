@@ -23,7 +23,7 @@ const entree = { animation: `${fondu} ${DURATION.open}ms ${EASE}`, ...sansMouvem
 const isUnknownAccount = (error) =>
   error.code === 'otp_disabled' || /signups? not allowed/i.test(error.message ?? '')
 
-const AuthGate = ({ children }) => {
+const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
   const { afficher } = useMessage()
   const [session, setSession] = useState(undefined)
   const [email, setEmail] = useState('')
@@ -102,7 +102,7 @@ const AuthGate = ({ children }) => {
     setCode('')
   }
 
-  if (session === undefined) return <FullScreenLoader />
+  if (session === undefined) return chargement
 
   if (session) return children
 

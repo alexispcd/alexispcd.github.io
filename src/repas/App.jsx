@@ -9,7 +9,7 @@ import { fetchAccess, hasModule } from '../lib/access'
 import { estErreurReseau } from '../lib/reseau'
 import MessageProvider from '../ui/MessageProvider'
 import AuthGate from '../components/AuthGate'
-import FullScreenLoader from '../components/FullScreenLoader'
+import ChargementRepas from './ChargementRepas'
 import EcranSysteme from '../components/EcranSysteme'
 import BarreOnglets from './BarreOnglets'
 import Menus from './Menus'
@@ -101,7 +101,7 @@ const Acces = ({ user, children }) => {
   const foyerId = courant?.foyer?.id
   useEffect(() => (foyerId ? suivre(foyerId) : undefined), [foyerId])
 
-  if (!courant) return <FullScreenLoader />
+  if (!courant) return <ChargementRepas />
   if (courant.error) {
     return (
       <EcranSysteme
@@ -157,12 +157,12 @@ const App = () => {
       <CssBaseline />
       <GlobalStyles styles={sansSelection} />
       <MessageProvider>
-        <AuthGate>
+        <AuthGate chargement={<ChargementRepas />}>
           {user ? (
             <Acces user={user}>
               <RouterProvider router={router} />
             </Acces>
-          ) : <FullScreenLoader />}
+          ) : <ChargementRepas />}
         </AuthGate>
       </MessageProvider>
     </ThemeProvider>
