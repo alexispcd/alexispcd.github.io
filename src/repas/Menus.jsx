@@ -9,7 +9,8 @@ import { HEADER_HEIGHT } from '../components/AppHeader'
 import { radius, space } from '../styles/tokens'
 import { DURATION } from '../styles/motion'
 import EnTete from './EnTete'
-import CaseRepas, { HAUTEUR_CASE } from './CaseRepas'
+import { HAUTEUR_CASE } from './CaseRepas'
+import GrilleMenus from './GrilleMenus'
 import ProchainRepas from './ProchainRepas'
 import BandeauACuisiner from './BandeauACuisiner'
 import FeuilleChoix from './FeuilleChoix'
@@ -18,7 +19,7 @@ import FeuilleRepas from './FeuilleRepas'
 import { useEspaceBarre } from './useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
-  JOURS_PASSES, MOMENTS, cle, clesDe, indexer, joursGrille, libelleJour, libelleRepas, momentCourant,
+  JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant,
   placesDe, prochainRepas, quand,
 } from './menus'
 import {
@@ -27,7 +28,6 @@ import {
 } from './magasin'
 
 const ECART = 5
-const COLONNES = '52px minmax(0,1fr) minmax(0,1fr)'
 
 /**
  * Onglet Menus : prochain repas, bandeau « À cuisiner », puis la grille de 3 jours
@@ -150,53 +150,16 @@ const Menus = () => {
           flex: 1, minHeight: 0, bgcolor: 'surface', borderRadius: `${radius.card} ${radius.card} 0 0`, mx: 0,
           overflow: 'hidden',
         }}>
-          <Box ref={defilerAujourdhui} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', px: space[12], pb: espace }}>
-            <Box sx={{
-              position: 'sticky', top: 0, zIndex: 1, bgcolor: 'surface', display: 'grid', gridTemplateColumns: COLONNES,
-              gap: `${ECART}px`, pt: space[12], pb: `${ECART}px`,
-            }}>
-              <span />
-              <Typography variant="etiquette" sx={{ color: 'muted' }}>Midi</Typography>
-              <Typography variant="etiquette" sx={{ color: 'muted' }}>Soir</Typography>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: COLONNES, gap: `${ECART}px`, alignItems: 'center' }}>
-              {jours.map((j, i) => {
-                const passe = i < JOURS_PASSES
-                const estAujourdhui = j === jour
-                return (
-                  <Box key={j} sx={{ display: 'contents' }}>
-                    <Typography variant="legende" sx={{ fontWeight: 700, color: passe ? 'muted' : 'ink', opacity: passe ? 0.45 : 1 }}>
-                      <Box
-                        component="span"
-                        sx={estAujourdhui ? { px: '6px', py: '2px', borderRadius: '8px', bgcolor: 'ink', color: 'on-ink' } : undefined}
-                      >
-                        {libelleJour(j)}
-                      </Box>
-                    </Typography>
-                    {MOMENTS.map((m) => {
-                      const c = cle(j, m)
-                      const creneau = index[c]
-                      const lignes = (creneau?.parts ?? []).map((p) => ({
-                        id: p.id, nom: p.nom, portions: p.portions, congele: p.source === 'freezer',
-                      }))
-                      return (
-                        <Box key={c} sx={{ minWidth: 0, opacity: passe ? 0.45 : 1 }}>
-                          <CaseRepas
-                            libelle={`${libelleRepas(c)}${lignes.length ? ` : ${lignes.map((l) => l.nom).join(', ')}` : creneau?.eaten_out ? ' : dehors' : ', vide'}`}
-                            lignes={lignes}
-                            dehors={Boolean(creneau?.eaten_out)}
-                            cible={Boolean(deplacement) && deplacement !== c}
-                            source={deplacement === c}
-                            onClick={() => toucher(c)}
-                          />
-                        </Box>
-                      )
-                    })}
-                  </Box>
-                )
-              })}
-            </Box>
-          </Box>
+          <GrilleMenus
+            jours={jours}
+            index={index}
+            jour={jour}
+            deplacement={deplacement}
+            espace={espace}
+            refDefiler={defilerAujourdhui}
+            onToucher={toucher}
+            onDeplacer={(de, vers) => essayer(deplacerRepas(de, vers), "Le repas n'a pas pu être déplacé. Réessaie.")}
+          />
         </Box>
       </Box>
 
