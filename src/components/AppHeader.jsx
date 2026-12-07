@@ -25,10 +25,12 @@ const BORD = `calc(${space[16]} - 10px)`
  *   FeuilleFlottante (second bloc « Fermer ») ; titreActions : son titre facultatif.
  * - pastille : texte d'une Pastille à contour posée avant les trois points, à 4 px
  *   (« S5 / 11 » sur le dashboard Training).
+ * - compte : `{ initiale, onClick }`, bouton rond à l'initiale du compte, à droite des
+ *   trois points (« Mon compte »), qui ouvre la page Compte.
  * - feuilleDouce : feuille au mouvement doux (Tâches).
  * La feuille se ferme au changement de route.
  */
-const AppHeader = ({ titre, actions = [], titreActions, pastille, onBack, feuilleDouce = false, sx = {} }) => {
+const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, feuilleDouce = false, sx = {} }) => {
   const [ouverte, setOuverte] = useState(false)
 
   // AppHeader n'est jamais démonté : ajustement pendant le rendu plutôt qu'un effet,
@@ -62,12 +64,17 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, onBack, feuill
         )}
       </Box>
 
-      {(aDesActions || pastille) && (
+      {(aDesActions || pastille || compte) && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: space[4], flexShrink: 0, pointerEvents: 'auto' }}>
           {pastille && <Pastille variante="contour">{pastille}</Pastille>}
           {aDesActions && (
             <BoutonIcone label="Actions" onClick={() => setOuverte(true)}>
               <TroisPoints taille={22} />
+            </BoutonIcone>
+          )}
+          {compte && (
+            <BoutonIcone compte label="Mon compte" onClick={compte.onClick}>
+              {compte.initiale}
             </BoutonIcone>
           )}
         </Box>

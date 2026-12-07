@@ -11,6 +11,7 @@ import AccessGate from './components/AccessGate'
 import FullScreenLoader from './components/FullScreenLoader'
 import RouteError from './components/RouteError'
 import AppHeader, { HEADER_HEIGHT } from './components/AppHeader'
+import { initialeDe } from './lib/compteCtx'
 import UpdatePrompt from './components/UpdatePrompt'
 import MessageProvider from './ui/MessageProvider'
 import supabase from './lib/supabase'
@@ -21,7 +22,7 @@ import { useAppNavigate } from './hooks/useAppNavigate'
 import { useRetourConnexion } from './hooks/useRetourConnexion'
 
 const AppLayout = () => {
-  const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay } = useAppCtx()
+  const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay, user } = useAppCtx()
   const matches = useMatches()
   const lastMatch = matches.at(-1)
   const handle = lastMatch?.handle ?? {}
@@ -47,6 +48,15 @@ const AppLayout = () => {
   const handleBack = cible !== undefined
     ? () => navigate(cible, { direction: 'back', ...(retourEtat !== undefined ? { state: retourEtat } : {}) })
     : undefined
+  // Bouton compte sur toutes les pages, sauf Compte et ses sous-pages : Compte revient
+  // à la page d'où on l'ouvre, qui garde son propre état de retour.
+  const compte = location.pathname.startsWith('/compte') ? undefined : {
+    initiale: initialeDe(user),
+    onClick: () => navigate('/compte', {
+      direction: 'forward',
+      state: { retour: `${location.pathname}${location.search}`, retourEtat: location.state ?? undefined },
+    }),
+  }
   // Accueil : ni barre ni fond, l'en-tête de la page défile avec elle.
   const barre = !overlay && !handle.sansBarre
 
@@ -85,6 +95,7 @@ const AppLayout = () => {
             actions={headerActions}
             titreActions={headerTitre}
             onBack={handleBack}
+            compte={compte}
             // zIndex 1200 : sous les Dialog MUI (1300) pour que le backdrop recouvre le header.
             // pt : la barre porte l'inset haut et ne passe pas sous l'heure ; ses 48 px suivent.
             // viewTransitionName : capturé à part, il reste immobile pendant les transitions de page.

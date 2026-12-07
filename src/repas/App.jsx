@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import createTheme from '../styles/theme'
@@ -15,6 +15,9 @@ import BarreOnglets from './BarreOnglets'
 import Menus from './Menus'
 import Courses from './Courses'
 import Plats from './Plats'
+import ComptePage from './ComptePage'
+import { ONGLETS } from './onglets'
+import { CompteCtx } from '../lib/compteCtx'
 import { getFoyer } from './donnees'
 import { lireCopie, ouvrir, ouvrirHorsLigne, suivre } from './magasin'
 import { useClavier } from './useClavier'
@@ -22,15 +25,19 @@ import { useClavier } from './useClavier'
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
 // rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
 
-const Racine = () => (
-  <Box sx={{
-    height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
-    '& > *': { overscrollBehavior: 'none' },
-  }}>
-    <Outlet />
-    <BarreOnglets />
-  </Box>
-)
+// Barre d'onglets sur les onglets seulement (pas sur la page Compte).
+const Racine = () => {
+  const { pathname } = useLocation()
+  return (
+    <Box sx={{
+      height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+      '& > *': { overscrollBehavior: 'none' },
+    }}>
+      <Outlet />
+      {ONGLETS.some((o) => o.chemin === pathname) && <BarreOnglets />}
+    </Box>
+  )
+}
 
 // Comme une app iOS : un appui long ne sélectionne pas de texte et n'ouvre ni loupe
 // ni menu (feuilles comprises, montées sur body). Les champs restent sélectionnables.
@@ -58,6 +65,7 @@ const router = createHashRouter([{
     { path: '/', element: <Menus /> },
     { path: '/courses', element: <Courses /> },
     { path: '/plats', element: <Plats /> },
+    { path: '/compte', element: <ComptePage /> },
   ],
 }])
 
@@ -138,7 +146,8 @@ const Acces = ({ user, children }) => {
 const App = () => {
   const [user, setUser] = useState(null)
   useClavier()
-  const { dark } = useApparence(user)
+  const apparence = useApparence(user)
+  const { dark } = apparence
   const theme = useMemo(() => createTheme(dark), [dark])
 
   useEffect(() => {
@@ -160,7 +169,9 @@ const App = () => {
         <AuthGate chargement={<ChargementRepas />}>
           {user ? (
             <Acces user={user}>
-              <RouterProvider router={router} />
+              <CompteCtx.Provider value={{ user, apparence }}>
+                <RouterProvider router={router} />
+              </CompteCtx.Provider>
             </Acces>
           ) : <ChargementRepas />}
         </AuthGate>

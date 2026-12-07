@@ -16,6 +16,8 @@ import Accueil from './Accueil'
 import { prechargerTaches } from './liste'
 import ReglagesPage from './ReglagesPage'
 import RecurrencePage from './RecurrencePage'
+import ComptePage from './ComptePage'
+import { CompteCtx } from '../lib/compteCtx'
 
 // PWA Tâches, servie sur /taches/ : routes dans le fragment (#/reglages) pour qu'un
 // rechargement retombe toujours sur /taches/, que GitHub Pages sert tel quel.
@@ -45,6 +47,7 @@ const router = createHashRouter([{
     { path: '/', element: <Accueil /> },
     { path: '/reglages', element: <ReglagesPage /> },
     { path: '/reglages/recurrence', element: <RecurrencePage /> },
+    { path: '/compte', element: <ComptePage /> },
   ],
 }])
 
@@ -94,7 +97,8 @@ const Acces = ({ user, children }) => {
 
 const App = () => {
   const [user, setUser] = useState(null)
-  const { dark } = useApparence(user)
+  const apparence = useApparence(user)
+  const { dark } = apparence
   const theme = useMemo(() => createTheme(dark), [dark])
 
   useEffect(() => {
@@ -115,7 +119,9 @@ const App = () => {
         <AuthGate>
           {user ? (
             <Acces user={user}>
-              <RouterProvider router={router} />
+              <CompteCtx.Provider value={{ user, apparence }}>
+                <RouterProvider router={router} />
+              </CompteCtx.Provider>
             </Acces>
           ) : <FullScreenLoader />}
         </AuthGate>

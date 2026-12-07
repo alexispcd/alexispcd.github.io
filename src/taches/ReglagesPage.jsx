@@ -4,7 +4,6 @@ import { useAppNavigate } from '../hooks/useAppNavigate'
 import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
-import supabase from '../lib/supabase'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import Page from '../ui/Page'
@@ -45,14 +44,14 @@ const Code = ({ children }) => (
   </Typography>
 )
 
-/** Réglages : points par jour, tâches récurrentes, Raccourci Siri, déconnexion. */
+/** Réglages : points par jour, rappels, tâches récurrentes, Raccourci Siri (la déconnexion est sur la page Compte). */
 const ReglagesPage = () => {
   const navigate = useAppNavigate()
   const location = useLocation()
   const { afficher } = useMessage()
   const [etat, setEtat] = useState({ status: 'loading', essai: 0, enregistre: null, brouillon: null, recurrences: [] })
   const attente = useFinAttente(etat.status === 'loading')
-  const [feuille, setFeuille] = useState(null) // { type: 'recurrence', r } | { type: 'jeton' } | { type: 'deconnexion' }
+  const [feuille, setFeuille] = useState(null) // { type: 'recurrence', r } | { type: 'jeton' }
   const [jeton, setJeton] = useState(null)
 
   const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
@@ -88,11 +87,6 @@ const ReglagesPage = () => {
     attente: 'Création du jeton',
     duree: DUREES.actionCourte,
     echec: "Le jeton n'a pas pu être créé. Réessaie.",
-  })
-  const deconnexion = useAction({
-    attente: 'Déconnexion',
-    duree: DUREES.actionCourte,
-    echec: "La déconnexion n'a pas abouti. Réessaie.",
   })
 
   const entete = <EnTete titre="Réglages" onBack={retour} />
@@ -148,13 +142,6 @@ const ReglagesPage = () => {
     }
   }
 
-  const seDeconnecter = async () => {
-    await deconnexion.lancer(async () => {
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
-    })
-  }
-
   const bas = change ? (
     <BarreBas>
       {enregistrement.barre.visible
@@ -166,7 +153,7 @@ const ReglagesPage = () => {
   return (
     <Page bas={bas} gap={space[24]}>
       {entete}
-      {[arret, creationJeton, deconnexion].map((a, i) => <BarreAttente key={i} place="carte" {...a.barre} />)}
+      {[arret, creationJeton].map((a, i) => <BarreAttente key={i} place="carte" {...a.barre} />)}
 
       <Bloc titre="Points par jour">
         <Carte sx={{ gap: 0, py: space[4] }}>
@@ -234,10 +221,6 @@ const ReglagesPage = () => {
         </Carte>
       </Bloc>
 
-      <Carte sansMarge>
-        <LigneSaisie type="action" libelle="Se déconnecter" onClick={() => setFeuille({ type: 'deconnexion' })} />
-      </Carte>
-
       <FeuilleFlottante
         ouverte={feuille?.type === 'recurrence'}
         onFermer={() => setFeuille(null)}
@@ -250,13 +233,6 @@ const ReglagesPage = () => {
         onFermer={() => setFeuille(null)}
         titre="Un nouveau jeton remplace l'ancien : un Raccourci déjà réglé devra le reprendre."
         lignes={[{ libelle: 'Créer un jeton', onClick: creerJeton }]}
-        fermerLibelle="Annuler"
-      />
-      <FeuilleFlottante
-        ouverte={feuille?.type === 'deconnexion'}
-        onFermer={() => setFeuille(null)}
-        titre="Tu devras saisir un nouveau code pour revenir."
-        lignes={[{ libelle: 'Se déconnecter', onClick: seDeconnecter }]}
         fermerLibelle="Annuler"
       />
     </Page>
