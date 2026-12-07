@@ -102,8 +102,10 @@ const FeuilleFlottante = ({
             position: 'absolute',
             left: space[12],
             right: space[12],
-            bottom: SPACE_BAS,
-            ...(ancree ? { top: haut } : { maxHeight: `calc(100% - ${SPACE_BAS} - ${haut})` }),
+            // --clavier : hauteur du clavier, posée par les apps qui la suivent (Repas) ;
+            // la feuille remonte au-dessus. Absente : 0.
+            bottom: `calc(${SPACE_BAS} + var(--clavier, 0px))`,
+            ...(ancree ? { top: haut } : { maxHeight: `calc(100% - ${SPACE_BAS} - var(--clavier, 0px) - ${haut})` }),
             display: 'flex',
             flexDirection: 'column',
             gap: space[8],

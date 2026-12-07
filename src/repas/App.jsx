@@ -15,6 +15,8 @@ import Menus from './Menus'
 import Courses from './Courses'
 import Plats from './Plats'
 import { getFoyer } from './donnees'
+import { charger, relire } from './magasin'
+import { useClavier } from './useClavier'
 
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
 // rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
@@ -60,7 +62,9 @@ const Acces = ({ user, children }) => {
 
   useEffect(() => {
     let annule = false
-    Promise.all([fetchAccess(user.id), getFoyer()]).then(
+    // Le foyer est lu tout de suite, ses données juste après : les onglets arrivent remplis.
+    const lireFoyer = () => getFoyer().then((foyer) => (foyer ? charger(foyer.id).then(() => foyer) : null))
+    Promise.all([fetchAccess(user.id), lireFoyer()]).then(
       ([acces, foyer]) => { if (!annule) setEtat({ ...acces, userId: user.id, foyer }) },
       (err) => {
         console.error('[repas] droits', err)
@@ -69,6 +73,15 @@ const Acces = ({ user, children }) => {
     )
     return () => { annule = true }
   }, [user.id])
+
+  // Retour au premier plan : relecture sans attente visible (l'autre membre a pu changer des choses).
+  useEffect(() => {
+    const auRetour = () => {
+      if (document.visibilityState === 'visible') relire().catch((err) => console.error('[repas] relecture', err))
+    }
+    document.addEventListener('visibilitychange', auRetour)
+    return () => document.removeEventListener('visibilitychange', auRetour)
+  }, [])
 
   if (!courant) return <FullScreenLoader />
   if (courant.error) {
@@ -106,6 +119,7 @@ const Acces = ({ user, children }) => {
 
 const App = () => {
   const [user, setUser] = useState(null)
+  useClavier()
   const { dark } = useApparence(user)
   const theme = useMemo(() => createTheme(dark), [dark])
 

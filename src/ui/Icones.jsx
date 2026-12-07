@@ -137,3 +137,24 @@ export const Bol = (props) => (
     <path d="M9 7V4M15 7V4" />
   </Trait>
 )
+
+// Flocon : congélateur de Repas.
+export const Flocon = (props) => (
+  <Trait {...props}><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" /></Trait>
+)
+
+// Loupe : champ de recherche.
+export const Loupe = (props) => (
+  <Trait {...props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-4-4" />
+  </Trait>
+)
+
+// Lien externe : ouvrir dans une autre app (recette Jow).
+export const LienExterne = (props) => (
+  <Trait {...props}>
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </Trait>
+)
