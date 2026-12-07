@@ -75,7 +75,7 @@ const ouvrirCairn = () => window.location.assign('/')
  * Droits du compte (module Repas) et foyer, lus ensemble sous la même barre.
  * Sans module ou sans foyer : écran système, aucun onglet.
  */
-const Acces = ({ user, children }) => {
+const Acces = ({ user, apparence, children }) => {
   const [etat, setEtat] = useState(null)
   const courant = etat?.userId === user.id ? etat : null
 
@@ -140,7 +140,7 @@ const Acces = ({ user, children }) => {
       />
     )
   }
-  return children
+  return <CompteCtx.Provider value={{ user, apparence, access: courant }}>{children}</CompteCtx.Provider>
 }
 
 const App = () => {
@@ -168,10 +168,8 @@ const App = () => {
       <MessageProvider>
         <AuthGate chargement={<ChargementRepas />}>
           {user ? (
-            <Acces user={user}>
-              <CompteCtx.Provider value={{ user, apparence }}>
-                <RouterProvider router={router} />
-              </CompteCtx.Provider>
+            <Acces user={user} apparence={apparence}>
+              <RouterProvider router={router} />
             </Acces>
           ) : <ChargementRepas />}
         </AuthGate>

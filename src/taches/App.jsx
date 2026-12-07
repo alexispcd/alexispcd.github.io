@@ -55,7 +55,7 @@ const router = createHashRouter([{
  * Droits du compte : le module Tâches doit lui être attribué. Les tâches sont lues en
  * même temps, sous la même barre : l'accueil arrive rempli, sans seconde attente.
  */
-const Acces = ({ user, children }) => {
+const Acces = ({ user, apparence, children }) => {
   const [acces, setAcces] = useState(null)
   const courant = acces?.userId === user.id ? acces : null
 
@@ -92,7 +92,7 @@ const Acces = ({ user, children }) => {
       />
     )
   }
-  return children
+  return <CompteCtx.Provider value={{ user, apparence, access: courant }}>{children}</CompteCtx.Provider>
 }
 
 const App = () => {
@@ -118,10 +118,8 @@ const App = () => {
       <MessageProvider>
         <AuthGate>
           {user ? (
-            <Acces user={user}>
-              <CompteCtx.Provider value={{ user, apparence }}>
-                <RouterProvider router={router} />
-              </CompteCtx.Provider>
+            <Acces user={user} apparence={apparence}>
+              <RouterProvider router={router} />
             </Acces>
           ) : <FullScreenLoader />}
         </AuthGate>
