@@ -47,3 +47,36 @@ export const insererLot = async (lot) => verifier(await supabase.from('meal_free
 export const modifierLot = async (id, portions) => verifier(await supabase.from('meal_freezer').update({ portions }).eq('id', id))
 
 export const supprimerLots = async (ids) => verifier(await supabase.from('meal_freezer').delete().in('id', ids))
+
+// ── Menus ─────────────────────────────────────────────────────────────────────
+
+export const getACuisiner = async () => verifier(await supabase
+  .from('meal_to_cook')
+  .select('id, dish_id, portions, position')
+  .order('position'))
+
+/** Repas à partir de `depuis` (jour), avec leurs parts. */
+export const getCreneaux = async (depuis) => verifier(await supabase
+  .from('meal_slots')
+  .select('id, day, moment, places, eaten_out, parts:meal_slot_portions(id, dish_id, portions, source)')
+  .gte('day', depuis))
+
+export const placerParts = async ({ dishId, placements, from, toCookId = null }) => verifier(await supabase
+  .rpc('meal_place_portions', { p_dish_id: dishId, p_placements: placements, p_from: from, p_to_cook_id: toCookId }))
+
+export const insererCreneau = async (creneau) => verifier(await supabase.from('meal_slots').insert(creneau))
+
+export const modifierCreneau = async (id, champs) => verifier(await supabase.from('meal_slots').update(champs).eq('id', id))
+
+export const supprimerParts = async (ids) => verifier(await supabase.from('meal_slot_portions').delete().in('id', ids))
+
+export const deplacerParts = async (ids, slotId) => verifier(await supabase
+  .from('meal_slot_portions').update({ slot_id: slotId }).in('id', ids))
+
+export const modifierPart = async (id, portions) => verifier(await supabase
+  .from('meal_slot_portions').update({ portions }).eq('id', id))
+
+export const modifierACuisiner = async (id, portions) => verifier(await supabase
+  .from('meal_to_cook').update({ portions }).eq('id', id))
+
+export const supprimerACuisiner = async (id) => verifier(await supabase.from('meal_to_cook').delete().eq('id', id))
