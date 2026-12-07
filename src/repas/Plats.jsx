@@ -26,7 +26,9 @@ import {
 /**
  * Onglet Plats : recherche fixe en haut, flocon pour ne garder que le congélateur,
  * Ajouter (au congélateur quand le flocon est actif). Liste du plat le moins
- * récemment fait au plus récent, puis les plats archivés repliés.
+ * récemment fait au plus récent, puis les plats archivés repliés. Glisser un plat
+ * vers la gauche révèle Supprimer, Jow et Cuisiner ; une seule ligne ouverte à la
+ * fois, toucher la liste la referme.
  */
 const Plats = () => {
   const { plats, lots, dernieres, surbrillance } = useMagasin()
@@ -34,6 +36,8 @@ const Plats = () => {
   const [recherche, setRecherche] = useState('')
   const [congelateurSeul, setCongelateurSeul] = useState(false)
   const [archivesOuvertes, setArchivesOuvertes] = useState(false)
+  // Ligne ouverte par un balayage.
+  const [balaye, setBalaye] = useState(null)
   // Feuille ouverte : { type, plat?, nom?, cle } ; la clé remonte la feuille à chaque ouverture.
   const [feuille, setFeuille] = useState(null)
   const [ouverte, setOuverte] = useState(false)
@@ -46,6 +50,7 @@ const Plats = () => {
   const nomCherche = majuscule(recherche)
 
   const ouvrir = (f) => {
+    setBalaye(null)
     setFeuille({ ...f, cle: Date.now() })
     setOuverte(true)
   }
@@ -83,8 +88,8 @@ const Plats = () => {
         mt: `-${space[8]}`, pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],
       }}>
         <Box sx={{
-          flex: 1, minWidth: 0, height: 44, display: 'flex', alignItems: 'center', gap: space[8], pl: space[12],
-          borderRadius: radius.inner, bgcolor: 'background.paper', color: 'muted',
+          flex: 1, minWidth: 0, height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8],
+          pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'background.paper', color: 'muted',
         }}>
           <Loupe taille={20} />
           <InputBase
@@ -105,7 +110,7 @@ const Plats = () => {
           aria-pressed={congelateurSeul}
           onClick={() => setCongelateurSeul((v) => !v)}
           sx={{
-            width: size.cible, height: size.cible, flexShrink: 0, borderRadius: radius.inner,
+            width: size.ligne, height: size.ligne, flexShrink: 0, borderRadius: radius.card,
             boxShadow: 'inset 0 0 0 1px var(--ink)',
             bgcolor: congelateurSeul ? 'ink' : 'transparent', color: congelateurSeul ? 'on-ink' : 'ink',
             transition: `background-color ${DURATION.fade}ms ${EASE}, color ${DURATION.fade}ms ${EASE}`,
@@ -114,11 +119,11 @@ const Plats = () => {
         >
           <Flocon taille={20} />
         </ButtonBase>
-        <Bouton petit onClick={ajouter} sx={{ px: space[14], flexShrink: 0 }}>Ajouter</Bouton>
+        <Bouton niveau="page" onClick={ajouter} sx={{ flexShrink: 0 }}>Ajouter</Bouton>
       </Box>
 
       {visibles.length > 0 && (
-        <Carte sansMarge>
+        <Carte sansMarge sx={{ '& > :first-of-type': { borderTopColor: 'transparent' } }}>
           {visibles.map((p) => (
             <LignePlat
               key={p.id}
@@ -126,8 +131,14 @@ const Plats = () => {
               sousLigne={ilYa(dernieres[p.id], jour)}
               stock={stock[p.id] ?? 0}
               allume={Boolean(surbrillance[`plat:${p.id}`])}
-              onOuvrir={() => ouvrir({ type: 'plat', plat: p })}
+              ouverte={balaye === p.id}
+              onOuvrir={(oui) => setBalaye(oui ? p.id : (b) => (b === p.id ? null : b))}
+              onFiche={() => {
+                if (balaye != null) return setBalaye(null)
+                ouvrir({ type: 'plat', plat: p })
+              }}
               onCuisiner={() => ouvrir({ type: 'cuisiner', plat: p })}
+              onSupprimer={() => ouvrir({ type: 'supprimer', plat: p })}
             />
           ))}
         </Carte>

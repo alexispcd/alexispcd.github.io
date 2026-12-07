@@ -1,7 +1,10 @@
-// Balayage d'une ligne d'article vers la gauche : calculs purs (testés).
+// Balayage d'une ligne vers la gauche (articles de Courses, plats) : calculs purs (testés).
 
-/** Largeur révélée quand la ligne est ouverte : deux bulles de 40 px, écart 8, marge 12. */
-export const LARGEUR = 112
+/** Largeur révélée pour `n` bulles de 40 px, écart 8, marges 12 et 16 : 112 pour deux. */
+export const largeurPour = (n) => n * 48 + 16
+
+/** Largeur révélée d'un article de Courses (deux bulles). */
+export const LARGEUR = largeurPour(2)
 
 /** Au-delà de cette part de LARGEUR, une ligne lâchée s'ouvre. */
 export const SEUIL = 0.4
@@ -23,10 +26,22 @@ export const decalage = (depart, dx, largeur = LARGEUR) => {
 export const ouvreApres = (v, largeur = LARGEUR) => v < -largeur * SEUIL
 
 /**
- * Part visible de chaque bulle pour un décalage : la corbeille, au bord, sort la
- * première, le crayon ensuite. De 0 (cachée) à 1 (entière).
+ * Part visible de chacune des `n` bulles pour un décalage, de 0 (cachée) à 1
+ * (entière), en partant du bord : la bulle du bord sort la première, les autres
+ * ensuite, décalées ; la dernière finit quand la ligne est ouverte.
  */
-export const bulles = (v, largeur = LARGEUR) => {
+export const partsBulles = (v, n, largeur = largeurPour(n)) => {
   const p = borne(-v / largeur)
-  return { corbeille: borne(p * 1.6), crayon: borne((p - 0.35) / 0.65) }
+  const pas = n > 1 ? Math.min(0.35, 0.7 / (n - 1)) : 0
+  return Array.from({ length: n }, (_, k) => {
+    const debut = k * pas
+    const fin = k === n - 1 ? 1 : debut + 0.625
+    return borne((p - debut) / (fin - debut))
+  })
+}
+
+/** Les deux bulles d'un article : la corbeille, au bord, sort avant le crayon. */
+export const bulles = (v, largeur = LARGEUR) => {
+  const [corbeille, crayon] = partsBulles(v, 2, largeur)
+  return { corbeille, crayon }
 }

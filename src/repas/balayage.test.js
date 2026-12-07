@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { LARGEUR, bulles, decalage, ouvreApres } from './balayage.js'
+import { LARGEUR, bulles, decalage, largeurPour, ouvreApres, partsBulles } from './balayage.js'
 
 test('decalage : suit le doigt vers la gauche, jamais vers la droite', () => {
   assert.equal(decalage(0, -50), -50)
@@ -26,4 +26,13 @@ test('bulles : la corbeille sort avant le crayon', () => {
   assert.ok(mi.corbeille > mi.crayon)
   assert.deepEqual(bulles(-LARGEUR), { corbeille: 1, crayon: 1 })
   assert.deepEqual(bulles(-LARGEUR - 30), { corbeille: 1, crayon: 1 })
+})
+
+test('partsBulles : trois bulles, du bord vers l’intérieur', () => {
+  const l = largeurPour(3)
+  assert.equal(l, 160)
+  assert.deepEqual(partsBulles(0, 3), [0, 0, 0])
+  const [a, b, c] = partsBulles(-l / 2, 3)
+  assert.ok(a > b && b > c)
+  assert.deepEqual(partsBulles(-l, 3), [1, 1, 1])
 })

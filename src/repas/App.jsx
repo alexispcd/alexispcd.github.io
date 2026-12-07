@@ -34,9 +34,12 @@ const Racine = () => (
 
 // Comme une app iOS : un appui long ne sélectionne pas de texte et n'ouvre ni loupe
 // ni menu (feuilles comprises, montées sur body). Les champs restent sélectionnables.
+// Aucun calque d'appui non plus : un élément touché ne change pas de couleur (le
+// réglage « Agrandit » de la page Compte reste appliqué).
 const sansSelection = {
   body: { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' },
   'input, textarea': { userSelect: 'text', WebkitUserSelect: 'text', WebkitTouchCallout: 'default' },
+  '.MuiButtonBase-root:active::after': { opacity: '0 !important' },
 }
 
 const Erreur = () => (
