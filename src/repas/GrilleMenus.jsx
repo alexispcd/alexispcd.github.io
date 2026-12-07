@@ -7,7 +7,6 @@ import {
 import { radius, space } from '../styles/tokens'
 import { EASE } from '../styles/motion'
 import { useReduireAnimations } from '../ui/useReduireAnimations'
-import { vibrer } from '../taches/haptique'
 import CaseGlissable from './CaseGlissable'
 import { HAUTEUR_CASE, LignesRepas } from './CaseRepas'
 import { JOURS_PASSES, MOMENTS, cle, libelleJour, libelleRepas } from './menus'
@@ -59,7 +58,6 @@ const GrilleMenus = ({ jours, index, jour, deplacement, espace, refDefiler, onTo
   const debut = ({ active }) => {
     setGlisse(active.id)
     setRetour(true)
-    vibrer()
   }
   const fin = ({ active, over }) => {
     bloquerClic()
