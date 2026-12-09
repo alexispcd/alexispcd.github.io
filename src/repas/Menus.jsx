@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { useMessage } from '../ui/useMessage'
 import { texteErreur } from '../lib/reseau'
 import { HEADER_HEIGHT } from '../components/AppHeader'
-import { radius, space } from '../styles/tokens'
+import { SPACE_BAS, radius, space } from '../styles/tokens'
+import { Croix } from '../ui/Icones'
+import { focusContour } from '../ui/appui'
 import { DURATION } from '../styles/motion'
 import EnTete from './EnTete'
 import { HAUTEUR_CASE } from './CaseRepas'
@@ -14,7 +16,8 @@ import GrilleMenus from './GrilleMenus'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
 import FeuilleRepas from './FeuilleRepas'
-import { useEspaceBarre } from './useBarre'
+import { HAUTEUR_BARRE } from './ecran'
+import { useBarre, useEspaceBarre } from './useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
   JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant, moinsUnePart, ouvertAuPlacement,
@@ -26,18 +29,24 @@ import {
 } from './magasin'
 
 const ECART = 5
+// Bouton de page (52) et l'écart de 12 au-dessus de la barre d'onglets.
+const HAUTEUR_BOUTONS = 64
+const OMBRE = '0 8px 24px rgba(0, 0, 0, 0.14)'
 
 /**
  * Onglet Menus : prochain repas, puis la grille de 3 jours
  * passés à 14 jours à venir (midi et soir), qui défile seule et s'ouvre sur aujourd'hui.
  * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions. Un plat
  * choisi se place dans la grille même, en mode placement : bandeau ink (plat, parts
- * placées, « Annuler », « Enregistrer ») et − et + sur chaque repas à venir qui a de la place.
+ * placées), boutons flottants au-dessus de la barre d'onglets (« Enregistrer » blanc, croix
+ * noire pour annuler) et − et + sur chaque repas à venir qui a de la place.
  */
 const Menus = () => {
   const { plats, lots, dernieres, creneaux, surbrillance } = useMagasin()
   const { afficher } = useMessage()
   const espace = useEspaceBarre()
+  const { cote, bas } = useBarre()
+  const basBouton = `calc(${bas == null ? SPACE_BAS : `${bas}px`} + ${HAUTEUR_BARRE + 12}px)`
   const [feuille, setFeuille] = useState(null)
   const [ouverte, setOuverte] = useState(false)
   // Repas en cours de déplacement (clé), en attendant le repas de destination.
@@ -137,17 +146,6 @@ const Menus = () => {
                 {piedPlacement({ total: placement.disponibles, placees, source: placement.source })}
               </Typography>
             </Box>
-            <Box sx={{ display: 'flex', gap: space[8] }}>
-              <Bouton variante="chip" petit onClick={() => setPlacement(null)} sx={{ flex: 1 }}>Annuler</Bouton>
-              <Bouton
-                petit
-                disabled={placees === 0}
-                onClick={enregistrerPlacement}
-                sx={{ flex: 2, bgcolor: 'on-ink', color: 'ink', '&.Mui-disabled': { bgcolor: 'on-ink', color: 'ink', opacity: 0.4 } }}
-              >
-                Enregistrer
-              </Bouton>
-            </Box>
           </Carte>
         ) : deplacement ? (
           <Carte sx={{ bgcolor: 'ink', color: 'on-ink', flexDirection: 'row', alignItems: 'center', gap: space[8], py: space[8], pr: space[8], flexShrink: 0 }}>
@@ -180,13 +178,41 @@ const Menus = () => {
               onMoins: (c) => setPlacement((p) => ({ ...p, alloc: moinsUnePart(p.alloc, c) })),
             }}
             surbrillance={surbrillance}
-            espace={espace}
+            espace={placement ? `calc(${espace} + ${HAUTEUR_BOUTONS}px)` : espace}
             refDefiler={defilerAujourdhui}
             onToucher={toucher}
             onDeplacer={(de, vers) => essayer(deplacerRepas(de, vers), "Le repas n'a pas pu être déplacé. Réessaie.")}
           />
         </Box>
       </Box>
+
+      {placement && (
+        <Box sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton, display: 'flex', gap: space[8] }}>
+          <Bouton
+            niveau="page"
+            disabled={placees === 0}
+            raison="Place au moins une part."
+            raisonDansBarre
+            onClick={enregistrerPlacement}
+            sx={{
+              flex: 1, bgcolor: 'surface', color: 'ink', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)`,
+              '&.Mui-disabled': { bgcolor: 'surface', color: 'muted' },
+            }}
+          >
+            Enregistrer
+          </Bouton>
+          <ButtonBase
+            aria-label="Annuler le placement"
+            onClick={() => setPlacement(null)}
+            sx={{
+              width: 52, height: 52, flexShrink: 0, borderRadius: radius.card, bgcolor: 'ink', color: 'on-ink',
+              boxShadow: OMBRE, ...focusContour,
+            }}
+          >
+            <Croix taille={20} />
+          </ButtonBase>
+        </Box>
+      )}
 
       {feuille?.type === 'choix' && (
         <FeuilleChoix
