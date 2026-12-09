@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ajouterJours, cle, clesDe, indexer, joursGrille, libelleJour, libres, momentCourant, piedPlacement,
+  ajouterJours, cle, clesDe, indexer, joursGrille, libelleJour, libres, momentCourant, moinsUnePart, ouvertAuPlacement, piedPlacement, plusUnePart,
   placementsDe, planEchange, prochainRepas, proposer, quand, sortirDesLots,
 } from './menus.js'
 
@@ -62,7 +62,6 @@ test('ligne sous la mini-grille', () => {
   assert.equal(piedPlacement({ total: 4, placees: 3, source: 'freezer' }), '3 parts placées sur 4, la dernière reste au congélateur')
   assert.equal(piedPlacement({ total: 5, placees: 1, source: 'freezer' }), '1 part placée sur 5, les 4 autres restent au congélateur')
   assert.equal(piedPlacement({ placees: 4, source: 'direct' }), '4 parts placées')
-  assert.equal(piedPlacement({ placees: 1, congelees: 2, source: 'direct' }), '1 part placée, 2 au congélateur')
   assert.equal(piedPlacement({ placees: 0, source: 'direct' }), 'Aucune part placée')
 })
 
@@ -84,4 +83,18 @@ test('échange de deux repas sans conflit d’unicité', () => {
   assert.deepEqual(planEchange(a, b), {
     versB: ['a2'], versA: ['b2'], communs: [{ idA: 'a1', idB: 'b1', partsA: 2, partsB: 1 }],
   })
+})
+
+test('placement dans la grille', () => {
+  const index = indexer([{ day: '2026-12-09', moment: 'lunch', places: 2, parts: [{ portions: 2 }] }, { day: '2026-12-09', moment: 'dinner', places: 3, parts: [{ portions: 1 }] }])
+  const cles = clesDe(['2026-12-09', '2026-12-10'])
+  assert.equal(ouvertAuPlacement(index, cles, '2026-12-09|lunch', '2026-12-09|lunch'), false)
+  assert.equal(ouvertAuPlacement(index, cles, '2026-12-09|dinner', '2026-12-09|lunch'), true)
+  assert.equal(ouvertAuPlacement(index, cles, '2026-12-09|dinner', '2026-12-10|lunch'), false)
+  let a = plusUnePart({}, index, '2026-12-09|dinner')
+  a = plusUnePart(a, index, '2026-12-09|dinner')
+  assert.deepEqual(plusUnePart(a, index, '2026-12-09|dinner'), a)
+  assert.deepEqual(plusUnePart(a, index, '2026-12-10|lunch', 2), a)
+  assert.deepEqual(plusUnePart(a, index, '2026-12-10|lunch'), { '2026-12-09|dinner': 2, '2026-12-10|lunch': 1 })
+  assert.deepEqual(moinsUnePart(moinsUnePart(a, '2026-12-09|dinner'), '2026-12-09|dinner'), {})
 })

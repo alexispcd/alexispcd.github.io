@@ -355,20 +355,15 @@ const ajouterAuxRepas = (dishId, placements, source) => (e) => {
 /**
  * Place les parts d'un plat dans les repas.
  * - from : `freezer` (parts sorties des lots les plus anciens) ou `direct` (plat cuisiné).
- * - congeler : parts cuisinées mises au congélateur (direct seulement).
  */
-export const placer = async ({ dishId, placements, from, congeler = 0 }) => {
+export const placer = async ({ dishId, placements, from }) => {
   const total = placements.reduce((s, p) => s + p.portions, 0)
   const locaux = []
   if (total > 0) locaux.push(ajouterAuxRepas(dishId, placements, from === 'freezer' ? 'freezer' : 'cooked'))
   if (from === 'freezer' && total > 0) locaux.push((e) => ({ lots: sortirDesLots(e.lots, dishId, total) }))
-  const gel = congeler > 0 ? versCongelateur(dishId, congeler) : null
-  if (gel) locaux.push(gel.local)
+  if (total === 0) return
 
-  const parti = await optimiste(enchainer(...locaux), [
-    ...(total > 0 ? [db.placerParts({ dishId, placements, from })] : []),
-    ...(gel ? gel.ops : []),
-  ])
+  const parti = await optimiste(enchainer(...locaux), [db.placerParts({ dishId, placements, from })])
   relireApres(parti)
 }
 

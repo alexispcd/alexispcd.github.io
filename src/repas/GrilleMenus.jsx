@@ -8,6 +8,7 @@ import { radius, space } from '../styles/tokens'
 import { EASE } from '../styles/motion'
 import { useReduireAnimations } from '../ui/useReduireAnimations'
 import CaseGlissable from './CaseGlissable'
+import CasePlacement from './CasePlacement'
 import { HAUTEUR_CASE, LignesRepas } from './CaseRepas'
 import { JOURS_PASSES, MOMENTS, cle, libelleJour, libelleRepas } from './menus'
 
@@ -37,8 +38,10 @@ const nomDe = (index, c) => {
  * doigt, la grille défile près des bords, et les deux repas s'entourent un instant
  * au dépôt. Un repas lâché hors de la grille revient à sa place. Un repas changé par
  * l'autre membre du foyer s'entoure de la même façon.
+ * Mode placement (`placement`) : plus de glisser, chaque repas à venir qui a de la
+ * place reçoit des parts du plat choisi par − et + (`CasePlacement`).
  */
-const GrilleMenus = ({ jours, index, jour, deplacement, surbrillance = {}, espace, refDefiler, onToucher, onDeplacer }) => {
+const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance = {}, espace, refDefiler, onToucher, onDeplacer }) => {
   const reduire = useReduireAnimations()
   const [glisse, setGlisse] = useState(null)
   const [eclairs, setEclairs] = useState([])
@@ -127,6 +130,22 @@ const GrilleMenus = ({ jours, index, jour, deplacement, surbrillance = {}, espac
                   const creneau = index[c]
                   const lignes = lignesDe(creneau)
                   const dehors = Boolean(creneau?.eaten_out)
+                  if (placement) {
+                    return (
+                      <Box key={c} sx={{ minWidth: 0 }}>
+                        <CasePlacement
+                          libelle={libelleRepas(c)}
+                          parts={placement.alloc[c] ?? 0}
+                          ouvert={placement.ouvert(c)}
+                          plusPossible={placement.plusPossible(c)}
+                          lignes={lignes}
+                          dehors={dehors}
+                          onPlus={() => placement.onPlus(c)}
+                          onMoins={() => placement.onMoins(c)}
+                        />
+                      </Box>
+                    )
+                  }
                   return (
                     <Box key={c} sx={{ minWidth: 0, opacity: passe && glisse !== c ? 0.45 : 1 }}>
                       <CaseGlissable

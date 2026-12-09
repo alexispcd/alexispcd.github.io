@@ -13,13 +13,12 @@ import { HAUTEUR_CASE } from './CaseRepas'
 import GrilleMenus from './GrilleMenus'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
-import FeuillePlacer from './FeuillePlacer'
 import FeuilleRepas from './FeuilleRepas'
 import { useEspaceBarre } from './useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
-  JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant,
-  placesDe, prochainRepas, quand,
+  JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant, moinsUnePart, ouvertAuPlacement,
+  piedPlacement, placementsDe, placesDe, plusUnePart, prochainRepas, proposer, quand, somme,
 } from './menus'
 import {
   annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
@@ -31,7 +30,9 @@ const ECART = 5
 /**
  * Onglet Menus : prochain repas, puis la grille de 3 jours
  * passés à 14 jours à venir (midi et soir), qui défile seule et s'ouvre sur aujourd'hui.
- * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions.
+ * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions. Un plat
+ * choisi se place dans la grille même, en mode placement : bandeau ink (plat, parts
+ * placées, « Annuler », « Enregistrer ») et − et + sur chaque repas à venir qui a de la place.
  */
 const Menus = () => {
   const { plats, lots, dernieres, creneaux, surbrillance } = useMagasin()
@@ -41,6 +42,8 @@ const Menus = () => {
   const [ouverte, setOuverte] = useState(false)
   // Repas en cours de déplacement (clé), en attendant le repas de destination.
   const [deplacement, setDeplacement] = useState(null)
+  // Plat en cours de placement dans la grille : { plat, source, disponibles, alloc }.
+  const [placement, setPlacement] = useState(null)
   const defile = useRef(false)
 
   const jour = aujourdhui()
@@ -88,15 +91,26 @@ const Menus = () => {
       )
       return
     }
-    enchainer({
-      type: 'placer', plat: choix.plat, source: choix.type, disponibles: choix.disponibles, depuis: f.cle,
+    fermer()
+    const congelo = choix.type === 'freezer'
+    setPlacement({
+      plat: choix.plat,
+      source: choix.type,
+      disponibles: choix.disponibles,
+      alloc: proposer(index, cles, congelo ? choix.disponibles : choix.plat.usual_portions, f.cle, courant),
     })
   }
 
-  const placerParts = ({ placements, congeler }) => essayer(
-    placer({ dishId: feuille.plat.id, placements, from: feuille.source, congeler }),
-    "Les parts n'ont pas pu être placées. Réessaie.",
-  )
+  const plafond = placement?.source === 'freezer' ? placement.disponibles : null
+  const placees = placement ? somme(placement.alloc) : 0
+  const enregistrerPlacement = () => {
+    const { plat, source, alloc } = placement
+    setPlacement(null)
+    essayer(
+      placer({ dishId: plat.id, placements: placementsDe(alloc, cles), from: source }),
+      "Les parts n'ont pas pu être placées. Réessaie.",
+    )
+  }
 
   const defilerAujourdhui = (el) => {
     if (!el || defile.current) return
@@ -113,7 +127,29 @@ const Menus = () => {
         height: '100%', display: 'flex', flexDirection: 'column', gap: space[12], px: space[16],
         pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, overflow: 'hidden',
       }}>
-        {deplacement ? (
+        {placement ? (
+          <Carte sx={{ bgcolor: 'ink', color: 'on-ink', gap: space[8], py: space[12], flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+              <Typography variant="corps-fort" sx={{ color: 'on-ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {placement.plat.name}
+              </Typography>
+              <Typography variant="secondaire" aria-live="polite" sx={{ color: 'on-ink', opacity: 0.7 }}>
+                {piedPlacement({ total: placement.disponibles, placees, source: placement.source })}
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', gap: space[8] }}>
+              <Bouton variante="chip" petit onClick={() => setPlacement(null)} sx={{ flex: 1 }}>Annuler</Bouton>
+              <Bouton
+                petit
+                disabled={placees === 0}
+                onClick={enregistrerPlacement}
+                sx={{ flex: 2, bgcolor: 'on-ink', color: 'ink', '&.Mui-disabled': { bgcolor: 'on-ink', color: 'ink', opacity: 0.4 } }}
+              >
+                Enregistrer
+              </Bouton>
+            </Box>
+          </Carte>
+        ) : deplacement ? (
           <Carte sx={{ bgcolor: 'ink', color: 'on-ink', flexDirection: 'row', alignItems: 'center', gap: space[8], py: space[8], pr: space[8], flexShrink: 0 }}>
             <Typography variant="corps" sx={{ flex: 1, color: 'on-ink' }}>
               Touche le repas de destination
@@ -136,6 +172,13 @@ const Menus = () => {
             index={index}
             jour={jour}
             deplacement={deplacement}
+            placement={placement && {
+              alloc: placement.alloc,
+              ouvert: (c) => ouvertAuPlacement(index, cles, c, courant) || Boolean(placement.alloc[c]),
+              plusPossible: (c) => plusUnePart(placement.alloc, index, c, plafond) !== placement.alloc,
+              onPlus: (c) => setPlacement((p) => ({ ...p, alloc: plusUnePart(p.alloc, index, c, plafond) })),
+              onMoins: (c) => setPlacement((p) => ({ ...p, alloc: moinsUnePart(p.alloc, c) })),
+            }}
             surbrillance={surbrillance}
             espace={espace}
             refDefiler={defilerAujourdhui}
@@ -168,22 +211,6 @@ const Menus = () => {
             essayer(annulerDehors(feuille.cle), "Le repas n'a pas pu être enregistré. Réessaie.")
           }}
           onChoisir={choisir}
-          onFermer={fermer}
-        />
-      )}
-      {feuille?.type === 'placer' && (
-        <FeuillePlacer
-          key={feuille.cleFeuille}
-          ouverte={ouverte}
-          plat={feuille.plat}
-          source={feuille.source}
-          disponibles={feuille.disponibles}
-          jours={jours.slice(JOURS_PASSES)}
-          index={index}
-          cles={cles}
-          depuis={feuille.depuis}
-          premier={courant}
-          onPlacer={placerParts}
           onFermer={fermer}
         />
       )}

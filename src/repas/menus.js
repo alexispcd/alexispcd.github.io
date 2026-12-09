@@ -110,17 +110,40 @@ const parts = (n) => `${n} part${n > 1 ? 's' : ''}`
 const placeesTexte = (n) => (n === 0 ? 'Aucune part placée' : `${parts(n)} placée${n > 1 ? 's' : ''}`)
 
 /**
- * Ligne sous la mini-grille. Plat du congélateur : « 1 part placée sur 5, les 4 autres
- * restent au congélateur ». Plat cuisiné : « 4 parts placées, 2 au congélateur ».
+ * Ligne du bandeau de placement. Plat du congélateur : « 1 part placée sur 5, les 4
+ * autres restent au congélateur ». Plat cuisiné : « 4 parts placées ».
  */
-export const piedPlacement = ({ total, placees, congelees = 0, source }) => {
-  if (source !== 'freezer') return congelees > 0 ? `${placeesTexte(placees)}, ${congelees} au congélateur` : placeesTexte(placees)
+export const piedPlacement = ({ total, placees, source }) => {
+  if (source !== 'freezer') return placeesTexte(placees)
   const debut = `${placeesTexte(placees)} sur ${total}`
   const reste = total - placees
   if (reste <= 0) return debut
   return reste === 1
     ? `${debut}, la dernière reste au congélateur`
     : `${debut}, les ${reste} autres restent au congélateur`
+}
+
+/** Un repas peut recevoir des parts : à partir du repas courant, et avec de la place. */
+export const ouvertAuPlacement = (index, cles, c, premier) => cles.indexOf(c) >= Math.max(cles.indexOf(premier), 0)
+  && libres(index[c]) > 0
+
+/**
+ * Une part de plus sur un repas, si sa place et le plafond le permettent (`plafond` :
+ * parts disponibles d'un plat du congélateur, null pour un plat cuisiné). Renvoie
+ * l'allocation inchangée sinon.
+ */
+export const plusUnePart = (alloc, index, c, plafond = null) => {
+  if ((alloc[c] ?? 0) >= libres(index[c])) return alloc
+  if (plafond != null && somme(alloc) >= plafond) return alloc
+  return { ...alloc, [c]: (alloc[c] ?? 0) + 1 }
+}
+
+/** Une part de moins sur un repas (le repas sort de l'allocation à zéro). */
+export const moinsUnePart = (alloc, c) => {
+  if (!alloc[c]) return alloc
+  const suivant = { ...alloc, [c]: alloc[c] - 1 }
+  if (suivant[c] <= 0) delete suivant[c]
+  return suivant
 }
 
 /** Parts au congélateur d'un plat, retirées des lots les plus anciens d'abord. */
