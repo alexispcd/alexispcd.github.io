@@ -38,8 +38,8 @@ const OMBRE = '0 8px 24px rgba(0, 0, 0, 0.14)'
  * passés à 14 jours à venir (midi et soir), qui défile seule et s'ouvre sur aujourd'hui.
  * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions. Un plat
  * choisi se place dans la grille même, en mode placement : bandeau ink (plat, parts
- * placées), boutons flottants au-dessus de la barre d'onglets (« Enregistrer » blanc, croix
- * noire pour annuler) et − et + sur chaque repas à venir qui a de la place.
+ * placées), boutons flottants au-dessus de la barre d'onglets (« Enregistrer » noir, croix
+ * sur carré blanc pour annuler) et − et + sur chaque repas à venir qui a de la place.
  */
 const Menus = () => {
   const { plats, lots, dernieres, creneaux, surbrillance } = useMagasin()
@@ -195,8 +195,8 @@ const Menus = () => {
             raisonDansBarre
             onClick={enregistrerPlacement}
             sx={{
-              flex: 1, bgcolor: 'surface', color: 'ink', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)`,
-              '&.Mui-disabled': { bgcolor: 'surface', color: 'muted' },
+              flex: 1, boxShadow: OMBRE,
+              '&.Mui-disabled': { bgcolor: 'surface', color: 'muted', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)` },
             }}
           >
             Enregistrer
@@ -205,8 +205,8 @@ const Menus = () => {
             aria-label="Annuler le placement"
             onClick={() => setPlacement(null)}
             sx={{
-              width: 52, height: 52, flexShrink: 0, borderRadius: radius.card, bgcolor: 'ink', color: 'on-ink',
-              boxShadow: OMBRE, ...focusContour,
+              width: 52, height: 52, flexShrink: 0, borderRadius: radius.card, bgcolor: 'surface', color: 'ink',
+              boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)`, ...focusContour,
             }}
           >
             <Croix taille={20} />
