@@ -1,1 +1,0 @@
-import{fr as e,ir as t,yr as n}from"./MessageProvider-BGoHdNBA.js";var r=t(),i=()=>{let{search:t}=n();return(0,r.jsx)(e,{to:{pathname:`/compte/sources`,search:t},replace:!0})};export{i as default};
