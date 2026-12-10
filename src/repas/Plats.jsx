@@ -13,6 +13,7 @@ import { HEADER_HEIGHT } from '../components/AppHeader'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import Onglet from './Onglet'
+import CoinsArrondis from './CoinsArrondis'
 import LignePlat from './LignePlat'
 import FeuillePlat from './FeuillePlat'
 import FeuilleCongelateur from './FeuilleCongelateur'
@@ -89,6 +90,7 @@ const Plats = () => {
         position: 'fixed', top: `${HEADER_HEIGHT}px`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
         pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],
       }}>
+        <CoinsArrondis sx={{ top: '100%', left: space[16], right: space[16] }} />
         <Box sx={{
           flex: 1, minWidth: 0, height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8],
           pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'background.paper', color: 'muted',

@@ -13,6 +13,7 @@ import { DURATION } from '../styles/motion'
 import EnTete from './EnTete'
 import { HAUTEUR_CASE } from './CaseRepas'
 import GrilleMenus from './GrilleMenus'
+import CoinsArrondis from './CoinsArrondis'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
 import FeuilleRepas from './FeuilleRepas'
@@ -161,10 +162,8 @@ const Menus = () => {
           />
         )}
 
-        <Box sx={{
-          flex: 1, minHeight: 0, bgcolor: 'surface', borderRadius: `${radius.card} ${radius.card} 0 0`, mx: 0,
-          overflow: 'hidden',
-        }}>
+        <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          <CoinsArrondis sx={{ top: 0 }} />
           <GrilleMenus
             jours={jours}
             index={index}

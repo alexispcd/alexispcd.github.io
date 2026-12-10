@@ -103,7 +103,9 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
       onDragEnd={fin}
       onDragCancel={annuler}
     >
-      <Box ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', px: space[12], pb: espace }}>
+      <Box ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: espace }}>
+        {/* La carte défile avec la grille et finit au-dessus de la barre d'onglets. */}
+        <Box sx={{ bgcolor: 'surface', borderRadius: radius.card, px: space[12], pb: space[12] }}>
         <Box sx={{
           position: 'sticky', top: 0, zIndex: 1, bgcolor: 'surface', display: 'grid', gridTemplateColumns: COLONNES,
           gap: `${ECART}px`, pt: space[12], pb: `${ECART}px`,
@@ -166,6 +168,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
               </Box>
             )
           })}
+        </Box>
         </Box>
       </Box>
       <DragOverlay
