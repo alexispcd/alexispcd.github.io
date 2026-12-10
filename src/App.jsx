@@ -65,11 +65,11 @@ const AppLayout = () => {
       {/* viewport-fit=cover (config B, voir CLAUDE.md, section PWA iOS) : la page va
           jusqu'en bas de l'écran ; mesuré sur iPhone, inset haut 0 et bas 34 px. Chaque
           page gère sa propre marge basse et défile dans son propre conteneur en height
-          100%, sans rebond (overscroll-behavior sur l'enfant direct, la page). */}
+          100%, rebond gardé dans la page (overscroll-behavior contain sur l'enfant direct). */}
       <Box sx={{
         height: '100%', overflow: 'hidden',
         pt: 'env(safe-area-inset-top, 0px)',
-        '& > *': { overscrollBehavior: 'none' },
+        '& > *': { overscrollBehavior: 'contain' },
       }}>
         <Outlet />
       </Box>

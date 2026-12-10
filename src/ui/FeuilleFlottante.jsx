@@ -112,7 +112,7 @@ const FeuilleFlottante = ({
             outline: 'none',
           }}
         >
-          <Box sx={{ ...bloc, flex: ancree ? '1 1 auto' : '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'none' }}>
+          <Box sx={{ ...bloc, flex: ancree ? '1 1 auto' : '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
             {titre && (
               <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>
                 {titre}

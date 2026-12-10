@@ -234,7 +234,7 @@ const SessionPage = () => {
   const ressenti = faite && (session.rpe != null || session.pain_areas?.length > 0 || Boolean(session.feedback_note))
 
   return (
-    <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ flex: '1 0 auto', px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: faite ? SPACE_BAS : space[24] }}>
         <BarreAttente place="carte" {...suppression.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...reinitialisation.barre} sx={CARTE_ATTENTE_SX} />

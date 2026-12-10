@@ -199,7 +199,7 @@ const SettingsPage = () => {
   const objetRetire = OBJETS[cible] ?? null
 
   return (
-    <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column' }}>
       <Box
         sx={{
           flex: '1 0 auto',

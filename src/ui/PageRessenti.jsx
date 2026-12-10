@@ -52,7 +52,7 @@ const PageRessenti = ({
       sx={{
         height: '100%',
         overflowY: 'auto',
-        overscrollBehavior: 'none',
+        overscrollBehavior: 'contain',
         pt: `${HEADER_HEIGHT}px`,
         display: 'flex',
         flexDirection: 'column',

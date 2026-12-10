@@ -218,7 +218,7 @@ const Accueil = () => {
 
   return (
     <Box ref={conteneurRef} sx={{
-      height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column',
+      height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>

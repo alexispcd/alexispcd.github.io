@@ -50,7 +50,7 @@ const EcranExercice = ({ step, kg, bands, enPause, restant, fraction, paysage, o
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[16], flex: '1 1 0', minHeight: 0 }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], flex: '1 1 0', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'none' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], flex: '1 1 0', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <NomExercice nom={nom} onClick={onFiche} />
         {pastilles}
         <Box sx={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: space[12] }}>

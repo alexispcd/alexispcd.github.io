@@ -10,7 +10,7 @@ import { consommerFinChargement } from './finChargement'
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
 /**
- * Page qui défile dans son propre conteneur, sans rebond : gouttière space-16,
+ * Page qui défile dans son propre conteneur, rebond gardé dedans : gouttière space-16,
  * colonne espacée de `gap` (12 par défaut), marge basse SPACE_BAS.
  * - Haut : sous la barre du haut (48 px) plus 8 px ; `sansBarre` (Accueil) : 16 px.
  * - children : les groupes frères de la page, écartés par `gap`.
@@ -23,7 +23,7 @@ const Page = ({ sansBarre = false, gap = space[12], bas = null, children, sx }) 
   const [apresChargement] = useState(consommerFinChargement)
   return (
     <Box sx={{
-      height: '100%', overflowY: 'auto', overscrollBehavior: 'none', display: 'flex', flexDirection: 'column',
+      height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>

@@ -230,7 +230,7 @@ const HistoriquePage = () => {
   }
 
   return (
-    <Box ref={defile} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none' }}>
+    <Box ref={defile} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain' }}>
       <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
           <Box

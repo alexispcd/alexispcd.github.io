@@ -50,7 +50,7 @@ const EcranPause = ({ step, restant, fraction, paysage, onMoins, onPlus, carte, 
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[16], flex: '1 1 0', minHeight: 0 }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], flex: '1 1 0', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'none' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], flex: '1 1 0', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
           <Typography component="h2" sx={titreSx}>{pauseTitle(step)}</Typography>
           <Typography variant="secondaire" component="span" sx={{ color: 'muted' }}>{pauseContext(step)}</Typography>

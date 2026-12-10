@@ -419,7 +419,7 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
         pr: `max(${marge}, env(safe-area-inset-right, 0px))`,
         overflowX: 'hidden',
         overflowY: fin ? 'auto' : 'hidden',
-        overscrollBehavior: 'none',
+        overscrollBehavior: 'contain',
       }}
     >
       <BandeCote cote={travail ? step.side : null} ecart={paysage ? '70px' : '150px'} />

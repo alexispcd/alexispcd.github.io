@@ -25,7 +25,7 @@ import { CompteCtx } from '../lib/compteCtx'
 const Racine = () => (
   <Box sx={{
     height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
-    '& > *': { overscrollBehavior: 'none' },
+    '& > *': { overscrollBehavior: 'contain' },
   }}>
     <Outlet />
   </Box>

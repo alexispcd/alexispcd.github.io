@@ -103,7 +103,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
       onDragEnd={fin}
       onDragCancel={annuler}
     >
-      <Box ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'none', px: space[12], pb: espace }}>
+      <Box ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', px: space[12], pb: espace }}>
         <Box sx={{
           position: 'sticky', top: 0, zIndex: 1, bgcolor: 'surface', display: 'grid', gridTemplateColumns: COLONNES,
           gap: `${ECART}px`, pt: space[12], pb: `${ECART}px`,

@@ -33,7 +33,7 @@ const Racine = () => {
   return (
     <Box sx={{
       height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
-      '& > *': { overscrollBehavior: 'none' },
+      '& > *': { overscrollBehavior: 'contain' },
     }}>
       <Outlet />
       {ONGLETS.some((o) => o.chemin === pathname) && <BarreOnglets />}
