@@ -1,1 +1,0 @@
-import{Mt as e,ht as t,pt as n}from"./MessageProvider-DMWms6eM.js";var r={display:`flex`,alignItems:`center`,gap:e[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...n,...t};export{r as t};
