@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
@@ -7,6 +7,8 @@ import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
 import { getHistorique } from '../../lib/historique'
+import { useTirerActualiser } from '../../ui/useTirerActualiser'
+import ActualiserBarre from '../../ui/ActualiserBarre'
 import { SPACE_BAS, border, radius, space } from '../../styles/tokens'
 import BarreAttente from '../../ui/BarreAttente'
 import Carte from '../../ui/Carte'
@@ -150,6 +152,14 @@ const HistoriquePage = () => {
   const [chargement, setChargement] = useState({ status: 'loading', essai: 0 })
   const attente = useFinAttente(chargement.status === 'loading')
   const defile = useRef(null)
+  // Tirer la frise vers le bas depuis le haut la relit (échec en Message).
+  const { brancher, etat: tirage } = useTirerActualiser({
+    actualiser: () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
+  })
+  const brancherDefile = useCallback((el) => {
+    defile.current = el
+    brancher(el)
+  }, [brancher])
   // Retour depuis une séance (chevron ou geste) : la frise reprend sa position.
   // Ouverte depuis Training ou Renfo : elle repart en haut.
   const [reprendre] = useState(() => Boolean(location.state?.reprise) || navigationType === 'POP')
@@ -230,7 +240,8 @@ const HistoriquePage = () => {
   }
 
   return (
-    <Box ref={defile} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+    <Box ref={brancherDefile} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+      <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
       <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
           <Box

@@ -135,6 +135,12 @@ export const relire = async () => {
   publier({ ...etat, ...donnees, charge: true })
 }
 
+/** Tirer pour actualiser : rejoue d'abord ce qui attend, puis relit tout. */
+export const actualiser = async () => {
+  await vider()
+  await relire()
+}
+
 /**
  * Ouvre le foyer : reprend la file gardée, tente de la vider, puis lit tout. Si des
  * écritures attendent encore, l'écran repart de la dernière copie (qui les montre).

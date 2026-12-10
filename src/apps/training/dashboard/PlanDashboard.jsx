@@ -441,7 +441,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
 
   return (
     <>
-      <Page gap={0}>
+      <Page gap={0} onActualiser={reloadPlan}>
         {/* Cartes d'attente : repliées, elles n'ajoutent aucun écart. */}
         <BarreAttente place="carte" {...adaptation.barre} sx={CARTE_ATTENTE_SX}
           detail={`${adaptTitre} est sautée. Les séances des 10 prochains jours sont recalculées.`} />

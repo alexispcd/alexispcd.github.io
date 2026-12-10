@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
@@ -46,12 +46,15 @@ const charger = ({ training, renfo }) => Promise.all([
  * avec Training, puis la bande Renfo dès qu'il y a un profil Renfo. Compte avec Renfo
  * seul : le bloc n'apparaît qu'avec la bande. Attente à la hauteur des widgets, échec en carte.
  */
-const BlocAujourdhui = ({ userId, training, renfo }) => {
+const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
   const navigate = useAppNavigate()
   const cle = `${userId}:${training}:${renfo}`
   const deja = dernieres?.cle === cle ? dernieres.donnees : null
   const [etat, setEtat] = useState(() => (deja ? { status: 'ready', donnees: deja, essai: 0 } : { status: 'loading', essai: 0 }))
   const attente = useFinAttente(etat.status === 'loading')
+  // Fin d'une lecture, pour le tirer pour actualiser de l'Accueil.
+  const finRef = useRef(onCharge)
+  useEffect(() => { finRef.current = onCharge })
 
   useEffect(() => {
     let annule = false
@@ -59,15 +62,17 @@ const BlocAujourdhui = ({ userId, training, renfo }) => {
       (donnees) => {
         dernieres = { cle, donnees }
         if (!annule) setEtat((e) => ({ ...e, status: 'ready', donnees }))
+        if (!annule) finRef.current?.()
       },
       (e) => {
         console.error('[accueil] journée :', e)
         // Relecture discrète qui échoue : on garde ce qui est affiché.
         if (!annule) setEtat((x) => (x.donnees ? x : { ...x, status: 'error' }))
+        if (!annule) finRef.current?.(e)
       },
     )
     return () => { annule = true }
-  }, [cle, training, renfo, etat.essai])
+  }, [cle, training, renfo, etat.essai, version])
 
   const aujourdhui = todayISO()
   const ouvrir = (chemin, options = {}) => () => navigate(chemin, { direction: 'forward', ...options })

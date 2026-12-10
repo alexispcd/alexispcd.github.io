@@ -14,6 +14,8 @@ import EnTete from './EnTete'
 import { HAUTEUR_CASE } from './CaseRepas'
 import GrilleMenus from './GrilleMenus'
 import CoinsArrondis from './CoinsArrondis'
+import ActualiserRepas from './ActualiserRepas'
+import { useTirerActualiser } from '../ui/useTirerActualiser'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
 import FeuilleRepas from './FeuilleRepas'
@@ -25,7 +27,7 @@ import {
   piedPlacement, placementsDe, placesDe, plusUnePart, prochainRepas, proposer, quand, somme,
 } from './menus'
 import {
-  annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
+  actualiser, annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
   retirerPart, useMagasin,
 } from './magasin'
 
@@ -122,7 +124,11 @@ const Menus = () => {
     )
   }
 
+  // Tirer la grille vers le bas depuis le haut relit les données du foyer.
+  const { brancher: brancherTirer, etat: tirage } = useTirerActualiser({ actualiser })
+
   const defilerAujourdhui = (el) => {
+    brancherTirer(el)
     if (!el || defile.current) return
     defile.current = true
     el.scrollTop = JOURS_PASSES * (HAUTEUR_CASE + ECART)
@@ -164,6 +170,7 @@ const Menus = () => {
 
         <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <CoinsArrondis sx={{ top: 0 }} />
+          <ActualiserRepas etat={tirage} sx={{ top: space[8] }} />
           <GrilleMenus
             jours={jours}
             index={index}

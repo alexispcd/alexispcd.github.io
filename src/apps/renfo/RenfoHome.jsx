@@ -92,8 +92,11 @@ const RenfoHome = () => {
     state: { depart, donnees: { profile, bands, done, bases } },
   })
 
+  // Tirer pour actualiser : relit tout, échec en Message (ce qui est affiché reste).
+  const actualiser = () => chargerDonnees().then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees })))
+
   return (
-    <Page gap={space[24]}>
+    <Page gap={space[24]} onActualiser={actualiser}>
       <SemaineCarte semaine={semaine} objectif={objectif} today={today} />
 
       {pending ? (

@@ -15,6 +15,8 @@ import { consommerFinChargement } from '../ui/finChargement'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
+import { useTirerActualiser } from '../ui/useTirerActualiser'
+import ActualiserBarre from '../ui/ActualiserBarre'
 import EnTete from './EnTete'
 import LigneTache from './LigneTache'
 import RepereDepot from './RepereDepot'
@@ -65,6 +67,13 @@ const Accueil = () => {
   }, [])
 
   const relire = useCallback(() => lire().then(poser, (err) => console.error('[taches] relecture', err)), [poser])
+
+  // Tirer la liste vers le bas depuis le haut la relit (échec en Message).
+  const { brancher, etat: tirage } = useTirerActualiser({ actualiser: () => lire().then(poser) })
+  const brancherConteneur = useCallback((el) => {
+    conteneurRef.current = el
+    brancher(el)
+  }, [brancher])
 
   useEffect(() => {
     let annule = false
@@ -217,12 +226,13 @@ const Accueil = () => {
   ] : []
 
   return (
-    <Box ref={conteneurRef} sx={{
+    <Box ref={brancherConteneur} sx={{
       height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>
       {entete}
+      <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
       <Box sx={{
         flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24],
         px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: `calc(${SPACE_BAS} + 8px)`,
