@@ -1,47 +1,33 @@
-import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
-import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
-import { space } from '../../styles/tokens'
+import { SPACE_BAS, size, space } from '../../styles/tokens'
 import Page from '../../ui/Page'
-import Carte from '../../ui/Carte'
 import Bouton from '../../ui/Bouton'
 import BarreAttente from '../../ui/BarreAttente'
+import { Plus } from '../../ui/Icones'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { useComptes } from './magasin'
-import { recemmentConnectes, rechercher } from './comptes'
+import { rechercher } from './comptes'
 import { useGestionComptes } from './useGestionComptes'
-import LigneCompte from './LigneCompte'
+import TableauComptes from './TableauComptes'
 import ChampRecherche from './ChampRecherche'
 
 /**
- * Administration, liste « chercher d'abord » (vue 11, liste C) : « Ajouter » dans la
- * barre du haut, champ de recherche, « Récemment connectés » (3 au plus) et « Voir
- * tous les comptes ». Une recherche remplace les récents par tous les comptes qui
- * correspondent.
+ * Administration en une page (variante A du 12 décembre) : recherche, « N comptes »,
+ * tableau E-mail, État, Connexion (du plus récemment connecté au plus ancien), et
+ * « Ajouter un compte » flottant en bas. Toucher une ligne ouvre la fiche du compte.
  */
 const AdminPage = () => {
-  const { user, setHeaderActions } = useAppCtx()
+  const { user } = useAppCtx()
   const moi = user?.id
-  const navigate = useAppNavigate()
-  const location = useLocation()
   const { status, comptes, reessayer } = useComptes()
   const attente = useFinAttente(status === 'loading')
   const [recherche, setRecherche] = useState('')
   const gestion = useGestionComptes(comptes)
-  const { ouvrirAjout, occupe } = gestion
-  const pret = status === 'ready' && !attente.visible
-
-  useEffect(() => {
-    setHeaderActions([], null, {
-      bouton: pret ? { libelle: 'Ajouter', onClick: ouvrirAjout } : null,
-    })
-    return () => setHeaderActions([])
-  }, [setHeaderActions, pret, ouvrirAjout])
 
   if (attente.visible) {
     return (
@@ -55,45 +41,34 @@ const AdminPage = () => {
     return <PageEchecChargement titre="Impossible de charger les comptes" onReessayer={reessayer} />
   }
 
-  const cherche = recherche.trim() !== ''
-  const affiches = cherche ? rechercher(comptes, moi, recherche) : recemmentConnectes(comptes)
-
-  const voirTous = () => navigate('/admin/comptes', {
-    direction: 'forward',
-    state: { retour: '/admin', retourEtat: location.state ?? undefined },
-  })
+  const affiches = rechercher(comptes, recherche)
+  const n = comptes.length
 
   return (
-    <Page>
+    // Le bas de page laisse la place du bouton flottant.
+    <Page sx={{ pb: `calc(${SPACE_BAS} + ${size.ligne} + ${space[24]})` }}>
       {gestion.attentes}
 
       <ChampRecherche valeur={recherche} onChange={setRecherche} />
 
-      {!cherche && affiches.length > 0 && (
-        <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
-          Récemment connectés
-        </Typography>
-      )}
+      <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
+        {n > 1 ? `${n} comptes` : `${n} compte`}
+      </Typography>
 
-      {affiches.length > 0 && (
-        <Carte sansMarge>
-          {affiches.map((c) => (
-            <LigneCompte key={c.id} compte={c} moi={moi} disabled={occupe} onClick={() => gestion.ouvrirFiche(c.id)} />
-          ))}
-        </Carte>
-      )}
-
-      {cherche && affiches.length === 0 && (
+      {affiches.length > 0 ? (
+        <TableauComptes comptes={affiches} moi={moi} disabled={gestion.occupe} onOuvrir={gestion.ouvrirFiche} />
+      ) : (
         <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[16] }}>
           Aucun compte ne correspond.
         </Typography>
       )}
 
-      {!cherche && (
-        <Bouton variante="chip" niveau="page" pleineLargeur onClick={voirTous}>
-          {`Voir tous les comptes (${comptes.length})`}
+      <Box sx={{ position: 'fixed', zIndex: 1100, left: space[16], right: space[16], bottom: SPACE_BAS }}>
+        <Bouton pleineLargeur niveau="page" onClick={gestion.ouvrirAjout} sx={{ gap: space[8] }}>
+          <Plus taille={20} />
+          Ajouter un compte
         </Bouton>
-      )}
+      </Box>
 
       {gestion.feuilles}
     </Page>

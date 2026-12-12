@@ -9,7 +9,6 @@ const admin = {
   path: '/admin',
   routes: [
     { path: '/admin', load: () => import('./AdminPage'), handle: { title: 'Administration', backTo: '/compte' } },
-    { path: '/admin/comptes', load: () => import('./TousComptesPage'), handle: { title: 'Tous les comptes', backTo: '/admin' } },
   ],
 }
 

@@ -1,9 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { listUsers } from '../../lib/admin'
 
-// Comptes de l'Administration, partagés par la liste (/admin) et « Tous les comptes »
-// (/admin/comptes) : passer de l'une à l'autre ne recharge pas. Relus à chaque arrivée
-// dans l'Administration depuis une autre page (premier montage d'une des deux pages).
+// Comptes de l'Administration, relus à chaque arrivée sur la page.
 let etat = { status: 'loading', comptes: [] }
 const abonnes = new Set()
 let montees = 0
@@ -43,9 +41,8 @@ export const useComptes = () => {
   const courant = useSyncExternalStore(abonner, () => etat)
 
   useEffect(() => {
-    // Premier montage d'une page de l'Administration : la liste est relue. Passer de
-    // /admin à /admin/comptes garde une page montée pendant la transition, le compteur
-    // ne retombe pas à zéro.
+    // Premier montage : la liste est relue (un seul chargement en StrictMode, où le
+    // démontage passe en microtâche après le second montage).
     montees += 1
     if (montees === 1) charger()
     return () => {

@@ -4,7 +4,6 @@ import { Box, Typography } from '@mui/material'
 import BoutonIcone from '../ui/BoutonIcone'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import Pastille from '../ui/Pastille'
-import Bouton from '../ui/Bouton'
 import { ChevronRetour, TroisPoints } from '../ui/Icones'
 import { space } from '../styles/tokens'
 import { HAUTEUR_BARRE_HAUT } from '../ui/barreHaut'
@@ -26,14 +25,12 @@ const BORD = `calc(${space[16]} - 10px)`
  *   FeuilleFlottante (second bloc « Fermer ») ; titreActions : son titre facultatif.
  * - pastille : texte d'une Pastille à contour posée avant les trois points, à 4 px
  *   (« S5 / 11 » sur le dashboard Training).
- * - bouton : `{ libelle, onClick }`, bouton plein ink de 44 px avant les trois points
- *   (« Ajouter » de l'Administration), jamais désactivé.
  * - compte : `{ initiale, onClick }`, bouton rond à l'initiale du compte, à droite des
  *   trois points (« Mon compte »), qui ouvre la page Compte.
  * - feuilleDouce : feuille au mouvement doux (Tâches).
  * La feuille se ferme au changement de route.
  */
-const AppHeader = ({ titre, actions = [], titreActions, pastille, bouton, compte, onBack, feuilleDouce = false, sx = {} }) => {
+const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, feuilleDouce = false, sx = {} }) => {
   const [ouverte, setOuverte] = useState(false)
 
   // AppHeader n'est jamais démonté : ajustement pendant le rendu plutôt qu'un effet,
@@ -67,14 +64,9 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, bouton, compte
         )}
       </Box>
 
-      {(aDesActions || pastille || bouton || compte) && (
+      {(aDesActions || pastille || compte) && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: space[4], flexShrink: 0, pointerEvents: 'auto' }}>
           {pastille && <Pastille variante="contour">{pastille}</Pastille>}
-          {bouton && (
-            <Bouton petit onClick={bouton.onClick} sx={{ mr: space[4] }}>
-              {bouton.libelle}
-            </Bouton>
-          )}
           {aDesActions && (
             <BoutonIcone label="Actions" onClick={() => setOuverte(true)}>
               <TroisPoints taille={22} />

@@ -11,23 +11,20 @@ export const listeFr = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slic
 
 const parEmail = (a, b) => (a.email ?? '').localeCompare(b.email ?? '')
 
-/** Tous les comptes : le tien d'abord, puis par e-mail. */
-export const tousLesComptes = (comptes, moi) => [
-  ...comptes.filter((c) => c.id === moi),
-  ...comptes.filter((c) => c.id !== moi).sort(parEmail),
+/** Comptes du plus récemment connecté au plus ancien, puis les jamais connectés par e-mail. */
+export const parConnexion = (comptes) => [
+  ...comptes.filter((c) => c.last_sign_in_at).sort((a, b) => b.last_sign_in_at.localeCompare(a.last_sign_in_at)),
+  ...comptes.filter((c) => !c.last_sign_in_at).sort(parEmail),
 ]
 
-/** Les 3 comptes connectés le plus récemment, du plus récent au plus ancien. */
-export const recemmentConnectes = (comptes, n = 3) => comptes
-  .filter((c) => c.last_sign_in_at)
-  .sort((a, b) => b.last_sign_in_at.localeCompare(a.last_sign_in_at))
-  .slice(0, n)
-
-/** Comptes dont l'e-mail contient la recherche (sans casse ni espaces autour), dans l'ordre de tousLesComptes. */
-export const rechercher = (comptes, moi, texte) => {
+/** Comptes dont l'e-mail contient la recherche (sans casse ni espaces autour), dans l'ordre de parConnexion. */
+export const rechercher = (comptes, texte) => {
   const q = texte.trim().toLowerCase()
-  return tousLesComptes(comptes, moi).filter((c) => (c.email ?? '').toLowerCase().includes(q))
+  return parConnexion(comptes).filter((c) => (c.email ?? '').toLowerCase().includes(q))
 }
+
+/** Colonne Connexion du tableau : « mar 8 déc », ou un tiret pour un compte jamais connecté. */
+export const colonneConnexion = (compte) => (compte.last_sign_in_at ? jour(compte.last_sign_in_at) : '-')
 
 /** Étiquette d'état d'une ligne de la liste, seulement quand il y a lieu. */
 export const etiquetteLigne = (compte, moi) => {
