@@ -13,7 +13,8 @@ import { HAUTEUR_CASE, LignesRepas } from './CaseRepas'
 import { JOURS_PASSES, MOMENTS, cle, libelleJour, libelleRepas } from './menus'
 
 const ECART = 5
-const COLONNES = '52px minmax(0,1fr) minmax(0,1fr)'
+// Colonne des jours assez large pour « Mer 16 » dans sa pastille, sur une ligne.
+const COLONNES = '60px minmax(0,1fr) minmax(0,1fr)'
 const APPUI_LONG = 280
 const ECLAIR_MS = 700
 
@@ -122,7 +123,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
                 <Typography variant="legende" sx={{ fontWeight: 700, color: passe ? 'muted' : 'ink', opacity: passe ? 0.45 : 1 }}>
                   <Box
                     component="span"
-                    sx={j === jour ? { px: '6px', py: '2px', borderRadius: '8px', bgcolor: 'ink', color: 'on-ink' } : undefined}
+                    sx={{ display: 'inline-block', whiteSpace: 'nowrap', ...(j === jour ? { px: '6px', py: '2px', borderRadius: '8px', bgcolor: 'ink', color: 'on-ink' } : {}) }}
                   >
                     {libelleJour(j)}
                   </Box>
