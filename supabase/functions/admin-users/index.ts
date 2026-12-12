@@ -76,6 +76,7 @@ async function handleRequest(req: Request): Promise<Response> {
     case "disable": return await withTarget(admin, body, (id) => setBan(admin, id, BAN_FOREVER))
     case "enable": return await withTarget(admin, body, (id) => setBan(admin, id, "none"))
     case "delete": return await withTarget(admin, body, (id) => deleteUser(admin, id))
+    case "reinvite": return await withTarget(admin, body, (id) => reinvite(admin, id))
     default: return json(400, { error: "Action inconnue" })
   }
 }
@@ -128,8 +129,7 @@ async function handleList(admin: SupabaseClient): Promise<Response> {
     created_at: u.created_at,
     last_sign_in_at: u.last_sign_in_at ?? null,
     disabled: Boolean(u.banned_until && new Date(u.banned_until).getTime() > now),
-    // coros_connected reste pour l'ancienne page Administration jusqu'au lot A1.
-    coros_connected: (sourcesOf.get(u.id) ?? []).includes("coros"),
+    banned_until: u.banned_until ?? null,
     sources: sourcesOf.get(u.id) ?? [],
     modules: modulesOf.get(u.id) ?? [],
   }))
@@ -143,26 +143,87 @@ async function handleCreate(admin: SupabaseClient, body: Record<string, unknown>
   const modules = parseModules(body.modules ?? [])
   if (!modules) return json(400, { error: "Module inconnu" })
 
-  const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true })
-  if (error) {
-    if (error.code === "email_exists" || /already been registered|already exists/i.test(error.message)) {
-      return json(409, { error: "Un compte existe déjà avec cet email" })
-    }
-    throw new Error(`createUser: ${error.message}`)
-  }
+  const id = await inviteAndConfirm(admin, email)
+  if (!id) return json(409, { error: "Un compte existe déjà avec cet email" })
 
   // Le profil est créé par le trigger on_auth_user_created.
   if (modules.length > 0) {
     const { error: grantError } = await admin
       .from("user_modules")
-      .insert(modules.map((module_id) => ({ user_id: data.user.id, module_id })))
+      .insert(modules.map((module_id) => ({ user_id: id, module_id })))
     if (grantError) {
       // Compte sans droits cohérents : on annule la création plutôt que de le laisser à moitié.
-      await admin.auth.admin.deleteUser(data.user.id)
+      await admin.auth.admin.deleteUser(id)
       throw new Error(`user_modules: ${grantError.message}`)
     }
   }
-  return json(200, { user: { id: data.user.id, email, modules } })
+  return json(200, { user: { id, email, modules } })
+}
+
+/**
+ * Invite l'adresse (modèle « Invite user » : lien vers le Cairn, sans code) puis
+ * confirme le compte. Un compte invité reste sinon non confirmé : sa demande de code
+ * passerait par l'inscription, fermée, et serait refusée. Retourne l'id du compte,
+ * ou null si l'adresse est déjà utilisée.
+ */
+async function inviteAndConfirm(admin: SupabaseClient, email: string): Promise<string | null> {
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(email)
+  if (error) {
+    if (error.code === "email_exists" || /already been registered|already exists/i.test(error.message)) return null
+    throw new Error(`inviteUserByEmail: ${error.message}`)
+  }
+  const { error: confirmError } = await admin.auth.admin.updateUserById(data.user.id, { email_confirm: true })
+  if (confirmError) {
+    await admin.auth.admin.deleteUser(data.user.id)
+    throw new Error(`updateUserById: ${confirmError.message}`)
+  }
+  return data.user.id
+}
+
+/**
+ * Renvoie l'invitation d'un compte jamais connecté. Supabase refuse de réinviter un
+ * compte confirmé : on le supprime, on le réinvite, puis on lui remet ses modules et
+ * son foyer Repas. Il n'a aucune autre donnée puisqu'il ne s'est jamais connecté.
+ */
+async function reinvite(admin: SupabaseClient, userId: string): Promise<Response> {
+  const { data: { user }, error } = await admin.auth.admin.getUserById(userId)
+  if (error || !user) return json(404, { error: "Compte introuvable" })
+  if (user.last_sign_in_at) return json(409, { error: "Ce compte s'est déjà connecté" })
+  if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) {
+    return json(409, { error: "Ce compte est désactivé" })
+  }
+  const email = user.email ?? ""
+  if (!EMAIL_RE.test(email)) return json(400, { error: "Adresse email invalide" })
+
+  const [modules, foyer] = await Promise.all([
+    admin.from("user_modules").select("module_id").eq("user_id", userId),
+    admin.from("meal_household_members").select("household_id").eq("user_id", userId).maybeSingle(),
+  ])
+  for (const r of [modules, foyer]) if (r.error) throw new Error(r.error.message)
+  const moduleIds = (modules.data ?? []).map((m: { module_id: string }) => m.module_id)
+  const householdId = (foyer.data as { household_id: string } | null)?.household_id ?? null
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
+  if (deleteError) throw new Error(`deleteUser: ${deleteError.message}`)
+
+  // À partir d'ici l'ancien compte n'existe plus : un échec est journalisé avec ce
+  // qu'il faut pour le recréer à la main.
+  const perdu = `ancien compte ${userId}, modules [${moduleIds.join(", ")}], foyer ${householdId ?? "aucun"}`
+  const id = await inviteAndConfirm(admin, email).catch((err) => {
+    console.error(`[admin-users] réinvitation échouée, ${perdu}`)
+    throw err
+  })
+  if (!id) throw new Error(`réinvitation : adresse reprise entre-temps, ${perdu}`)
+
+  const ops = []
+  if (moduleIds.length > 0) {
+    ops.push(admin.from("user_modules").insert(moduleIds.map((module_id) => ({ user_id: id, module_id }))))
+  }
+  if (householdId) ops.push(admin.from("meal_household_members").insert({ household_id: householdId, user_id: id }))
+  for (const r of await Promise.all(ops)) {
+    if (r.error) throw new Error(`réinvitation, droits non remis (${r.error.message}), nouveau compte ${id}, ${perdu}`)
+  }
+  return json(200, { user: { id, email, modules: moduleIds } })
 }
 
 async function setModules(admin: SupabaseClient, userId: string, value: unknown): Promise<Response> {

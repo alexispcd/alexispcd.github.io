@@ -22,7 +22,7 @@ import { useAppNavigate } from './hooks/useAppNavigate'
 import { useRetourConnexion } from './hooks/useRetourConnexion'
 
 const AppLayout = () => {
-  const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay, user } = useAppCtx()
+  const { headerActions, headerTitre, headerPastille, headerTitreBarre, headerBouton, overlay, user } = useAppCtx()
   const matches = useMatches()
   const lastMatch = matches.at(-1)
   const handle = lastMatch?.handle ?? {}
@@ -92,6 +92,7 @@ const AppLayout = () => {
           <AppHeader
             titre={headerTitreBarre ?? handle.title ?? null}
             pastille={headerPastille}
+            bouton={headerBouton}
             actions={headerActions}
             titreActions={headerTitre}
             onBack={handleBack}
@@ -127,9 +128,10 @@ const App = () => {
   const { dark } = apparence
   // Actions de la barre du haut et titre facultatif de leur feuille, posés par la page.
   // Options facultatives : `pastille` (texte d'une Pastille à contour avant les trois
-  // points) et `titreBarre` (remplace handle.title). Tout est remis à zéro par
+  // points), `titreBarre` (remplace handle.title) et `bouton` ({ libelle, onClick },
+  // bouton plein ink de 44 px, « Ajouter » de l'Administration). Tout est remis à zéro par
   // setHeaderActions([]) au nettoyage de l'effet de la page.
-  const [header, setHeader] = useState({ actions: [], titre: null, pastille: null, titreBarre: null })
+  const [header, setHeader] = useState({ actions: [], titre: null, pastille: null, titreBarre: null, bouton: null })
   // Stable : les pages la mettent dans les dépendances de leur effet.
   const setHeaderActions = useCallback((actions, titre, options = {}) => {
     setHeader({
@@ -137,6 +139,7 @@ const App = () => {
       titre: titre ?? null,
       pastille: options.pastille ?? null,
       titreBarre: options.titreBarre ?? null,
+      bouton: options.bouton ?? null,
     })
   }, [])
   // Vrai quand un overlay plein écran est monté : le header applicatif s'efface.
@@ -209,7 +212,7 @@ const App = () => {
         <AppCtx.Provider value={{
           apparence, user, access, refreshAccess,
           headerActions: header.actions, headerTitre: header.titre,
-          headerPastille: header.pastille, headerTitreBarre: header.titreBarre, setHeaderActions,
+          headerPastille: header.pastille, headerTitreBarre: header.titreBarre, headerBouton: header.bouton, setHeaderActions,
           overlay, setOverlay,
         }}>
           <AuthGate>

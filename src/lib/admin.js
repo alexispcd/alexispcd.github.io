@@ -11,3 +11,5 @@ export const setUserModules = (userId, modules) => callAdmin({ action: 'set_modu
 export const disableUser = (userId) => callAdmin({ action: 'disable', user_id: userId })
 export const enableUser = (userId) => callAdmin({ action: 'enable', user_id: userId })
 export const deleteUser = (userId) => callAdmin({ action: 'delete', user_id: userId })
+// Compte jamais connecté : recréé et réinvité, avec ses modules et son foyer Repas (nouvel id).
+export const reinviteUser = (userId) => callAdmin({ action: 'reinvite', user_id: userId })
