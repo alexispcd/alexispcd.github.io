@@ -1,0 +1,1 @@
+import"./MessageProvider-B2buEOb5.js";var e={background:e=>e.palette.background.paper,boxShadow:`none`,border:`none`},t=e,n=e;export{t as n,n as t};
