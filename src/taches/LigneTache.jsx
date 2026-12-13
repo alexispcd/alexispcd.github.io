@@ -4,7 +4,6 @@ import { focusContourInterieur, sansMouvement } from '../ui/appui'
 import { Epingle } from '../ui/Icones'
 import CaseTache from './CaseTache'
 import Points from './Points'
-import { DUREE_APPUI } from './useGlisser'
 import { pointsDe, sousLigne } from './jours'
 
 // Trait du titre barré : tiré de gauche à droite, ligne par ligne.
@@ -12,20 +11,24 @@ const DUREE_TRAIT = 420
 
 /**
  * Ligne d'une tâche : case à gauche, puis titre, sous-ligne et effort. Toucher ouvre
- * sa feuille d'actions ; rester appuyé 250 ms grise le fond peu à peu, puis la ligne
- * se soulève et se glisse sur un autre jour (poignées de useGlisser).
+ * sa feuille d'actions ; un appui long la soulève pour la glisser (LigneTriable).
  * - faite : état affiché, qui peut devancer la tâche (cochée, pas encore descendue).
- * - enAppui : fond qui grise ; souleve : la ligne reste en place, estompée.
+ * - fantome : la place de la tâche soulevée, en pointillés, contenu atténué.
+ * - refLigne, style : branchement du tri (dnd-kit) ; poignees : écouteurs de l'appui long.
  */
-const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCocher, onOuvrir }) => {
+const LigneTache = ({ tache, faite, premiere, fantome, refLigne, style, poignees, onCocher, onOuvrir }) => {
   // Sous-ligne de l'état réel : rien ne change de hauteur pendant que la ligne se barre
   // ou se débarre.
   const sous = sousLigne(tache)
   return (
-    <Box data-flip={tache.id} data-ligne={tache.id} sx={{
-      display: 'flex', alignItems: 'center', minHeight: '60px',
-      borderTop: premiere ? 'none' : '1px solid', borderColor: 'line',
-      opacity: souleve ? 0.35 : 1,
+    <Box ref={refLigne} style={style} data-flip={tache.id} sx={{
+      position: 'relative', display: 'flex', alignItems: 'center', minHeight: '60px',
+      borderTop: premiere || fantome ? 'none' : '1px solid', borderColor: 'line',
+      // Place de la tâche soulevée : pointillés, comme le repas d'origine dans Repas.
+      ...(fantome && {
+        borderRadius: '14px', outline: '2px dashed', outlineColor: 'line', outlineOffset: '-2px',
+        '& > *': { opacity: 0.3 },
+      }),
     }}>
       <CaseTache faite={faite} onClick={onCocher} sx={{ ml: '2px' }} />
       <ButtonBase
@@ -36,9 +39,6 @@ const LigneTache = ({ tache, faite, premiere, enAppui, souleve, poignees, onCoch
           display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'flex-start',
           pl: '4px', pr: '16px', textAlign: 'left', borderRadius: '14px',
           userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
-          // Appui long : le fond grise sur toute la durée de l'appui, puis s'efface vite.
-          bgcolor: enAppui ? 'chip' : 'transparent',
-          transition: enAppui ? `background-color ${DUREE_APPUI}ms linear` : 'background-color 120ms linear',
           '&::after': { display: 'none' },
           ...focusContourInterieur,
         }}

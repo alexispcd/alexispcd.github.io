@@ -49,12 +49,14 @@ const relever = (conteneur, positions, hauteurs) => {
  * hors du flux : animer la hauteur d'un élément du flux déplacerait ce qui le suit en
  * plus de son propre glissement, et tout sauterait.
  * Une action qui arrive pendant une animation repart de la place affichée.
- * Renvoie { depuis, sortir } :
+ * Renvoie { depuis, sortir, releve } :
  * - depuis(id, { top, left }) : au prochain passage, l'élément part de ce rectangle de
  *   l'écran au lieu de sa place d'avant (ligne lâchée après un glisser) ;
  * - sortir(id) : l'élément s'efface et se replie (fondu et hauteur, 260 ms), ce qui
  *   remonte ce qui le suit en douceur ; promesse tenue à la fin, tout de suite sans
- *   élément ou avec « Réduire les animations ». Le retirer de la liste ensuite.
+ *   élément ou avec « Réduire les animations ». Le retirer de la liste ensuite ;
+ * - releve() : relève les places affichées tout de suite, sans rien animer (tâche
+ *   lâchée après un glisser : la liste est déjà à sa nouvelle place, rien ne glisse).
  */
 export const useFlip = (conteneurRef, cle, tour) => {
   const positions = useRef(null)
@@ -141,5 +143,7 @@ export const useFlip = (conteneurRef, cle, tour) => {
     return animation.finished.then(() => relever(conteneurRef.current, positions, hauteurs), () => {})
   }, [conteneurRef])
 
-  return { depuis, sortir }
+  const releve = useCallback(() => relever(conteneurRef.current, positions, hauteurs), [conteneurRef])
+
+  return { depuis, sortir, releve }
 }

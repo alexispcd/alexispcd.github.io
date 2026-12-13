@@ -2,14 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMessage } from './useMessage'
 import { texteErreur } from '../lib/reseau'
 
-// Doigt tiré de 80 px depuis le haut de la liste : l'actualisation part au lâcher.
-const SEUIL = 80
+// Doigt tiré de 130 px depuis le haut de la liste : l'actualisation part au lâcher.
+// 80 px partait trop facilement (13 décembre 2026).
+const SEUIL = 130
 // Mouvement au-delà duquel le geste compte, et attente au-delà de laquelle un geste
 // qui n'a pas encore bougé est un appui long (glisser une tâche, un repas), pas un tirage.
 const TOLERANCE = 8
 const APPUI_LONG = 250
 // Durée minimale de l'attente affichée, pour que le loader se voie.
 const DUREE_MIN = 600
+
+/**
+ * Hauteur minimale du contenu d'une zone qui se tire : un pixel de plus que la zone,
+ * pour qu'iOS la fasse toujours rebondir (sans défilement possible, rien ne bougerait
+ * sous le doigt). D'où la tolérance d'un pixel sur la position de départ.
+ */
+export const REBOND = 'calc(100% + 1px)'
 
 const creerEtat = () => {
   let etat = { tirage: 0, enCours: false }
@@ -68,7 +76,7 @@ export const useTirerActualiser = ({ actualiser, desactive = false }) => {
 
     const debut = (e) => {
       geste = null
-      if (desactiveRef.current || etat.lire().enCours || e.touches.length > 1 || el.scrollTop > 0) return
+      if (desactiveRef.current || etat.lire().enCours || e.touches.length > 1 || el.scrollTop > 1) return
       geste = { y: e.touches[0].clientY, t: e.timeStamp, bouge: false, annule: false }
     }
     const mouvement = (e) => {

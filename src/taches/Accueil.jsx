@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
+import { DndContext, DragOverlay, closestCenter, pointerWithin } from '@dnd-kit/core'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
-import { COURBE_DOUCE, DOUX, DURATION, EASE, transitionDouce } from '../styles/motion'
+import { DOUX, DURATION, EASE, transitionDouce } from '../styles/motion'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
 import { useAppNavigate } from '../hooks/useAppNavigate'
@@ -15,27 +16,38 @@ import { consommerFinChargement } from '../ui/finChargement'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
-import { useTirerActualiser } from '../ui/useTirerActualiser'
+import { REBOND, useTirerActualiser } from '../ui/useTirerActualiser'
 import ActualiserBarre from '../ui/ActualiserBarre'
+import { OMBRE_SOULEVEE, TRANSFORM_SOULEVE, animationRetour, soulever, useCapteursGlisser } from '../ui/glisser'
+import { useReduireAnimations } from '../ui/useReduireAnimations'
 import EnTete from './EnTete'
-import LigneTache from './LigneTache'
-import RepereDepot from './RepereDepot'
+import LigneTriable from './LigneTriable'
+import CibleJour from './CibleJour'
 import CaseTache from './CaseTache'
 import SaisieJour from './SaisieJour'
 import FeuilleModifier from './FeuilleModifier'
 import Points from './Points'
-import { useGlisser } from './useGlisser'
 import { useFlip } from './useFlip'
 import { aujourdhuiLocal, deplacerLocal, pointsDe, resumeTache, sectionsParJour } from './jours'
+import { depotFinal, estIdJour, jourDe, lacher as lacherDans, ordreDe, placeDe, survoler } from './glisser'
 import { gardee, lireTaches as lire } from './liste'
 import { deplacerTache, modifierTache, rouvrirTache, supprimerTache, terminerTache } from './donnees'
 
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
-// Ligne soulevée : la copie grossit un peu en se détachant.
-const soulever = keyframes`from { transform: scale(1); } to { transform: scale(1.03); }`
 
 // Une tâche cochée se barre sur place, puis descend en bas de son jour après ce délai.
 const DELAI_DESCENTE = 600
+
+// Annonces du glisser pour le lecteur d'écran.
+const annonces = (parId) => {
+  const titre = (id) => parId.get(id)?.title ?? 'la tâche'
+  return {
+    onDragStart: ({ active }) => `${titre(active.id)} attrapée.`,
+    onDragOver: ({ over }) => (over ? `Au-dessus de ${estIdJour(over.id) ? 'ce jour' : titre(over.id)}.` : 'Hors de la liste.'),
+    onDragEnd: ({ active, over }) => (over ? `${titre(active.id)} posée.` : `${titre(active.id)} reposée à sa place.`),
+    onDragCancel: () => 'Déplacement annulé.',
+  }
+}
 
 const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
@@ -59,7 +71,7 @@ const Accueil = () => {
   const [feuille, setFeuille] = useState(null)
   const [cible, setCible] = useState(null)
   const [ouvertures, setOuvertures] = useState(0)
-  const [tour, setTour] = useState(0)
+  const reduire = useReduireAnimations()
 
   const poser = useCallback((taches) => {
     gardee.taches = taches
@@ -140,26 +152,78 @@ const Accueil = () => {
     if (valeur?.tache) remplacer(valeur.tache)
   }
 
-  const { depuis: flipDepuis, sortir } = useFlip(conteneurRef, etat.taches, tour)
+  const { sortir, releve } = useFlip(conteneurRef, etat.taches)
 
-  // Ligne lâchée : elle repart de la place de la copie vers sa place (le point de dépôt,
-  // ou la sienne), puis l'appel part.
-  const lacher = async (id, rect, depot) => {
-    flipDepuis(id, rect)
-    setTour((t) => t + 1)
-    if (!depot) return
+  // Glisser (dnd-kit, comme les Menus de Repas) : appui long, la ligne se soulève et
+  // les autres s'écartent pour lui faire place, dans son jour ou dans un autre.
+  // L'ordre affiché vit dans `ordre` pendant le glisser (glisser.js).
+  const capteurs = useCapteursGlisser()
+  const [ordre, setOrdre] = useState(null)
+  const ordreRef = useRef(null)
+  const [glisse, setGlisse] = useState(null)
+  const poserOrdre = (o) => { ordreRef.current = o; setOrdre(o) }
+  // Vrai juste après un glisser : le toucher qui le termine n'ouvre pas la tâche.
+  const juste = useRef(false)
+  const bloquerClic = () => {
+    juste.current = true
+    setTimeout(() => { juste.current = false }, 400)
+  }
+
+  // Sous le doigt : une tâche, sinon la plus proche dans la carte du jour survolée
+  // (son champ d'ajout compris), sinon la cible la plus proche.
+  const collision = (args) => {
+    const dedans = pointerWithin(args)
+    const tache = dedans.find((c) => !estIdJour(c.id))
+    if (tache) return [tache]
+    const carte = dedans.find((c) => estIdJour(c.id))
+    if (carte) {
+      const ids = ordreRef.current?.[jourDe(ordreRef.current, carte.id)] ?? []
+      if (ids.length === 0) return [carte]
+      return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => ids.includes(c.id)) })
+    }
+    return closestCenter(args)
+  }
+
+  const debutGlisser = ({ active }) => {
+    const o = ordreDe(sectionsParJour(etat.taches, aujourdhuiLocal()))
+    poserOrdre(o)
+    setGlisse({ id: active.id, depart: placeDe(o, active.id) })
+  }
+  const survol = ({ active, over }) => {
+    if (!over || !ordreRef.current) return
+    const r = active.rect.current.translated
+    const dessous = Boolean(r && over.rect && r.top + r.height / 2 > over.rect.top + over.rect.height / 2)
+    const suite = survoler(ordreRef.current, active.id, over.id, dessous)
+    if (suite !== ordreRef.current) poserOrdre(suite)
+  }
+  const finGlisser = async ({ active, over }) => {
+    bloquerClic()
+    const depart = glisse?.depart
+    const final = over && ordreRef.current ? lacherDans(ordreRef.current, active.id, over.id) : null
+    const depot = depotFinal(depart, final && placeDe(final, active.id))
+    setGlisse(null)
+    if (!depot) {
+      poserOrdre(null)
+      return
+    }
+    // La liste est déjà à sa nouvelle place : rien ne doit glisser une seconde fois.
+    releve()
     const avant = gardee.taches
-    poser(deplacerLocal(avant, id, depot.jour, depot.avant, aujourdhuiLocal()))
+    poser(deplacerLocal(avant, active.id, depot.jour, depot.avant, aujourdhuiLocal()))
+    poserOrdre(null)
     try {
-      await deplacerTache(id, depot.jour, depot.avant)
+      await deplacerTache(active.id, depot.jour, depot.avant)
       relire()
     } catch (e) {
       poser(avant)
       afficher(texteErreur(e, "La tâche n'a pas pu être déplacée. Réessaie."))
     }
   }
-
-  const { poignees, section, appui, glisse, cible: depot, clicIgnore } = useGlisser({ conteneurRef, onLacher: lacher })
+  const annulerGlisser = () => {
+    bloquerClic()
+    setGlisse(null)
+    poserOrdre(null)
+  }
 
   const modification = useAction({
     attente: 'Enregistrement de la tâche',
@@ -173,7 +237,7 @@ const Accueil = () => {
   })
 
   const ouvrir = (tache) => {
-    if (clicIgnore()) return
+    if (juste.current) return
     setCible(tache)
     setFeuille('actions')
   }
@@ -216,7 +280,13 @@ const Accueil = () => {
   }
 
   const aujourdhui = aujourdhuiLocal()
-  const sections = sectionsParJour(etat.taches, aujourdhui)
+  const toutes = sectionsParJour(etat.taches, aujourdhui)
+  // Pendant un glisser, chaque jour montre l'ordre du glisser (une tâche peut y être entrée).
+  const parId = new Map(etat.taches.map((t) => [t.id, t]))
+  const sections = ordre
+    ? toutes.map((s) => ({ ...s, taches: (ordre[s.jour] ?? []).map((id) => parId.get(id)).filter(Boolean) }))
+    : toutes
+  const tacheGlissee = glisse ? parId.get(glisse.id) : null
   // La tâche de la feuille, à jour si la liste a changé depuis l'ouverture.
   const tacheCible = cible ? (etat.taches.find((t) => t.id === cible.id) ?? cible) : null
   const actionsCible = tacheCible ? [
@@ -226,6 +296,21 @@ const Accueil = () => {
   ] : []
 
   return (
+    <DndContext
+      sensors={capteurs}
+      collisionDetection={collision}
+      autoScroll={{ threshold: { x: 0, y: 0.15 }, acceleration: 12 }}
+      accessibility={{
+        announcements: annonces(parId),
+        screenReaderInstructions: {
+          draggable: 'Appui long pour attraper cette tâche, puis glisse-la à une autre place ou sur un autre jour.',
+        },
+      }}
+      onDragStart={debutGlisser}
+      onDragOver={survol}
+      onDragEnd={finGlisser}
+      onDragCancel={annulerGlisser}
+    >
     <Box ref={brancherConteneur} sx={{
       height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
@@ -234,7 +319,8 @@ const Accueil = () => {
       {entete}
       <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
       <Box sx={{
-        flex: '1 0 auto', display: 'flex', flexDirection: 'column', gap: space[24],
+        // Un pixel de plus que la zone : elle rebondit toujours, le tirage se voit.
+        flex: '1 0 auto', minHeight: REBOND, display: 'flex', flexDirection: 'column', gap: space[24],
         px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: `calc(${SPACE_BAS} + 8px)`,
       }}>
         <BarreAttente place="carte" {...modification.barre} />
@@ -248,19 +334,17 @@ const Accueil = () => {
             onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
           />
         ) : sections.map(({ jour, nom, date, taches }) => {
-          const estCible = glisse && depot?.jour === jour && glisse.jour !== jour
-          // Repère du point de dépôt : seulement s'il change la place de la tâche.
-          const repere = glisse && depot?.jour === jour
-            && (depot.jour !== glisse.depart.jour || depot.avant !== glisse.depart.avant)
-            ? depot.avant : undefined
+          // Carte qui reçoit une tâche venue d'un autre jour : entourée ink.
+          const estCible = glisse && glisse.depart?.jour !== jour && taches.some((t) => t.id === glisse.id)
           return (
             <Box key={jour} component="section" data-flip={`jour-${jour}`} sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
               <Typography variant="titre-section" component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: space[8] }}>
                 {nom}
                 <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}>{date}</Typography>
               </Typography>
-              <Box
-                ref={section(jour)}
+              <CibleJour
+                jour={jour}
+                ids={taches.map((t) => t.id)}
                 sx={{ position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column', py: space[4] }}
               >
                 {/* Fond de la carte hors du flux : sa hauteur suit les lignes en douceur sans
@@ -279,47 +363,39 @@ const Accueil = () => {
                   }}
                 />
                 {taches.map((t, i) => (
-                  <Fragment key={t.id}>
-                  {repere === t.id && <RepereDepot />}
-                  <LigneTache
+                  <LigneTriable
+                    key={t.id}
                     tache={t}
+                    attrapable={t.status === 'todo' && !devance.has(t.id)}
                     faite={devance.get(t.id) ?? t.status === 'done'}
                     premiere={i === 0}
-                    enAppui={appui === t.id}
-                    souleve={glisse?.tache.id === t.id}
-                    poignees={t.status === 'todo' && !devance.has(t.id) ? poignees(t, jour) : {}}
                     onCocher={() => cocher(t)}
                     onOuvrir={() => ouvrir(t)}
                   />
-                  </Fragment>
                 ))}
-                {repere === null && <RepereDepot />}
                 <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
-              </Box>
+              </CibleJour>
             </Box>
           )
         })}
       </Box>
 
-      {glisse && (
-        <Box
-          aria-hidden
-          sx={{
-            position: 'fixed', zIndex: 1300, pointerEvents: 'none',
-            left: `${glisse.x - glisse.decalageX}px`, top: `${glisse.y - glisse.decalageY}px`,
-            width: `${glisse.largeur}px`, height: `${glisse.hauteur}px`, boxSizing: 'border-box',
+      <DragOverlay dropAnimation={animationRetour(!reduire)} zIndex={1150}>
+        {tacheGlissee && (
+          <Box sx={{
+            height: '100%', boxSizing: 'border-box',
             display: 'flex', alignItems: 'center', gap: '12px', pl: '2px', pr: space[16],
-            bgcolor: 'surface', borderRadius: '14px', outline: '2px solid', outlineColor: 'ink',
-            transform: 'scale(1.03)',
-            animation: `${soulever} ${DOUX.fondu}ms ${COURBE_DOUCE}`,
-            ...sansMouvement(),
-          }}
-        >
-          <CaseTache faite={false} decor sx={{ mr: '-8px' }} />
-          <Typography variant="corps-fort" sx={{ flex: 1, minWidth: 0 }}>{glisse.tache.title}</Typography>
-          <Points points={pointsDe(glisse.tache)} />
-        </Box>
-      )}
+            bgcolor: 'surface', borderRadius: '14px', color: 'ink',
+            transform: TRANSFORM_SOULEVE,
+            boxShadow: OMBRE_SOULEVEE,
+            animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
+          }}>
+            <CaseTache faite={false} decor sx={{ mr: '-8px' }} />
+            <Typography variant="corps-fort" sx={{ flex: 1, minWidth: 0 }}>{tacheGlissee.title}</Typography>
+            <Points points={pointsDe(tacheGlissee)} />
+          </Box>
+        )}
+      </DragOverlay>
 
       <FeuilleFlottante
         douce
@@ -356,6 +432,7 @@ const Accueil = () => {
         fermerLibelle="Annuler"
       />
     </Box>
+    </DndContext>
   )
 }
 

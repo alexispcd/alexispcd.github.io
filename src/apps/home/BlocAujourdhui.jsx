@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
@@ -23,7 +23,7 @@ import { aujourdhuiToutJusteLu, chargerAujourdhui, cleAujourdhui, dernieresAujou
  * seul : le bloc apparaît avec la bande, ou avec son attente et son échec. Attente à la
  * hauteur des widgets, échec en carte.
  */
-const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
+const BlocAujourdhui = ({ userId, training, renfo, version = 0 }) => {
   const navigate = useAppNavigate()
   const cle = cleAujourdhui({ userId, training, renfo })
   const deja = dernieresAujourdhui({ userId, training, renfo })
@@ -31,9 +31,6 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
   // Données préchargées à l'ouverture de l'app : pas de relecture à l'arrivée.
   const [toutJusteLues] = useState(() => aujourdhuiToutJusteLu({ userId, training, renfo }))
   const attente = useFinAttente(etat.status === 'loading')
-  // Fin d'une lecture, pour le tirer pour actualiser de l'Accueil.
-  const finRef = useRef(onCharge)
-  useEffect(() => { finRef.current = onCharge })
 
   useEffect(() => {
     if (toutJusteLues && etat.essai === 0 && version === 0) return undefined
@@ -41,13 +38,11 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
     chargerAujourdhui({ userId, training, renfo }).then(
       (donnees) => {
         if (!annule) setEtat((e) => ({ ...e, status: 'ready', donnees }))
-        if (!annule) finRef.current?.()
       },
       (e) => {
         console.error('[accueil] journée :', e)
         // Relecture discrète qui échoue : on garde ce qui est affiché.
         if (!annule) setEtat((x) => (x.donnees ? x : { ...x, status: 'error' }))
-        if (!annule) finRef.current?.(e)
       },
     )
     return () => { annule = true }

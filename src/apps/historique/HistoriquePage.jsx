@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import ZoneDefilement from '../../ui/ZoneDefilement'
@@ -8,8 +8,6 @@ import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
 import { getHistorique } from '../../lib/historique'
-import { useTirerActualiser } from '../../ui/useTirerActualiser'
-import ActualiserBarre from '../../ui/ActualiserBarre'
 import { SPACE_BAS, border, radius, space } from '../../styles/tokens'
 import BarreAttente from '../../ui/BarreAttente'
 import Carte from '../../ui/Carte'
@@ -127,10 +125,6 @@ const HistoriquePage = () => {
   const location = useLocation()
   const [chargement, setChargement] = useState({ status: 'loading', essai: 0 })
   const attente = useFinAttente(chargement.status === 'loading')
-  // Tirer la frise vers le bas depuis le haut la relit (échec en Message).
-  const { brancher, etat: tirage } = useTirerActualiser({
-    actualiser: () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
-  })
   // Retour au premier plan : relecture sans barre.
   useAuRetour(
     () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
@@ -158,10 +152,6 @@ const HistoriquePage = () => {
   // Retour depuis une séance (chevron ou geste) : la frise reprend sa position.
   // Ouverte depuis Training ou Renfo : elle repart en haut.
   const brancherPosition = usePositionDefilement('cairn-historique-scroll', affichee)
-  const brancherDefile = useCallback((el) => {
-    brancherPosition(el)
-    brancher(el)
-  }, [brancher, brancherPosition])
 
   const ouvrir = (lien) => {
     navigate(lien, {
@@ -208,8 +198,7 @@ const HistoriquePage = () => {
   }
 
   return (
-    <ZoneDefilement ref={brancherDefile}>
-      <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
+    <ZoneDefilement ref={brancherPosition}>
       <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
           <Box

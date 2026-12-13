@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { Box } from '@mui/material'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import { SPACE_BAS, space } from '../styles/tokens'
-import { useTirerActualiser } from './useTirerActualiser'
+import { REBOND, useTirerActualiser } from './useTirerActualiser'
 import ActualiserBarre from './ActualiserBarre'
 import ZoneDefilement from './ZoneDefilement'
 
@@ -15,7 +15,8 @@ import ZoneDefilement from './ZoneDefilement'
  *   qui défile (sa cale, la barre est fixe) ; le contenu garde alors 24 px sous lui au lieu de SPACE_BAS.
  * Montée juste après une BarreAttente `page`, elle arrive en fondu (150 ms).
  * - onActualiser : facultatif, tirer la page vers le bas depuis le haut l'actualise
- *   (promesse) ; `Indicateur` est le loader (ActualiserBarre par défaut), fixe à
+ *   (promesse), seulement là où les données changent sans l'app (Tâches, Repas,
+ *   dashboard Training) ; la page rebondit alors toujours, même courte ; `Indicateur` est le loader (ActualiserBarre par défaut), fixe à
  *   `hautActualiser` (sous la barre du haut par défaut).
  * - refZone : facultative, ref de plus sur la zone qui défile (position de défilement).
  */
@@ -40,6 +41,8 @@ const Page = ({
       <Box
         sx={{
           flex: '1 0 auto',
+          // Avec le tirage, un pixel de plus que la zone : elle rebondit toujours, même courte.
+          minHeight: onActualiser ? REBOND : undefined,
           display: 'flex',
           flexDirection: 'column',
           gap,

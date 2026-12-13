@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { keyframes } from '@emotion/react'
-import {
-  DndContext, DragOverlay, MouseSensor, TouchSensor, defaultDropAnimationSideEffects, useSensor, useSensors,
-} from '@dnd-kit/core'
+import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { radius, space } from '../styles/tokens'
 import { EASE } from '../styles/motion'
+import { OMBRE_SOULEVEE, TRANSFORM_SOULEVE, animationRetour, soulever, useCapteursGlisser } from '../ui/glisser'
 import { useReduireAnimations } from '../ui/useReduireAnimations'
 import CaseGlissable from './CaseGlissable'
 import CasePlacement from './CasePlacement'
@@ -15,16 +13,7 @@ import { JOURS_PASSES, MOMENTS, cle, libelleJour, libelleRepas } from './menus'
 const ECART = 5
 // Colonne des jours assez large pour « Mer 16 » dans sa pastille, sur une ligne.
 const COLONNES = '60px minmax(0,1fr) minmax(0,1fr)'
-const APPUI_LONG = 280
 const ECLAIR_MS = 700
-
-// Ombre du repas soulevé pendant le glisser, teinte de ink.
-const OMBRE_SOULEVEE = '0 14px 32px rgba(21, 23, 26, 0.22), 0 2px 6px rgba(21, 23, 26, 0.12)'
-
-const soulever = keyframes`
-  from { transform: none; box-shadow: 0 0 0 rgba(21, 23, 26, 0); }
-  to { transform: scale(1.06) rotate(-2deg); box-shadow: ${OMBRE_SOULEVEE}; }
-`
 
 const lignesDe = (creneau) => (creneau?.parts ?? []).map((p) => ({
   id: p.id, nom: p.nom, portions: p.portions, congele: p.source === 'freezer',
@@ -58,10 +47,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
     setTimeout(() => { juste.current = false }, 400)
   }
 
-  const sensors = useSensors(
-    useSensor(TouchSensor, { activationConstraint: { delay: APPUI_LONG, tolerance: 8 } }),
-    useSensor(MouseSensor, { activationConstraint: { delay: APPUI_LONG, tolerance: 8 } }),
-  )
+  const sensors = useCapteursGlisser()
 
   const debut = ({ active }) => {
     setGlisse(active.id)
@@ -176,16 +162,14 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
         </Box>
       </Box>
       <DragOverlay
-        dropAnimation={retour && !reduire
-          ? { duration: 220, easing: EASE, sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.5' } } }) }
-          : null}
+        dropAnimation={animationRetour(retour && !reduire)}
         zIndex={1150}
       >
         {glisse && (
           <Box sx={{
             height: HAUTEUR_CASE, borderRadius: radius.inner, px: space[8], py: space[4], bgcolor: 'surface', color: 'ink',
             display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1px', textAlign: 'left',
-            transform: 'scale(1.06) rotate(-2deg)',
+            transform: TRANSFORM_SOULEVE,
             boxShadow: OMBRE_SOULEVEE,
             animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
           }}>
