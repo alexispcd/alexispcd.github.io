@@ -14,6 +14,8 @@ export const cles = {
   plan: (id) => `training:plan:${id}`,
   seanceTraining: (id) => `training:seance:${id}`,
   seanceRenfo: (id) => `renfo:seance:${id}`,
+  // Demande d'adaptation (« Sauter et adapter ») passée au dashboard du plan.
+  adaptation: (planId) => `training:adaptation:${planId}`,
 }
 
 export const deposer = (cle, valeur, maintenant = Date.now()) => {

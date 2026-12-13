@@ -4,6 +4,8 @@ import { Box, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { estIntrouvable } from '../../../lib/reseau'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { DUREES } from '../../../lib/durees'
 import { editSession, getSession } from '../../../lib/renfo'
 import { cles, deposer } from '../../../lib/passage'
@@ -59,6 +61,7 @@ const cachee = { ...couche, visibility: 'hidden', pointerEvents: 'none' }
 const ModifierPage = () => {
   const { sessionId } = useParams()
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
@@ -103,11 +106,13 @@ const ModifierPage = () => {
       },
       (e) => {
         console.error('[renfo modifier] chargement :', e)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(e)) { quitterIntrouvable('/renfo', SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai])
+  }, [sessionId, chargement.essai, quitterIntrouvable])
 
   const { session, donnees } = chargement
   const bandsKg = useMemo(() => (donnees ? donnees.bands.map((b) => b.kg) : []), [donnees])
@@ -147,8 +152,8 @@ const ModifierPage = () => {
     return (
       <Page>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />

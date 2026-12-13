@@ -37,3 +37,12 @@ test('texteErreur : phrase ou PAS_DE_CONNEXION, détail en console', (t) => {
   assert.equal(texteErreur(null, phrase), phrase)
   assert.equal(erreurs.mock.callCount(), 5)
 })
+
+test('ligne introuvable reconnue', async () => {
+  const { estIntrouvable } = await import('./reseau.js')
+  assert.equal(estIntrouvable({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' }), true)
+  assert.equal(estIntrouvable({ code: '22P02' }), true)
+  assert.equal(estIntrouvable({ code: '' , message: 'TypeError: fetch failed' }), false)
+  assert.equal(estIntrouvable({ network: true }), false)
+  assert.equal(estIntrouvable(null), false)
+})

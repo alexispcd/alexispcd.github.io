@@ -3,8 +3,9 @@ import { useLocation, useParams } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { etatSousPage } from '../../../lib/retour'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useAppCtx } from '../../../lib/context'
-import { texteErreur } from '../../../lib/reseau'
+import { texteErreur, estIntrouvable } from '../../../lib/reseau'
 import { DUREES } from '../../../lib/durees'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
@@ -60,6 +61,7 @@ const etatInitial = (sessionId) => {
 const SessionPage = () => {
   const { planId, sessionId } = useParams()
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
@@ -130,11 +132,13 @@ const SessionPage = () => {
       (s) => { if (!annule) setChargement((c) => ({ ...c, status: 'ready', session: s })) },
       (e) => {
         console.error('[training séance] chargement :', e)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(e)) { quitterIntrouvable(`/training/plan/${planId}`, SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai, chargement.status])
+  }, [sessionId, planId, chargement.essai, chargement.status, quitterIntrouvable])
 
   // ── Handlers ────────────────────────────────────────────────────────────────
   // Rien n'est écrit avant le choix dans la feuille. « Sauter et adapter » : le
@@ -150,9 +154,16 @@ const SessionPage = () => {
     })
     if (!ok) return
     if (adapter) {
-      navigate(`/training/plan/${planId}`, {
-        state: { adapter: { sessionId, titre: cleanText(session.title) } },
-      })
+      const demande = { sessionId, titre: cleanText(session.title) }
+      // Séance ouverte depuis le dashboard (sans state.retour) : on y remonte, la
+      // demande passe par un dépôt. Ouverte ailleurs (Accueil, Historique) ou par un
+      // lien direct : le dashboard remplace la séance.
+      if (!location.state?.retour && location.key !== 'default') {
+        deposer(cles.adaptation(planId), demande)
+        navigate(-1, { direction: 'back' })
+      } else {
+        navigate(`/training/plan/${planId}`, { replace: true, direction: 'back', state: { adapter: demande } })
+      }
       return
     }
     setSession((s) => ({ ...s, status: 'skipped' }))
@@ -236,8 +247,8 @@ const SessionPage = () => {
     return (
       <Page>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />

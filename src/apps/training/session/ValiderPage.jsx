@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import { etatSeance } from '../../../lib/retour'
 import { Box } from '@mui/material'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
@@ -14,7 +15,7 @@ import { useAction } from '../../../ui/useAction'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { useMessage } from '../../../ui/useMessage'
 import { DUREES } from '../../../lib/durees'
-import { PAS_DE_CONNEXION, estErreurReseau } from '../../../lib/reseau'
+import { PAS_DE_CONNEXION, estErreurReseau, estIntrouvable } from '../../../lib/reseau'
 import { emptyFeedback } from '../../../lib/feedback'
 import { completeSession, corosMatch, getSession } from '../../../lib/training'
 import { cles, deposer, reprendre } from '../../../lib/passage'
@@ -57,6 +58,7 @@ const lireRecherche = (sessionId) => corosMatch(sessionId).then(
 const ValiderPage = () => {
   const { planId, sessionId } = useParams()
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   // Training ne lit encore que Coros (plan.source n'est pas encore lu ni appliqué).
   const connexion = useConnexionSource()
@@ -116,11 +118,13 @@ const ValiderPage = () => {
       },
       (e) => {
         console.error('[training valider] chargement :', e)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(e)) { quitterIntrouvable(`/training/plan/${planId}`, SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, planId, chargement.essai, chargement.status, navigate, etatPageSeance])
+  }, [sessionId, planId, chargement.essai, chargement.status, navigate, etatPageSeance, quitterIntrouvable])
 
   // Recherche des activités lancée tout de suite, sans attendre la séance : une seule
   // attente visible, celle de la carte activité.
@@ -146,8 +150,8 @@ const ValiderPage = () => {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />

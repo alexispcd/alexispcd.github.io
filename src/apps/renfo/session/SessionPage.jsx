@@ -4,10 +4,11 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useAppCtx } from '../../../lib/context'
 import { DUREES } from '../../../lib/durees'
-import { texteErreur } from '../../../lib/reseau'
-import { etatSousPage } from '../../../lib/retour'
+import { texteErreur, estIntrouvable } from '../../../lib/reseau'
+import { etatSousPage, revenir } from '../../../lib/retour'
 import { painAreaLabel } from '../../../lib/feedback'
 import { deleteSession, getBands, getPendingSession, getSession, resetSession } from '../../../lib/renfo'
 import { cles, deposer, reprendre } from '../../../lib/passage'
@@ -80,6 +81,7 @@ const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
 const SessionPage = () => {
   const { sessionId } = useParams()
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
@@ -112,11 +114,13 @@ const SessionPage = () => {
       (res) => { if (!annule) setChargement((c) => ({ ...c, status: 'ready', ...res })) },
       (err) => {
         console.error('[renfo séance] chargement :', err)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(err)) { quitterIntrouvable('/renfo', SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai, chargement.status])
+  }, [sessionId, chargement.essai, chargement.status, quitterIntrouvable])
 
   // Séance et élastiques du moment, déposés pour la page de validation : elle arrive
   // remplie (lus dans un événement, sans dépendance d'effet).
@@ -191,8 +195,8 @@ const SessionPage = () => {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />
@@ -253,7 +257,7 @@ const SessionPage = () => {
     const { ok } = await suppression.lancer(() => deleteSession(session.id))
     if (ok) effacerPosition(session.id)
     // Retour d'où la séance a été ouverte (l'Historique), avec son état, sinon l'accueil.
-    if (ok) navigate(location.state?.retour ?? '/renfo', { replace: true, direction: 'back', state: location.state?.retourEtat ?? null })
+    if (ok) revenir(navigate, location, location.state?.retour ?? '/renfo', { state: location.state?.retourEtat ?? null })
   }
 
   const { anchors, chair, bands: kgs } = equipmentSummary(content, session.bands_used)

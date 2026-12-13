@@ -17,6 +17,7 @@ import { appuiLigne, focusContour } from '../../ui/appui'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { todayISO } from '../training/constants'
 import { construireFrise } from './frise'
+import { useAuRetour } from '../../ui/useAuRetour'
 
 // Position de la frise, gardée le temps d'un aller-retour vers une séance.
 const CLE_POSITION = 'cairn-historique-scroll'
@@ -156,6 +157,11 @@ const HistoriquePage = () => {
   const { brancher, etat: tirage } = useTirerActualiser({
     actualiser: () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
   })
+  // Retour au premier plan : relecture sans barre.
+  useAuRetour(
+    () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
+    { desactive: chargement.status !== 'ready' },
+  )
   const brancherDefile = useCallback((el) => {
     defile.current = el
     brancher(el)

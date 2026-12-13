@@ -18,6 +18,7 @@ import LigneHistorique from './home/LigneHistorique'
 import ProchaineSeance from './home/ProchaineSeance'
 import SemaineCarte from './home/SemaineCarte'
 import { suggestionDe } from './suggestion'
+import { useAuRetour } from '../../ui/useAuRetour'
 
 /** Accueil Renfo : la semaine en cours et la prochaine séance. */
 const RenfoHome = () => {
@@ -37,6 +38,12 @@ const RenfoHome = () => {
     )
     return () => { annule = true }
   }, [chargement.essai])
+
+  // Retour au premier plan (lendemain matin) : relecture sans barre.
+  useAuRetour(
+    () => chargerDonnees().then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
+    { desactive: chargement.status !== 'ready' },
+  )
 
   useEffect(() => {
     setHeaderActions([

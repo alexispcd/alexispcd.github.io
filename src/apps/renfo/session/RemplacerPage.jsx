@@ -5,6 +5,8 @@ import { Box } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { estIntrouvable } from '../../../lib/reseau'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { DUREES } from '../../../lib/durees'
 import { getBands, getProfile, getSession, replaceExercise } from '../../../lib/renfo'
 import { cles, deposer } from '../../../lib/passage'
@@ -36,6 +38,7 @@ const RemplacerPage = () => {
   const { sessionId, blockIndex: brut, slug } = useParams()
   const blockIndex = Number(brut)
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   const pageSeance = `/renfo/session/${sessionId}`
   // État de la séance (son retour vers l'Historique), rendu après un replace.
@@ -72,11 +75,13 @@ const RemplacerPage = () => {
       },
       (e) => {
         console.error('[renfo remplacer] chargement :', e)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(e)) { quitterIntrouvable('/renfo', SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, cle, chargement.essai, navigate, etat])
+  }, [sessionId, cle, chargement.essai, navigate, etat, quitterIntrouvable])
 
   if (attente.visible) {
     return (
@@ -89,8 +94,8 @@ const RemplacerPage = () => {
     return (
       <Page>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />

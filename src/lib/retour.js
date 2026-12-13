@@ -10,3 +10,14 @@ export const etatSousPage = (location) => ({ retourEtat: location.state ?? null 
 
 /** État de la séance, gardé par une sous-page, pour y revenir avec replace. */
 export const etatSeance = (location) => location.state?.retourEtat ?? null
+
+/**
+ * Revenir à la page d'où l'on vient après une action (enregistrer, supprimer) : on
+ * remonte l'historique, pour que le geste retour ne retrouve pas un écran en double.
+ * Page ouverte par un lien direct (pas d'entrée avant elle dans l'app) : replace vers
+ * `cible`, avec `options` (state par exemple).
+ */
+export const revenir = (navigate, location, cible, options = {}) => {
+  if (location.key !== 'default') navigate(-1, { direction: 'back' })
+  else navigate(cible, { replace: true, direction: 'back', ...options })
+}

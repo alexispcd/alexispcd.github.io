@@ -3,6 +3,8 @@ import { useLocation, useParams } from 'react-router-dom'
 import { etatSeance } from '../../../lib/retour'
 import { Box } from '@mui/material'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { estIntrouvable } from '../../../lib/reseau'
+import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import BarreAttente from '../../../ui/BarreAttente'
@@ -29,6 +31,7 @@ const etatInitial = (sessionId) => {
 const ValiderPage = () => {
   const { sessionId } = useParams()
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const location = useLocation()
   const pageSeance = `/renfo/session/${sessionId}`
   // État de la séance (son retour vers l'Historique), rendu après un replace.
@@ -71,11 +74,13 @@ const ValiderPage = () => {
       },
       (e) => {
         console.error('[renfo valider] chargement :', e)
-        if (!annule) setChargement((c) => ({ ...c, status: 'error' }))
+        if (annule) return
+        if (estIntrouvable(e)) { quitterIntrouvable('/renfo', SEANCE_DISPARUE); return }
+        setChargement((c) => ({ ...c, status: 'error' }))
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai, chargement.status, navigate, etat])
+  }, [sessionId, chargement.essai, chargement.status, navigate, etat, quitterIntrouvable])
 
   if (attente.visible) {
     return (
@@ -88,8 +93,8 @@ const ValiderPage = () => {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
         <CarteSysteme
-          titre="Séance introuvable"
-          phrase="Elle n'a pas pu être chargée."
+          titre="Impossible de charger la séance"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />

@@ -14,6 +14,7 @@ import LigneModule from '../../ui/LigneModule'
 import EnTeteAujourdhui from './EnTeteAujourdhui'
 import { todayISO } from '../training/constants'
 import { blocCharge, importerBloc } from './prechargement'
+import { useAuRetour } from '../../ui/useAuRetour'
 
 // Bloc chargé à part : ses calculs (Training et Renfo) restent hors du chunk d'entrée.
 // Préchargé à l'ouverture de l'app (prechargement.js) : rendu alors sans Suspense.
@@ -47,6 +48,8 @@ const Home = () => {
     fin.current = { resolve, reject }
     setVersion((v) => v + 1)
   })
+  // Retour au premier plan (lendemain matin) : même relecture, sans loader.
+  useAuRetour(() => { if (training || renfo) setVersion((v) => v + 1) })
   const onCharge = (erreur) => {
     if (!fin.current) return
     if (erreur) fin.current.reject(erreur)

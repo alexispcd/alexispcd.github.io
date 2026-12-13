@@ -31,6 +31,7 @@ import EtapeForme from '../wizard/etapes/EtapeForme'
 import EtapeObjectif from '../wizard/etapes/EtapeObjectif'
 import EtapeRemarques from '../wizard/etapes/EtapeRemarques'
 import { deposerPlan } from '../../../lib/passage'
+import { revenir } from '../../../lib/retour'
 import {
   brouillonDuPlan, fusionner, lignesModifier, modificationsDe, phraseMontre, phraseRegeneration,
   phraseSuppression, plageDe,
@@ -193,8 +194,6 @@ const ModifierPlanPage = () => {
   const connecter = (id) => connexion.lancer(id, location.pathname)
 
   // ── Actions ──────────────────────────────────────────────────────────────────
-  const quitter = () => navigate(retourDashboard, { replace: true, direction: 'back' })
-
   const enregistrer = async () => {
     setParti(true)
     // Le plan est relu sous la même attente et passé au dashboard, qui arrive rempli
@@ -204,21 +203,30 @@ const ModifierPlanPage = () => {
       await getPlan(planId).then(deposerPlan, (e) => console.error('[ModifierPlan] relecture du plan :', e))
       return res
     })
-    if (ok) quitter()
+    // Remonte au dashboard d'où l'on vient (lien direct : replace), qui reprend le plan déposé.
+    if (ok) revenir(navigate, location, retourDashboard)
     else setParti(false)
+  }
+
+  // Archivé ou supprimé : /training montre l'écran sans plan. Venue du dashboard de
+  // /training : on y remonte, sinon replace (l'entrée d'avant, un plan supprimé, se
+  // quitte d'elle-même).
+  const versTraining = () => {
+    if (retourDashboard === '/training') revenir(navigate, location, '/training')
+    else navigate('/training', { replace: true, direction: 'back' })
   }
 
   const archiver = async () => {
     setParti(true)
     const { ok } = await archivage.lancer(() => archivePlan(planId))
-    if (ok) navigate('/training', { replace: true, direction: 'back' })
+    if (ok) versTraining()
     else setParti(false)
   }
 
   const supprimer = async () => {
     setParti(true)
     const { ok } = await suppression.lancer(() => deletePlan(planId))
-    if (ok) navigate('/training', { replace: true, direction: 'back' })
+    if (ok) versTraining()
     else setParti(false)
   }
 

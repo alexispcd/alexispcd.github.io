@@ -261,6 +261,32 @@ export const unskipSession = async (sessionId) => {
 
   if (s.status === 'adapted' && s.previous_version) {
     const pv = s.previous_version
+
+    // Étapes d'abord, erreurs levées : tant que la séance n'est pas réécrite,
+    // previous_version reste en place et la restauration peut être relancée.
+    if (Array.isArray(pv.steps)) {
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error: delErr } = await supabase.from('session_steps').delete().eq('session_id', sessionId)
+      if (delErr) throw delErr
+      const rows = pv.steps.map((st) => ({
+        session_id: sessionId,
+        user_id: user?.id,
+        order_index: st.order_index,
+        step_type: st.step_type,
+        repeat_group: st.repeat_group ?? null,
+        repeat_index: st.repeat_index ?? null,
+        target_pace_sec: st.target_pace_sec ?? null,
+        pace_tolerance_sec: st.pace_tolerance_sec ?? 5,
+        distance_m: st.distance_m ?? null,
+        duration_sec: st.duration_sec ?? null,
+      }))
+      if (rows.length) {
+        const { error: insErr } = await supabase.from('session_steps').insert(rows)
+        if (insErr) throw insErr
+      }
+    }
+
+    // Puis la séance, qui efface previous_version en dernier.
     const { error: updErr } = await supabase
       .from('training_sessions')
       .update({
@@ -277,25 +303,6 @@ export const unskipSession = async (sessionId) => {
       })
       .eq('id', sessionId)
     if (updErr) throw updErr
-
-    // Restaure les steps de course depuis le snapshot.
-    if (Array.isArray(pv.steps)) {
-      const { data: { user } } = await supabase.auth.getUser()
-      await supabase.from('session_steps').delete().eq('session_id', sessionId)
-      const rows = pv.steps.map((st) => ({
-        session_id: sessionId,
-        user_id: user?.id,
-        order_index: st.order_index,
-        step_type: st.step_type,
-        repeat_group: st.repeat_group ?? null,
-        repeat_index: st.repeat_index ?? null,
-        target_pace_sec: st.target_pace_sec ?? null,
-        pace_tolerance_sec: st.pace_tolerance_sec ?? 5,
-        distance_m: st.distance_m ?? null,
-        duration_sec: st.duration_sec ?? null,
-      }))
-      if (rows.length) await supabase.from('session_steps').insert(rows)
-    }
 
     // Copie sur la montre : on y remet la version d'origine. Un échec ne bloque
     // pas la restauration, il est renvoyé pour être signalé à l'utilisateur.

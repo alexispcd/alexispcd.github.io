@@ -1,6 +1,8 @@
 import { useState, useEffect, useEffectEvent, useCallback, useRef, useMemo } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { PLAN_DISPARU, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
+import { estIntrouvable } from '../../../lib/reseau'
 import { Box } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import { useAppCtx } from '../../../lib/context'
@@ -38,6 +40,8 @@ import { courseCourue } from './tempsCourse'
 import { nombreSemaines } from '../wizard/draft'
 import { phraseSuppression } from '../modifier/modifier'
 import { cles, reprendre } from '../../../lib/passage'
+import { revenir } from '../../../lib/retour'
+import { useAuRetour } from '../../../ui/useAuRetour'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
@@ -61,6 +65,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const params = useParams()
   const planId = planInitial?.id ?? params.planId
   const navigate = useAppNavigate()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const navigateSansTransition = useNavigate()
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
@@ -164,6 +169,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     setLoadError(null)
   }
 
+  // Plan supprimé (geste retour, lien périmé) : retour à Training, sans carte d'échec.
+  const planDisparu = useEffectEvent(() => {
+    if (onPlanQuitte) onPlanQuitte()
+    else quitterIntrouvable('/training', PLAN_DISPARU)
+  })
+
   useEffect(() => {
     // Plan reçu de l'entrée /training : rien à lire au premier passage ; « Réessayer »
     // (essai) et reloadPlan relisent avec getPlan.
@@ -173,7 +184,10 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
       .then((p) => { if (!cancelled) { setPlan(p); setLoading(false) } })
       .catch((e) => {
         console.error('[PlanDashboard] chargement :', e)
-        if (!cancelled) { setLoadError('Les données n\'ont pas pu être chargées.'); setLoading(false) }
+        if (cancelled) return
+        if (estIntrouvable(e)) { planDisparu(); return }
+        setLoadError('Les données n\'ont pas pu être chargées.')
+        setLoading(false)
       })
     return () => { cancelled = true }
   }, [planId, essai, initial])
@@ -216,6 +230,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
 
   // Après un envoi sur la montre : plan relu sans repasser par l'écran de chargement.
   const envoi = useEnvoiMontre({ onEnvoye: reloadPlan })
+
+  // Retour au premier plan (lendemain matin) : le plan se relit sans barre, sauf pendant
+  // une action (sa carte d'attente garde la main).
+  const occupeRetour = [saut, adaptation, enregistrementTemps, suppression, reprise, relance, suppressionEchec, envoi.action, envoi.connexion]
+    .some((a) => a?.enCours)
+  useAuRetour(reloadPlan, { desactive: loading || !plan || occupeRetour })
 
   // ── Actions du header ─────────────────────────────────────────────────────────
   const readOnly = plan?.status !== 'active'
@@ -286,9 +306,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // seule fois (garde contre le double effet de StrictMode), puis le state est retiré
   // pour qu'un retour ne la relance pas. Lancée en chaîne de promesses (lint).
   const adaptationLancee = useRef(false)
-  const demandeAdaptation = location.state?.adapter
+  // Demande déposée par la page séance quand elle remonte au dashboard (navigate(-1)
+  // ne porte pas de state), sinon reçue dans location.state.
+  const [adaptationDeposee] = useState(() => reprendre(cles.adaptation(planId)))
+  const demandeAdaptation = location.state?.adapter ?? adaptationDeposee
   const lancerAdaptationDemandee = useEffectEvent((demande) => {
-    navigateSansTransition(location.pathname, { replace: true, state: null })
+    if (location.state?.adapter) navigateSansTransition(location.pathname, { replace: true, state: null })
     Promise.resolve().then(() => adapter(demande))
   })
   useEffect(() => {
@@ -320,7 +343,9 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // Supprimer un plan passé : retour à l'Historique des plans (state.retour), sinon /training.
   const doSupprimerPasse = async () => {
     const { ok } = await suppression.lancer(() => deletePlan(planId))
-    if (ok) navigate(location.state?.retour ?? '/training', { direction: 'back', replace: true })
+    if (!ok) return
+    if (location.state?.retour) revenir(navigate, location, location.state.retour)
+    else navigate('/training', { direction: 'back', replace: true })
   }
 
   // Réessayer une régénération (lot T4) : regenerate-plan reprend au premier bloc
@@ -347,7 +372,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     const { ok } = await suppressionEchec.lancer(() => deletePlan(planId))
     if (!ok) return
     if (onPlanQuitte) onPlanQuitte()
-    else navigate('/training')
+    else navigate('/training', { replace: true, direction: 'back' })
   }
 
   // ── États de rendu ────────────────────────────────────────────────────────────

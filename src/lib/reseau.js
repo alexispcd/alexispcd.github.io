@@ -32,3 +32,10 @@ export const texteErreur = (e, phrase) => {
   console.error(e)
   return estErreurReseau(e) ? PAS_DE_CONNEXION : phrase
 }
+
+/**
+ * Vrai si la ligne demandée n'existe pas (ou plus) : `.single()` sans ligne renvoie
+ * PGRST116 (aussi pour une ligne d'un autre compte, cachée par la RLS), un id mal
+ * formé dans l'adresse renvoie 22P02.
+ */
+export const estIntrouvable = (e) => e?.code === 'PGRST116' || e?.code === '22P02'
