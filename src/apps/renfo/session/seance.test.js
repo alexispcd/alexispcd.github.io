@@ -36,11 +36,11 @@ const nouvelle = {
 
 // Ancienne séance de cycle : trisets a, b, c, focus core_runner, bloc principal.
 const ancienne = {
-  title: 'Corps complet – Semaine 2 (Progression)',
+  title: 'Corps complet \u2013 Semaine 2 (Progression)',
   status: 'done',
   completed_at: local(2026, 10, 24),
   content: {
-    title: 'Corps complet – Semaine 2 (Progression)',
+    title: 'Corps complet \u2013 Semaine 2 (Progression)',
     estimated_min: 35,
     blocks: [
       { type: 'warmup', items: [{ slug: 'cercles_hanche', reps: 8 }] },
@@ -54,8 +54,8 @@ const ancienne = {
 }
 
 test('titreAffiche : coupe avant la partie de cycle', () => {
-  assert.equal(titreAffiche('Corps complet – Semaine 2 (Progression)'), 'Corps complet')
-  assert.equal(titreAffiche('Haut du corps — Semaine 1'), 'Haut du corps')
+  assert.equal(titreAffiche('Corps complet \u2013 Semaine 2 (Progression)'), 'Corps complet')
+  assert.equal(titreAffiche('Haut du corps \u2014 Semaine 1'), 'Haut du corps')
   assert.equal(titreAffiche('Jambes et tronc'), 'Jambes et tronc')
   assert.equal(titreAffiche('Pré-fatigue'), 'Pré-fatigue')
   assert.equal(titreAffiche(null), '')

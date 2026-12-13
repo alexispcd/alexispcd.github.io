@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { focusContourInterieur } from '../ui/appui'
 import { SPACE_BAS, textStyles } from '../styles/tokens'
 import { EASE, avecRetour } from '../styles/motion'
-import { HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from '../ui/barreFlottante'
+import { HAUTEUR_BARRE, MARGE_BARRE, OMBRE_FLOTTANTE, RAYON_BARRE } from '../ui/barreFlottante'
 import { useBarre } from '../ui/useBarre'
 import { ONGLETS } from './onglets'
 
@@ -33,7 +33,7 @@ const BarreOnglets = () => {
         // ombre portée, pour que la barre flotte au-dessus du contenu qui défile.
         bgcolor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
         backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14), inset 0 0 0 1px var(--line)',
+        boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
       }}
     >
       <Box sx={{ position: 'relative', display: 'flex', flex: 1 }}>

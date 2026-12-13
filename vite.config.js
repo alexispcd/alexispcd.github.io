@@ -99,8 +99,8 @@ export default defineConfig(({ mode }) => {
           // les logos des sources de données (public/sources) : seulement ce dossier.
           globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'sources/*.{svg,png}'],
           // Tâches (/taches/) et Repas (/repas/) sont des PWA à part, avec leur propre service worker.
-          navigateFallbackDenylist: [/^\/labo\//, /^\/pepettes\//, /^\/taches\//, /^\/repas\//],
-          globIgnores: ['labo/**', 'pepettes/**', 'taches/**', 'repas/**'],
+          navigateFallbackDenylist: [/^\/pepettes\//, /^\/taches\//, /^\/repas\//],
+          globIgnores: ['pepettes/**', 'taches/**', 'repas/**'],
           runtimeCaching: [...dataCacheRule(env.VITE_SUPABASE_URL), renfoImagesRule],
         },
       }),

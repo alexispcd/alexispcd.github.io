@@ -3,7 +3,6 @@ import { Box, Button, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import TuneRounded from '@mui/icons-material/TuneRounded'
 import CloseRounded from '@mui/icons-material/CloseRounded'
-import { glassSx } from '../../styles/glass'
 import { EMPTY_FILTERS } from './leitner'
 import FilterSheet from './FilterSheet'
 
@@ -97,7 +96,7 @@ const SessionBar = ({ filters, onFiltersChange, onStart, startDisabled }) => {
           zIndex: 1001,
           borderRadius: `${CARD_RADIUS}px`,
           overflow: 'hidden',
-          ...glassSx,
+          bgcolor: 'surface', boxShadow: 'none', border: 'none',
         }}
       >
         {/* Panneau de filtres, hauteur animee. */}

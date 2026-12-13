@@ -4,7 +4,7 @@ import { availableExercises, EXERCISE_INDEX } from "./catalog.ts"
 import {
   ajuster, assembler, bandeDuMilieu, type Choix, compositionDe, type Composition, derniereFois, doseDe,
   type DoneSession, estimerComposition, estNouveauFormat, exercicesDuTheme, exercicesRecents, groupesDisponibles,
-  groupesTries, intensiteDeduite, maxExercices, planMiseAJour, preremplir, raisonSuggestion, remplacer,
+  groupesTries, intensiteDeduite, maxExercices, preremplir, raisonSuggestion, remplacer,
   repartition, sansBande, themePourGroupe, titreSeance, validateComposition, validerChoix,
   assemblerEdition, type BlocEdition, blocDeContenu, doseEnEdition, dosesParSlug, type Edition, editionDe,
   exercicesProposes, validerEdition,
@@ -492,31 +492,7 @@ Deno.test("validerChoix : échauffement non demandé, ignoré", () => {
   assertEquals(validerChoix({ supersets: [CHOIX.supersets[1]] }, sans), [])
 })
 
-// ── Mise à jour et historique ────────────────────────────────────────────────
-
-Deno.test("planMiseAJour : reprend les supersets de même focus et même taille, quelle que soit la position", () => {
-  const plan = planMiseAJour(SEANCE, {
-    intensity: "soutenue",
-    supersets: [
-      { focus: "core_stability", exercise_count: 3, rounds: 5 },
-      { focus: "pull", exercise_count: 2, rounds: 3 },
-      { focus: "pull", exercise_count: 3, rounds: 2 },
-      { focus: "posterior", exercise_count: 3, rounds: 1 },
-    ],
-  })
-  assertEquals(plan.gardes.map((g) => g?.focus ?? null), ["core_stability", null, "pull", "posterior"])
-  assertEquals(plan.gardes[0]?.rounds, 5)
-  assertEquals(slugsOf(plan.gardes[2]?.exercises ?? []), ["tractions_assistees", "tirage_vertical_genoux", "curl_biceps"])
-  assertEquals(plan.aGenerer, [{ position: 2, focus: "pull", exercise_count: 2 }])
-  // Mêmes groupes (haut, tronc, jambes) : échauffement gardé.
-  assertEquals(plan.echauffementGarde?.warmup, [{ slug: "cercles_hanche", reps: 8 }])
-})
-
-Deno.test("planMiseAJour : groupes changés, échauffement à régénérer", () => {
-  const plan = planMiseAJour(SEANCE, { intensity: "legere", supersets: [{ focus: "pull", exercise_count: 3, rounds: 3 }] })
-  assertEquals(plan.aGenerer, [])
-  assertEquals(plan.echauffementGarde, null)
-})
+// ── Historique ────────────────────────────────────────────────────────────
 
 Deno.test("exercicesRecents : dernière séance sur le thème, sinon sur le groupe", () => {
   const sessions: DoneSession[] = [
@@ -530,10 +506,12 @@ Deno.test("exercicesRecents : dernière séance sur le thème, sinon sur le grou
 })
 
 Deno.test("assembler : supersets gardés et échauffement gardé, sans choix du modèle", () => {
-  const plan = planMiseAJour(SEANCE, compositionDe(SEANCE))
+  const gardes = SEANCE.blocks.flatMap((b) => b.type === "superset" ? [structuredClone(b)] : [])
+  const items = (type: "warmup" | "cooldown") =>
+    SEANCE.blocks.flatMap((b) => b.type === type ? structuredClone(b.items) : [])
   const content = assembler({
-    composition: compositionDe(SEANCE), choix: null, gardes: plan.gardes,
-    echauffementGarde: plan.echauffementGarde, bases: {}, bandsKg: BANDS,
+    composition: compositionDe(SEANCE), choix: null, gardes,
+    echauffementGarde: { warmup: items("warmup"), cooldown: items("cooldown") }, bases: {}, bandsKg: BANDS,
   })
   assertEquals(content.blocks, SEANCE.blocks)
   assertStringIncludes(content.title, "Corps complet")

@@ -6,15 +6,11 @@ import ArrowUpward from '@mui/icons-material/ArrowUpward'
 import SwapHoriz from '@mui/icons-material/SwapHoriz'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { slopeColor } from './utils'
-import { glassSx } from '../../styles/glass'
 
 const ResultCard = ({ results, activeIdx, setActiveIdx }) => {
   const r = results[activeIdx]
   const total = results.length
   const [direction, setDirection] = useState(0)
-
-  // Ancien verre, aplati : fond surface, sans flou ni ombre (src/styles/glass.js).
-  const glass = glassSx
 
   const prev = () => {
     if (activeIdx === 0) return
@@ -79,7 +75,7 @@ const ResultCard = ({ results, activeIdx, setActiveIdx }) => {
             >
 
               <Box sx={{
-                ...glass,
+                bgcolor: 'surface', boxShadow: 'none', border: 'none',
                 borderRadius: 3, // 24px, rond comme les boutons
                 overflow: 'hidden',
                 px: 1.5, py: 1.25,

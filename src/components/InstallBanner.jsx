@@ -26,14 +26,11 @@ const shouldShow = () => isIos() && !isInstalled() && !isDismissed()
 
 /**
  * Guide d'installation sur l'écran d'accueil, affiché dans Safari iOS uniquement.
- * `apercu` (Atelier) : toujours affiché, sans lire ni écrire le stockage ; « Masquer »
- * n'y fait rien.
  */
-const InstallBanner = ({ apercu = false }) => {
-  const [visible, setVisible] = useState(() => apercu || shouldShow())
+const InstallBanner = () => {
+  const [visible, setVisible] = useState(shouldShow)
 
   const dismiss = () => {
-    if (apercu) return
     setVisible(false)
     try {
       localStorage.setItem(DISMISS_KEY, '1')
@@ -42,7 +39,7 @@ const InstallBanner = ({ apercu = false }) => {
     }
   }
 
-  if (!apercu && !visible) return null
+  if (!visible) return null
 
   return (
     <Carte sx={{ flexDirection: 'row', gap: space[4], alignItems: 'flex-start', pt: space[14], pr: space[4], pb: space[14], pl: space[16] }}>

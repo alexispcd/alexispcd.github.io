@@ -593,52 +593,6 @@ export function assembler(p: AssemblageParams): SessionContent {
   }
 }
 
-/** Ce qu'une nouvelle composition garde d'une séance existante. */
-export interface PlanMiseAJour {
-  /** Superset repris par position (index 0 = position 1), avec les tours demandés, ou null. */
-  gardes: Array<SupersetBlock | null>
-  /** Supersets à faire choisir au modèle. */
-  aGenerer: SupersetDemande[]
-  /** Échauffement et retour au calme gardés (mêmes groupes), sinon null : à régénérer. */
-  echauffementGarde: { warmup: Dose[]; cooldown: Dose[] } | null
-}
-
-/**
- * Chaque superset demandé reprend le premier ancien superset non utilisé de même focus
- * et de même nombre d'exercices, quelle que soit sa position, avec les tours demandés.
- * Échauffement et retour au calme gardés si l'ensemble des groupes ne change pas.
- */
-export function planMiseAJour(content: unknown, composition: Composition): PlanMiseAJour {
-  const blocks = blocksOf(content)
-  const anciens = blocks.filter((b) => b.type === "superset")
-  const utilises = new Set<number>()
-  const gardes: Array<SupersetBlock | null> = []
-  const aGenerer: SupersetDemande[] = []
-  composition.supersets.forEach((s, i) => {
-    const j = anciens.findIndex((b, k) =>
-      !utilises.has(k) && b.focus === s.focus && membersOf(b).length === s.exercise_count)
-    if (j >= 0) {
-      utilises.add(j)
-      gardes.push({
-        type: "superset", focus: s.focus, rounds: s.rounds, rest_sec: SUPERSET_REST_SEC,
-        exercises: membersOf(anciens[j]).map((d) => ({ ...d })),
-      })
-    } else {
-      gardes.push(null)
-      aGenerer.push({ position: i + 1, focus: s.focus, exercise_count: s.exercise_count })
-    }
-  })
-  const avant = new Set(groupesDe(anciens.map((b) => b.focus)))
-  const apres = new Set(groupesDe(composition.supersets.map((s) => s.focus)))
-  const memesGroupes = avant.size === apres.size && [...avant].every((g) => apres.has(g))
-  const warmup = blocks.find((b) => b.type === "warmup")
-  const cooldown = blocks.find((b) => b.type === "cooldown")
-  const echauffementGarde = memesGroupes && warmup && cooldown
-    ? { warmup: blockDoses(warmup).map((d) => ({ ...d })), cooldown: blockDoses(cooldown).map((d) => ({ ...d })) }
-    : null
-  return { gardes, aGenerer, echauffementGarde }
-}
-
 // ── Historique pour le modèle ────────────────────────────────────────────────
 
 /**

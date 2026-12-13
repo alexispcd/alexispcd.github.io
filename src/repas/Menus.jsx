@@ -19,7 +19,7 @@ import { useTirerActualiser } from '../ui/useTirerActualiser'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
 import FeuilleRepas from './FeuilleRepas'
-import { HAUTEUR_BARRE } from '../ui/barreFlottante'
+import { HAUTEUR_BARRE, OMBRE_FLOTTANTE as OMBRE } from '../ui/barreFlottante'
 import { useBarre, useEspaceBarre } from '../ui/useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
@@ -34,7 +34,6 @@ import {
 const ECART = 5
 // Bouton de page (52) et l'écart de 12 au-dessus de la barre d'onglets.
 const HAUTEUR_BOUTONS = 64
-const OMBRE = '0 8px 24px rgba(0, 0, 0, 0.14)'
 
 /**
  * Onglet Menus : prochain repas, puis la grille de 3 jours

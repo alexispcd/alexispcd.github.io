@@ -65,11 +65,11 @@ export interface PriorWeek {
 
 /** Résumé compact des semaines déjà générées (continuité inter-chunks). */
 export function formatPriorWeeks(weeks: PriorWeek[]): string {
-  if (!weeks.length) return "  (aucune — c'est le tout début du plan)"
+  if (!weeks.length) return "  (aucune : c'est le tout début du plan)"
   return weeks
     .map((w) => {
       const sess = w.sessions.map((s) => `${s.zone}/${s.type}`).join(", ")
-      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km — ${w.focus ?? ""} · ${sess}`
+      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} · ${sess}`
     })
     .join("\n")
 }

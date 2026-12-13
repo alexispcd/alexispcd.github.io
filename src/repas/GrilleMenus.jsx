@@ -18,9 +18,12 @@ const COLONNES = '60px minmax(0,1fr) minmax(0,1fr)'
 const APPUI_LONG = 280
 const ECLAIR_MS = 700
 
+// Ombre du repas soulevé pendant le glisser, teinte de ink.
+const OMBRE_SOULEVEE = '0 14px 32px rgba(21, 23, 26, 0.22), 0 2px 6px rgba(21, 23, 26, 0.12)'
+
 const soulever = keyframes`
   from { transform: none; box-shadow: 0 0 0 rgba(21, 23, 26, 0); }
-  to { transform: scale(1.06) rotate(-2deg); box-shadow: 0 14px 32px rgba(21, 23, 26, 0.22), 0 2px 6px rgba(21, 23, 26, 0.12); }
+  to { transform: scale(1.06) rotate(-2deg); box-shadow: ${OMBRE_SOULEVEE}; }
 `
 
 const lignesDe = (creneau) => (creneau?.parts ?? []).map((p) => ({
@@ -183,7 +186,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
             height: HAUTEUR_CASE, borderRadius: radius.inner, px: space[8], py: space[4], bgcolor: 'surface', color: 'ink',
             display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1px', textAlign: 'left',
             transform: 'scale(1.06) rotate(-2deg)',
-            boxShadow: '0 14px 32px rgba(21, 23, 26, 0.22), 0 2px 6px rgba(21, 23, 26, 0.12)',
+            boxShadow: OMBRE_SOULEVEE,
             animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
           }}>
             <LignesRepas lignes={lignesDe(index[glisse])} dehors={Boolean(index[glisse]?.eaten_out)} />

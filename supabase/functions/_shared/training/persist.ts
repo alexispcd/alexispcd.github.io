@@ -5,8 +5,8 @@ import type { ExpandedPlan, ExpandedSession, PlanStep } from "./types.ts"
  * Insère semaines → séances → steps pour un plan existant.
  * `weeks` peut être le plan complet (génération) ou un sous-ensemble
  * (régénération partielle) ; l'appelant garantit que les week_number
- * insérés n'entrent pas en conflit avec l'index unique (plan_id, week_number)
- * — donc supprime les semaines régénérées AVANT d'appeler cette fonction.
+ * insérés n'entrent pas en conflit avec l'index unique (plan_id, week_number),
+ * donc supprime les semaines régénérées AVANT d'appeler cette fonction.
  *
  * Aucun insert partiel : en cas d'échec, purge les semaines concernées
  * (cascade sur séances + steps) puis relance l'erreur.
@@ -39,7 +39,7 @@ export async function persistPlan(
       (insertedWeeks as Array<{ id: string; week_number: number }>).map((w) => [w.week_number, w.id]),
     )
 
-    // 2. Séances — ordre préservé pour recoller les steps aux ids retournés.
+    // 2. Séances : ordre préservé pour recoller les steps aux ids retournés.
     const sessionsFlat: ExpandedSession[] = []
     const sessionRows: Record<string, unknown>[] = []
     for (const w of plan.weeks) {

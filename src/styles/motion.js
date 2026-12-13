@@ -43,7 +43,7 @@ export const AGRANDISSEMENT = 1.03
 /**
  * Courbe du petit ressort du retour en place après l'agrandissement : raideur 400, amortissement
  * 30, masse 1, dépassement d'environ 3 %, 390 ms. Échantillonnage testé sur l'iPhone
- * (copie de public/labo/labo.js). Sans prise en charge de linear() : la courbe sobre.
+ * pendant la refonte. Sans prise en charge de linear() : la courbe sobre.
  */
 export const RESSORT = 'linear(0, 0.039, 0.132, 0.255, 0.386, 0.514, 0.631, 0.732, 0.815, 0.882, '
   + '0.933, 0.97, 0.996, 1.013, 1.023, 1.027, 1.028, 1.027, 1.024, 1.021, 1.017, 1.013, 1.01, '

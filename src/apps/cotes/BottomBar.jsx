@@ -5,7 +5,6 @@ import CloseRounded from '@mui/icons-material/CloseRounded'
 import MyLocationRounded from '@mui/icons-material/MyLocationRounded'
 import { useTheme } from '@mui/material/styles'
 import { SLIDERS, DEFAULT_PARAMS } from './utils'
-import { glassSx } from '../../styles/glass'
 import { useBarreBasMessage } from '../../ui/useMessage'
 
 const EASE = '0.3s ease-out'
@@ -90,9 +89,6 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
     }
   }
 
-  // Ancien verre, aplati : fond surface, sans flou ni ombre (src/styles/glass.js).
-  const glass = glassSx
-
   const btnBase = {
     borderRadius: `${BTN_RADIUS}px`,
     textTransform: 'none',
@@ -131,7 +127,7 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
 
   return (
     <>
-      {/* Backdrop invisible — capte le clic extérieur pour fermer, sans assombrir */}
+      {/* Backdrop invisible : capte le clic extérieur pour fermer, sans assombrir */}
       {filterExpanded && (
         <Box
           onClick={startClose}
@@ -150,10 +146,10 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
           zIndex: 1001,
           borderRadius: `${CARD_RADIUS}px`,
           overflow: 'hidden',
-          ...glass,
+          bgcolor: 'surface', boxShadow: 'none', border: 'none',
         }}
       >
-        {/* Contenu filtres — height animée */}
+        {/* Contenu filtres, hauteur animée */}
         {filterExpanded && (
           <Box
             ref={filterRef}
@@ -188,7 +184,7 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}>
                       {s.range
-                        ? `${s.fmt(params[s.minKey])} — ${s.fmt(params[s.maxKey])}`
+                        ? `${s.fmt(params[s.minKey])} à ${s.fmt(params[s.maxKey])}`
                         : s.fmt(params[s.key])
                       }
                     </Typography>
@@ -226,7 +222,7 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
           </Box>
         )}
 
-        {/* Barre d'actions — toujours rendue. Inset = INSET pour coins concentriques */}
+        {/* Barre d'actions, toujours rendue. Inset = INSET pour coins concentriques */}
         <Box sx={{ px: `${INSET}px`, pt: filterExpanded ? 0 : `${INSET}px`, pb: `${INSET}px` }}>
           {phase === 'idle' && (
             <Box sx={{ textAlign: 'center', py: 0.5 }}>

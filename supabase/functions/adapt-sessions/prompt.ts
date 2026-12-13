@@ -50,7 +50,7 @@ function describeFeedback(r: FeedbackHistoryRow): string {
     parts.push(`douleurs : ${r.pain_areas.map((c) => PAIN_LABELS[c] ?? c).join(", ")}`)
   }
   if (r.feedback_note) parts.push(`note : ${r.feedback_note}`)
-  return `  · ${r.scheduled_date} — Zone ${r.zone} / ${r.type} — "${r.title}" — ${parts.join(" · ")}`
+  return `  · ${r.scheduled_date} · Zone ${r.zone} / ${r.type} · "${r.title}" · ${parts.join(" · ")}`
 }
 
 export function buildAdaptSystemPrompt(): string {
@@ -90,7 +90,7 @@ export function buildAdaptUserPrompt(
 ): string {
   const s = plan.fitness_snapshot ?? {}
   const lines: string[] = [
-    `Course : ${plan.race_name} — date ${plan.race_date}`,
+    `Course : ${plan.race_name}, date ${plan.race_date}`,
   ]
   if (typeof s.vma_kmh === "number") lines.push(`VMA : ${s.vma_kmh} km/h`)
   if (typeof s.threshold_pace_sec === "number") lines.push(`Allure seuil : ${s.threshold_pace_sec} s/km`)

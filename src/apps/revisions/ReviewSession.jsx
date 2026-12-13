@@ -5,7 +5,6 @@ import { Box, Button, Card, Divider, LinearProgress, Typography } from '@mui/mat
 import Autorenew from '@mui/icons-material/Autorenew'
 import WarningAmber from '@mui/icons-material/WarningAmber'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
-import { cardSx } from '../../styles/glass'
 import { cards } from './data'
 import { buildSession, grade } from './leitner'
 import FlashCard from './FlashCard'
@@ -157,7 +156,7 @@ const ReviewSession = () => {
                 ? `${stats.unknown} carte${stats.unknown > 1 ? 's reviennent' : ' revient'} demain en boîte 1. Les ${stats.known} autres montent d'une boîte.`
                 : 'Toutes les cartes montent d\'une boîte.'}
             </Typography>
-            <Card sx={{ ...cardSx, mt: 3, px: 2.5, py: 0.75 }}>
+            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', mt: 3, px: 2.5, py: 0.75 }}>
               {[
                 ['Su', String(stats.known), 'primary.main'],
                 ['Pas su', String(stats.unknown), 'text.secondary'],

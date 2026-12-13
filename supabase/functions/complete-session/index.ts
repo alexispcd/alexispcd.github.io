@@ -408,7 +408,7 @@ async function adviceFromFeedback(type: string, feedback: Feedback): Promise<str
     "tu donnes un conseil court et concret (1-2 phrases). Signale toute douleur récurrente ou un RPE élevé " +
     "comme un signe de fatigue à surveiller. " +
     "Tutoie l'athlète, jamais de vouvoiement. Écris les allures en m:ss /km (exemple : \"5:50 /km\"), jamais en secondes ni en \"s/km\". " +
-    "N'utilise JAMAIS de tiret cadratin (—) ni demi-cadratin (–) : " +
+    "N'utilise JAMAIS de tiret cadratin (\u2014) ni demi-cadratin (\u2013) : " +
     "utilise \" : \", \" · \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, " +
     'format : {"advice":"1-2 phrases en français"}'
 
@@ -657,7 +657,7 @@ async function analyze(
 
   const lines = steps.map((s, i) => {
     const c = cmpByStep.get(i)
-    if (!c) return `- Step ${i + 1} (${s.step_type}) : prévu ${paceStr(s.target_pace_sec)} — non réalisé`
+    if (!c) return `- Step ${i + 1} (${s.step_type}) : prévu ${paceStr(s.target_pace_sec)}, non réalisé`
     if (c.status === "free") return `- Step ${i + 1} (${s.step_type}) : récup, réalisé ${paceStr(c.actual_pace)}`
     const delta = c.delta_sec ?? 0
     const sign = delta > 0 ? "+" : ""
@@ -676,7 +676,7 @@ async function analyze(
     "un RPE >= 8 sur une séance facile pourtant réussie doit être signalé dans le conseil comme un signe de " +
     "fatigue, et toute douleur mentionnée doit être prise en compte. " +
     "Tutoie l'athlète, jamais de vouvoiement. Écris les allures en m:ss /km (exemple : \"5:50 /km\"), jamais en secondes ni en \"s/km\". " +
-    "N'utilise JAMAIS de tiret cadratin (—) ni demi-cadratin (–) dans le conseil : " +
+    "N'utilise JAMAIS de tiret cadratin (\u2014) ni demi-cadratin (\u2013) dans le conseil : " +
     "utilise \" : \", \" · \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, format : " +
     '{"verdict":"reussie|partiellement|a_retravailler","advice":"2-3 phrases concrètes en français"}'
 
@@ -693,7 +693,7 @@ async function analyze(
 
   const userPrompt = [
     `Séance : ${title} (type ${type})`,
-    `Steps comparés : ${comparisons.length} — dans la cible : ${nOk}, en écart : ${nEcart}.`,
+    `Steps comparés : ${comparisons.length}, dans la cible : ${nOk}, en écart : ${nEcart}.`,
     ...(multiActivityNote ? [multiActivityNote] : []),
     "Détail :",
     ...lines,

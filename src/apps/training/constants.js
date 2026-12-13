@@ -85,7 +85,7 @@ export const shortDayLabel = (dateStr) => {
  */
 export const cleanText = (str) => {
   if (str == null) return str
-  return String(str).replace(/\s*[—–]\s*/g, ' · ')
+  return String(str).replace(/\s*[\u2014\u2013]\s*/g, ' · ')
 }
 
 // ── Formatters ───────────────────────────────────────────────────────────────

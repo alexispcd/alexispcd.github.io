@@ -104,7 +104,7 @@ async function buildRegeneratedText(admin: SupabaseClient, planId: string, from:
   return ((data ?? []) as Array<Record<string, unknown>>)
     .map((w) => {
       const sess = ((w.training_sessions ?? []) as Array<Record<string, unknown>>).map((s) => `${s.zone}/${s.type}`).join(", ")
-      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km — ${w.focus ?? ""} · ${sess}`
+      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} · ${sess}`
     })
     .join("\n")
 }
@@ -215,7 +215,7 @@ async function runRegenChunk(
 
       if (chunkEnd >= lastWeek) {
         await setReady()
-        console.log(`[regenerate-plan] ${planId} régénéré (semaines ${currentWeek} à ${lastWeek}) — dernier chunk ${chunkStart}-${chunkEnd}`)
+        console.log(`[regenerate-plan] ${planId} régénéré (semaines ${currentWeek} à ${lastWeek}), dernier chunk ${chunkStart}-${chunkEnd}`)
       } else {
         console.log(`[regenerate-plan] ${planId} chunk ${chunkStart}-${chunkEnd}/${lastWeek} ok en ${Date.now() - t0} ms → chaînage`)
         await selfInvokeContinue({ continue_regen: { plan_id: planId, current: currentWeek, last: lastWeek, consigne } })

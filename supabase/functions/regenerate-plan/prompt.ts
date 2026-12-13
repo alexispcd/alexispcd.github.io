@@ -41,7 +41,7 @@ export function buildRegenChunkPrompt(
   const lines: string[] = [
     `Régénère la SUITE de ce plan : UNIQUEMENT les semaines ${chunkStart} à ${chunkEnd}` +
       ` (la plage régénérée totale va de ${currentWeek} à ${lastWeek}).`,
-    `Les semaines antérieures à ${currentWeek} sont conservées telles quelles — ne les régénère PAS.`,
+    `Les semaines antérieures à ${currentWeek} sont conservées telles quelles : ne les régénère PAS.`,
     "",
     `Course : ${plan.race_name}`,
     `Date de course : ${plan.race_date}`,

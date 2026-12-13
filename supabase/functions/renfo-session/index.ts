@@ -7,7 +7,7 @@ import { availableExercises, EXERCISE_INDEX } from "../_shared/strength/catalog.
 import {
   ajuster, assembler, assemblerEdition, type Bases, blocDeContenu, type Choix, type Composition, doseDe,
   dosesDeSeance, type DoneSession, type Edition, editionDe, estNouveauFormat, exercicesProposes, groupesDe,
-  planMiseAJour, remplacer, sansBande, slugDe, validateComposition, validerEdition,
+  remplacer, sansBande, slugDe, validateComposition, validerEdition,
 } from "../_shared/strength/compose.ts"
 import {
   DURATION_MAX_SEC, DURATION_MIN_SEC, type Dose, REPS_MAX, REPS_MIN, type SessionContent,
@@ -65,9 +65,6 @@ async function handleRequest(req: Request): Promise<Response> {
   switch (body?.action) {
     case "create":
       return await createAction(ctx, body)
-    case "update":
-      // Ancien Modifier (recomposition par le modèle), gardé le temps que le front du lot R7 soit en ligne.
-      return await updateAction(ctx, body)
     case "edit":
       return await editAction(ctx, body)
     case "adjust":
@@ -273,56 +270,6 @@ async function createAction(ctx: Ctx, body: Record<string, unknown>): Promise<Re
 
   await addMissingBases(ctx, dosesDeSeance(content))
   return json(200, { session })
-}
-
-async function updateAction(ctx: Ctx, body: Record<string, unknown>): Promise<Response> {
-  const editable = await loadEditable(ctx, body.session_id)
-  if ("response" in editable) return editable.response
-  const { session } = editable
-  const loaded = await requireSetup(ctx)
-  if ("response" in loaded) return loaded.response
-  const { setup } = loaded
-  const available = availableExercises(setup.equipment, setup.bandsKg)
-  const errors = validateComposition(body.composition, available)
-  if (errors.length) return json(400, { error: "Composition invalide", code: "composition_invalide", details: errors })
-  const composition = normalize(body.composition)
-
-  const plan = planMiseAJour(session.content, composition)
-  const regenererEchauffement = plan.echauffementGarde === null
-  let choix: Choix | null = null
-  let bases: Bases = {}
-  if (plan.aGenerer.length || regenererEchauffement) {
-    const gardes = [
-      ...plan.gardes.flatMap((g) => g?.exercises ?? []),
-      ...(plan.echauffementGarde ? [...plan.echauffementGarde.warmup, ...plan.echauffementGarde.cooldown] : []),
-    ].map((d) => d.slug)
-    const [recentes, loadedBases] = await Promise.all([loadRecentDone(ctx), loadBases(ctx)])
-    bases = loadedBases
-    const result = await choisirExercices({
-      demande: { supersets: plan.aGenerer, echauffement: regenererEchauffement },
-      gardes,
-      available,
-      bandsKg: setup.bandsKg,
-      avecBase: Object.keys(bases),
-      groupes: groupesDe(composition.supersets.map((s) => s.focus)),
-      recentes,
-      logTag: `[${TAG}] ${ctx.userId}`,
-    })
-    if (!result.ok) return invalidModel(ctx, result.errors)
-    choix = result.choix
-  }
-
-  const content = assembler({
-    composition,
-    choix,
-    gardes: plan.gardes,
-    echauffementGarde: plan.echauffementGarde,
-    bases,
-    bandsKg: setup.bandsKg,
-  })
-  const response = await saveContent(ctx, session.id as string, content)
-  if (response.ok && choix) await addMissingBases(ctx, dosesDeSeance(content))
-  return response
 }
 
 async function adjustAction(ctx: Ctx, body: Record<string, unknown>): Promise<Response> {

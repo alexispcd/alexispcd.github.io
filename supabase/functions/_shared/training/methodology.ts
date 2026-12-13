@@ -2,7 +2,7 @@
 // génération, régénération et adaptation.
 
 /** Règles de coaching réutilisables (méthodologie + allures + steps),
- *  sans le schéma de sortie — partagées entre génération et adaptation. */
+ *  sans le schéma de sortie, partagées entre génération et adaptation. */
 export const TRAINING_RULES = `MÉTHODOLOGIE
 - 3 blocs successifs : construction → intensification → affûtage. L'affûtage occupe les 2-3 dernières semaines (volume réduit, intensité préservée).
 - Chaque semaine complète = exactement 3 séances de course (zones A, B, C), réparties par ZONE (plage de jours), pas par jour précis :
@@ -15,7 +15,7 @@ export const TRAINING_RULES = `MÉTHODOLOGIE
 - Ne copie pas des séances passées : calibre l'intensité sur les données de forme fournies.
 
 TYPOGRAPHIE (titres, focus, rationale, advice)
-- N'utilise JAMAIS de tiret cadratin (—) ni de tiret demi-cadratin (–) dans le texte généré.
+- N'utilise JAMAIS de tiret cadratin (\u2014) ni de tiret demi-cadratin (\u2013) dans le texte généré.
 - Pour séparer deux idées, utilise " : ", " · ", une virgule, ou reformule en deux phrases.
 
 RÉDACTION DES TEXTES AFFICHÉS À L'ATHLÈTE (title, focus, rationale, summary)

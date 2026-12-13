@@ -8,8 +8,6 @@ import repas from './repas/module'
 import revisions from './revisions/module'
 import veille from './veille/module'
 import admin from './admin/module'
-// Atelier : page temporaire de la refonte, retirée à la fin (lot F1).
-import atelier from './atelier/module'
 import compte from './compte/module'
 import historique from './historique/module'
 
@@ -22,7 +20,7 @@ import historique from './historique/module'
 // l'Accueil l'ouvre par une vraie navigation vers son `path`.
 // Un module `commun` (Compte, Historique des séances) a son propre canAccess (tous les
 // comptes pour Compte), n'est jamais attribuable et n'apparaît pas sur l'Accueil.
-export const modules = [training, renfo, taches, repas, cotes, revisions, veille, admin, atelier, compte, historique]
+export const modules = [training, renfo, taches, repas, cotes, revisions, veille, admin, compte, historique]
 
 /**
  * Accès d'un compte à un module : le canAccess du descripteur s'il en a un, sinon

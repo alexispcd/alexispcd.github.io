@@ -1,6 +1,5 @@
 import { Box, Card, Divider, Typography } from '@mui/material'
 import Add from '@mui/icons-material/Add'
-import { cardSx } from '../../styles/glass'
 import { labelOf } from './labels'
 
 // Pastille de qualification. L'angle est le seul accentue : c'est l'axe de
@@ -33,7 +32,7 @@ const FlashCard = ({ card, revealed, onReveal }) => (
   <Card
     onClick={revealed ? undefined : onReveal}
     sx={{
-      ...cardSx,
+      bgcolor: 'surface', boxShadow: 'none', border: 'none',
       flex: 1,
       minHeight: 0,
       display: 'flex',

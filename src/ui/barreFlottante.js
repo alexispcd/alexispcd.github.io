@@ -7,6 +7,8 @@ export const HAUTEUR_BARRE = 60
 export const RAYON_BARRE = HAUTEUR_BARRE / 2
 export const MARGE_BARRE = 6
 export const ECART_SIMPLE = 16
+// Ombre portée d'une capsule flottante (barre du bas, onglets et boutons flottants de Repas).
+export const OMBRE_FLOTTANTE = '0 8px 24px rgba(0, 0, 0, 0.14)'
 
 // Rayons des écrans d'iPhone en points, par taille d'écran en portrait (même table
 // que Pepettes). Inconnu : 55, le cas le plus courant.

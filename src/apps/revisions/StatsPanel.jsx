@@ -1,5 +1,4 @@
 import { Box, Card, CardContent, Typography } from '@mui/material'
-import { cardSx } from '../../styles/glass'
 import { MAX_BOX, boxOf } from './leitner'
 
 // Opacite croissante de la boite 1 a la boite 5 : une seule teinte, la
@@ -22,7 +21,7 @@ const StatsPanel = ({ cards, rows }) => {
   const themes = [...byTheme.values()]
 
   return (
-    <Card sx={cardSx}>
+    <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none' }}>
       <CardContent>
         {themes.map((entry, index) => (
           <Box key={entry.theme} sx={{ mt: index === 0 ? 0 : 2 }}>

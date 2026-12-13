@@ -5,7 +5,6 @@ import TaskAlt from '@mui/icons-material/TaskAlt'
 import StyleOutlined from '@mui/icons-material/StyleOutlined'
 import WarningAmber from '@mui/icons-material/WarningAmber'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
-import { cardSx } from '../../styles/glass'
 import { cards } from './data'
 import { EMPTY_FILTERS, addDays, buildSession, matchesFilters, todayKey } from './leitner'
 import SessionBar, { BAR_HEIGHT } from './SessionBar'
@@ -158,7 +157,7 @@ const RevisionsHome = () => {
             <EmptyState icon={<TaskAlt />} title="Tout est à jour">
               Aucune carte n&apos;est due aujourd&apos;hui.
             </EmptyState>
-            <Card sx={{ ...cardSx, px: 2.5, py: 0.75 }}>
+            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 0.75 }}>
               <CountRow first label="Demain" value={upcoming.tomorrow} />
               <CountRow label="Dans 3 jours" value={upcoming.soon} muted />
               <CountRow label="Jamais vues" value={upcoming.unseen} muted />
@@ -167,7 +166,7 @@ const RevisionsHome = () => {
         ) : (
           <>
             {/* Compteur du jour : exactement ce que la session contiendra. */}
-            <Card sx={{ ...cardSx, px: 2.5, py: 3 }}>
+            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 3 }}>
               <Typography variant="chiffre-widget">
                 {total}
               </Typography>
@@ -194,7 +193,7 @@ const RevisionsHome = () => {
 
             <Box sx={{ mt: 2.75 }}>
               <Eyebrow>Par thème</Eyebrow>
-              <Card sx={{ ...cardSx, px: 2.5, py: 0.75 }}>
+              <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 0.75 }}>
                 {byTheme.map(([theme, count], index) => (
                   <CountRow key={theme} first={index === 0} label={theme} value={count} />
                 ))}

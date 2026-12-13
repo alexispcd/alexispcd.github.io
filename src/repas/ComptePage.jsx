@@ -23,7 +23,7 @@ const ComptePage = () => {
         <ContenuCompte
           user={user}
           apparence={apparence}
-          // Pages du Cairn : Sources de données, Administration et Atelier.
+          // Pages du Cairn : Sources de données et Administration.
           lignes={lignesCompte(access, (chemin) => window.location.assign(chemin))}
           nomApp="Repas"
           apresDeconnexion={() => navigate('/', { replace: true, direction: 'back' })}

@@ -22,10 +22,10 @@ Threshold Pace: 4:27 /km
 Half Marathon Prediction: 1:39:02
 Marathon Prediction: 3:30:58`
 
-const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
+const RECORDS_TEXT = `Sport Records \u2014 2026-08-01 to 2026-08-29 (6 records)
 ========================
 
-1. Outdoor Run — 2026-08-27
+1. Outdoor Run \u2014 2026-08-27
    Location: Course
    Start Coordinates: 47.652000, -2.781000
    Time Window: startTimestamp=1787807049 | endTimestamp=1787811368
@@ -33,7 +33,7 @@ const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
    Average Pace: 5:19 /km | Avg HR: 161 bpm | Calories: 800 kcal
    LabelId: 479911963915223339 | SportType: 100
 
-2. Outdoor Run — 2026-08-25
+2. Outdoor Run \u2014 2026-08-25
    Location: Endurance fondamentale
    Start Coordinates: 47.652000, -2.781000
    Time Window: startTimestamp=1787633913 | endTimestamp=1787637783
@@ -41,7 +41,7 @@ const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
    Average Pace: 5:42 /km | Avg HR: 153 bpm | Calories: 812 kcal
    LabelId: 479865368622432358 | SportType: 100
 
-3. Outdoor Run — 2026-08-23
+3. Outdoor Run \u2014 2026-08-23
    Location: Sortie longue avec portion sp
    Start Coordinates: 47.652000, -2.782000
    Time Window: startTimestamp=1787498042 | endTimestamp=1787502958
@@ -49,7 +49,7 @@ const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
    Average Pace: 5:05 /km | Avg HR: 163 bpm | Calories: 1163 kcal
    LabelId: 479829177346850916 | SportType: 100
 
-4. Outdoor Run — 2026-08-08
+4. Outdoor Run \u2014 2026-08-08
    Location: Sortie longue avec finition al
    Start Coordinates: 47.651001, -2.782000
    Time Window: startTimestamp=1786175719 | endTimestamp=1786181307
@@ -57,7 +57,7 @@ const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
    Average Pace: 5:22 /km | Avg HR: 159 bpm | Calories: 1241 kcal
    LabelId: 479474404995137736 | SportType: 100
 
-5. Outdoor Run — 2026-08-05
+5. Outdoor Run \u2014 2026-08-05
    Location: Tempo seuil long 2x3000m
    Start Coordinates: 47.652000, -2.781000
    Time Window: startTimestamp=1785906180 | endTimestamp=1785909498
@@ -65,7 +65,7 @@ const RECORDS_TEXT = `Sport Records — 2026-08-01 to 2026-08-29 (6 records)
    Average Pace: 5:00 /km | Avg HR: 167 bpm | Calories: 819 kcal
    LabelId: 479401452830228587 | SportType: 100
 
-6. Outdoor Run — 2026-08-03
+6. Outdoor Run \u2014 2026-08-03
    Location: Sortie facile endurance
    Start Coordinates: 47.652000, -2.782000
    Time Window: startTimestamp=1785733211 | endTimestamp=1785737090
@@ -142,7 +142,7 @@ Deno.test("parseSportRecords : ligne LabelId manquante leve une Error nommant le
 })
 
 Deno.test("parseSportRecords : zero enregistrement annonce donne un tableau vide", () => {
-  const empty = `Sport Records — 2026-08-01 to 2026-08-02 (0 records)
+  const empty = `Sport Records \u2014 2026-08-01 to 2026-08-02 (0 records)
 ========================`
   assertEquals(parseSportRecords(empty), [])
 })

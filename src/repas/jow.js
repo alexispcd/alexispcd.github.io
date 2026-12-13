@@ -32,7 +32,7 @@ export const lireJow = (texte) => {
     const id = url.match(/recipeId=([a-z0-9]+)/i)?.[1]
     const slug = url.match(/\/recipes\/([^?#\s]+)/)?.[1]
     const lignes = avant.split('\n').map(sansPub).filter(Boolean)
-    let nom = lignes.length ? lignes[0].split(/\s[-–]\s/)[0].trim() : ''
+    let nom = lignes.length ? lignes[0].split(/\s[-\u2013]\s/)[0].trim() : ''
     if (!nom && slug) nom = nomDuSlug(slug)
     const recetteId = id ?? slug ?? null
     if (trouvees.some((r) => r.recetteId === recetteId && recetteId)) continue

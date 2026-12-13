@@ -247,7 +247,7 @@ async function runChunkAndChain(
 
       if (end >= total) {
         await admin.from("training_plans").update({ generation_status: "ready" }).eq("id", planId)
-        console.log(`[generate-plan] ${planId} prêt (${total} semaines) — dernier chunk ${start}-${end}`)
+        console.log(`[generate-plan] ${planId} prêt (${total} semaines), dernier chunk ${start}-${end}`)
       } else {
         console.log(`[generate-plan] ${planId} chunk ${start}-${end}/${total} ok en ${Date.now() - t0} ms → chaînage`)
         await selfInvokeContinue(planId)

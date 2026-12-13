@@ -97,7 +97,7 @@ export const photoUrl = (slug, frame) =>
   EXERCISE_INDEX[slug]?.image ? `${import.meta.env?.BASE_URL ?? '/'}renfo/${slug}-${frame}.webp` : null
 
 // Séparateur des anciens titres de cycle : tiret long ou moyen entouré d'espaces.
-const SEPARATEUR_TITRE = /\s[–—]\s/
+const SEPARATEUR_TITRE = /\s[\u2013\u2014]\s/
 
 /** Titre affiché d'une séance : coupé avant la partie de cycle (« Corps complet »). */
 export const titreAffiche = (title) => String(title ?? '').split(SEPARATEUR_TITRE)[0].trim()

@@ -3,7 +3,7 @@
 //
 // Deux représentations des steps d'une séance de course :
 //   • COMPACTE (sortie modèle) : les répétitions de fractionné ne sont PAS
-//     aplaties — un bloc { repeat, interval, recovery } vaut N répétitions.
+//     aplaties : un bloc { repeat, interval, recovery } vaut N répétitions.
 //     C'est ce que le modèle émet (bien moins de tokens).
 //   • APLATIE (PlanStep) : un objet par lap, conforme au schéma session_steps.
 //     Dérivée en code par expand.ts, jamais émise par le modèle.
