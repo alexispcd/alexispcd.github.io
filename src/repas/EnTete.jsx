@@ -2,18 +2,10 @@ import { Box } from '@mui/material'
 import AppHeader, { HEADER_HEIGHT } from '../components/AppHeader'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { initialeDe, useCompte } from '../lib/compteCtx'
-import { ouvertDepuisCairn } from './ecran'
-
-const stockage = () => {
-  try {
-    return window.sessionStorage
-  } catch {
-    return { getItem: () => null, setItem: () => {} }
-  }
-}
+import { retourVersCairn } from '../lib/depuisCairn'
 
 // Lu une fois au chargement : le paramètre disparaît dès qu'on change d'onglet.
-const depuisCairn = ouvertDepuisCairn(window.location.search, stockage())
+const versCairn = retourVersCairn('repas-depuis-cairn')
 
 /**
  * Barre du haut d'une page de Repas, comme dans le Cairn : fond plein bg derrière,
@@ -25,7 +17,7 @@ const depuisCairn = ouvertDepuisCairn(window.location.search, stockage())
 const EnTete = ({ titre, actions, titreActions, onBack, sansCompte = false }) => {
   const { user } = useCompte()
   const navigate = useAppNavigate()
-  const retour = onBack ?? (depuisCairn ? () => window.location.assign('/') : undefined)
+  const retour = onBack ?? versCairn
 
   return (
     <>

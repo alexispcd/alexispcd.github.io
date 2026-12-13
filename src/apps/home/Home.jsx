@@ -89,6 +89,7 @@ const Home = () => {
               key={m.id}
               nom={m.name}
               description={m.description}
+              logo={m.logo}
               onClick={() => (m.externe ? window.location.assign(m.path) : navigate(m.path, { direction: 'forward' }))}
             />
           ))}

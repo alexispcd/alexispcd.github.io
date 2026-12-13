@@ -12,6 +12,7 @@ const repas = {
   externe: true,
   icon: RestaurantMenu,
   path: '/repas/?depuis=cairn',
+  logo: '/modules/repas.png', // logo de la liste des modules de l'Accueil (icône de l'app, précachée)
   routes: [],
 }
 

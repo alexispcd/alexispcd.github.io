@@ -5,11 +5,11 @@ import { ChevronDroit } from './Icones'
 
 /**
  * Ligne de la liste des modules de l'Accueil : pastille de 40 px (surface,
- * radius-inner) avec l'initiale, nom en corps-fort, description en secondaire muted,
+ * radius-inner) avec le logo du module (`logo`, chemin public) s'il en a un, sinon l'initiale, nom en corps-fort, description en secondaire muted,
  * chevron à droite. Filet line au-dessus, ligne entière touchable (44 px au moins),
  * calque ink à 6 % à l'appui, sans changement de taille.
  */
-const LigneModule = ({ nom, description, onClick, sx, ...rest }) => (
+const LigneModule = ({ nom, description, logo, onClick, sx, ...rest }) => (
   <ButtonBase
     onClick={onClick}
     sx={{
@@ -45,9 +45,12 @@ const LigneModule = ({ nom, description, onClick, sx, ...rest }) => (
         justifyContent: 'center',
         borderRadius: radius.inner,
         bgcolor: 'surface',
+        overflow: 'hidden',
       }}
     >
-      {nom?.[0]?.toUpperCase()}
+      {logo
+        ? <Box component="img" src={logo} alt="" sx={{ width: '100%', height: '100%', display: 'block' }} />
+        : nom?.[0]?.toUpperCase()}
     </Box>
     <Box component="span" sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
       <Typography variant="corps-fort" component="span">{nom}</Typography>

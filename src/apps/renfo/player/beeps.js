@@ -67,7 +67,7 @@ const DOUBLE = wavDataUri([{ freq: 880, ms: 150 }, { freq: 0, ms: 90 }, { freq: 
  * Crée la paire de sons du player.
  *
  * `unlock()` DOIT être appelé dans le geste utilisateur qui ouvre le player
- * (contrainte iOS) : il joue les deux éléments à volume nul pour les autoriser,
+ * (contrainte iOS) : il joue les deux éléments en muet pour les autoriser,
  * ce qui rend les lectures ultérieures possibles hors interaction.
  */
 export const createBeeps = () => {
@@ -81,11 +81,13 @@ export const createBeeps = () => {
 
   return {
     unlock() {
+      // `muted` et pas `volume` : iOS ignore `volume` (réglé par le système seul),
+      // les deux bips s'entendaient à l'ouverture du player, même son coupé.
       for (const el of all) {
-        el.volume = 0
+        el.muted = true
         el.play()
-          .then(() => { el.pause(); el.currentTime = 0; el.volume = 1 })
-          .catch(() => { el.volume = 1 })
+          .then(() => { el.pause(); el.currentTime = 0; el.muted = false })
+          .catch(() => { el.muted = false })
       }
     },
     /** @param {'single'|'double'} kind */

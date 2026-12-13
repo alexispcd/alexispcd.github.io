@@ -20,6 +20,15 @@ body {
   overscroll-behavior: none;
 }
 
+/* Aucune barre de défilement visible, nulle part (choix du 13 décembre 2026) :
+   le défilement reste, seule la barre est masquée. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 /* --bg et --ink : variables du thème, posées par CssBaseline (src/styles/theme.js).
    Changement de thème en 200 ms, immédiat si les animations sont réduites. */
 body {

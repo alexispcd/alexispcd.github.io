@@ -97,7 +97,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Valeur par défaut de workbox-build (**/*.{js,wasm,css,html}), la police, et
           // les logos des sources de données (public/sources) : seulement ce dossier.
-          globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'sources/*.{svg,png}'],
+          globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'sources/*.{svg,png}', 'modules/*.png'],
           // Tâches (/taches/) et Repas (/repas/) sont des PWA à part, avec leur propre service worker.
           navigateFallbackDenylist: [/^\/pepettes\//, /^\/taches\//, /^\/repas\//],
           globIgnores: ['pepettes/**', 'taches/**', 'repas/**'],

@@ -37,7 +37,6 @@ import CarteEchecGeneration from './CarteEchecGeneration'
 import CarteEchecRegeneration from './CarteEchecRegeneration'
 import FeuilleTemps from './FeuilleTemps'
 import { courseCourue } from './tempsCourse'
-import { nombreSemaines } from '../wizard/draft'
 import { phraseSuppression } from '../modifier/modifier'
 import { cles, reprendre } from '../../../lib/passage'
 import { revenir } from '../../../lib/retour'
@@ -259,12 +258,10 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     }
     actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: ici } }) })
     actions.push({ label: 'Historique des plans', onClick: () => navigate('/training/historique', { direction: 'forward' }) })
-    // Plan en cours : pastille de la semaine sélectionnée ; plan passé : titre au nom du plan.
-    setHeaderActions(actions, plan.race_name, readOnly
-      ? { titreBarre: plan.race_name }
-      : { pastille: `S${effectiveWeek} / ${nombreSemaines(plan.start_date, plan.race_date) || plan.weeks.length}` })
+    // Plan passé : titre au nom du plan.
+    setHeaderActions(actions, plan.race_name, readOnly ? { titreBarre: plan.race_name } : undefined)
     return () => setHeaderActions([])
-  }, [plan, readOnly, dashboardVisible, effectiveWeek, navigate, setHeaderActions, planId, location.pathname, location.search])
+  }, [plan, readOnly, dashboardVisible, navigate, setHeaderActions, planId, location.pathname, location.search])
 
   // ── Handlers séance ───────────────────────────────────────────────────────────
   // Rien n'est écrit avant le choix dans la feuille « Sauter ».
