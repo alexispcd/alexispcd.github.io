@@ -1,1 +1,0 @@
-var e=(e,t,n)=>{let r=new URLSearchParams(e).get(`depuis`)===`cairn`;try{return r&&t.setItem(n,`1`),r||t.getItem(n)===`1`}catch{return r}},t=()=>{try{return window.sessionStorage}catch{return{getItem:()=>null,setItem:()=>{}}}},n=n=>e(window.location.search,t(),n)?()=>window.location.assign(`/`):void 0;export{n as t};
