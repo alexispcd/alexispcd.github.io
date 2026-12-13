@@ -1,0 +1,1 @@
+import{M as e,Tr as t,kr as n,q as r}from"./MessageProvider-DBS8i2mn.js";var i=n(t(),1),a=`Cette séance n'existe plus.`,o=`Ce plan n'existe plus.`,s=()=>{let t=r(),{afficher:n}=e();return(0,i.useCallback)((e,r)=>{n(r),t(e,{replace:!0,direction:`back`})},[t,n])};export{a as n,s as r,o as t};
