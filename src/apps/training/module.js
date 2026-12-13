@@ -9,6 +9,7 @@ const training = {
   path: '/training',
   routes: [
     { path: '/training', load: () => import('./TrainingEntree'), handle: { title: 'Training', backTo: '/' } },
+    { path: '/training/historique', load: () => import('./HistoriquePlans'), handle: { title: 'Historique des plans', backTo: '/training' } },
     { path: '/training/wizard', load: () => import('./wizard/PlanWizard'), handle: { title: 'Nouveau plan', backTo: '/training' } },
     // Ancienne page des réglages : redirigée vers Sources de données (lot Src2).
     { path: '/training/settings', load: () => import('./RedirectionSources'), handle: { title: 'Sources de données', backTo: '/compte' } },

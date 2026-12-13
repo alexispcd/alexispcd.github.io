@@ -218,7 +218,7 @@ Toutes en POST, dans `supabase/functions/` ; code partagé dans `_shared/` (clie
 
 | Fonction | Entrée | Rôle |
 |---|---|---|
-| `generate-plan` | contexte wizard (course, snapshot forme, objectif, éditions passées, notes) ; `continue_plan_id` pour reprendre | Génère le plan en asynchrone, refuse (409) si un plan actif existe |
+| `generate-plan` | contexte de l'assistant (course, `source` choisie ou null, snapshot forme, objectif, dernières courses, notes) ; `continue_plan_id` (interne) pour le bloc suivant ; `retry_plan_id` pour Réessayer | Génère le plan en asynchrone par blocs de 4 semaines, refuse (409) si un plan actif existe ; échecs écrits en texte lisible dans `generation_error` |
 | `regenerate-plan` | `plan_id` ; `continue_regen` pour reprendre | Régénère la fin du plan |
 | `adapt-sessions` | `session_id` (séance sautée) | Adapte les séances suivantes |
 | `coros-match` | `session_id` | Propose les activités Coros candidates |
@@ -275,15 +275,16 @@ Contrôle d'accès par module : `requireModule` (`_shared/access.ts`) renvoie un
 - `queryActivityLapData` : splits intervalle par intervalle (params : labelId + sportType)
 - `queryDailyHealthData` / `querySleepHrv` / `queryTrainingLoadAssessment` : HRV, sommeil, charge
 
-### Wizard de génération (5 étapes, `/training/wizard`)
+### Assistant de création de plan (lot T3, 9 étapes, `/training/wizard`)
 
-Multi-étapes mobile, barre de progression, retour à chaque étape, étapes optionnelles skippables, données Coros pré-remplies.
+`wizard/PlanWizard.jsx`, une question par écran (structure W3) : pastille « 2 / 9 » dans la barre du haut, `BarreProgression` dessous, `BarreBas` « Retour » et « Continuer » (« Générer mon plan » au récap), phrase sous le bouton désactivé. Conditions, paliers, semaines et corps envoyé dans `wizard/draft.js` (pur, testé), écrans dans `wizard/etapes/`.
 
-1. **La course** : nom + type/distance (10km / semi / marathon / Trail) + date ; calcul auto du nombre de semaines ; si Trail, distance libre + D+
-2. **Ta forme / VMA** : source Coros (défaut : VO2max, seuil, VMA dérivée `≈ VO2max / 3.5`, prédiction), manuelle, ou test programmé en 1re séance
-3. **Objectif** : 3 paliers (réaliste / ambitieux / très ambitieux) calés sur la prédiction Coros et les éditions passées, saisie libre possible
-4. **Éditions précédentes** *(skippable)* : multi-select des courses passées Coros
-5. **Remarques + récapitulatif** : champ libre (blessure, contrainte…), récapitulatif avant génération
+1. **Nom** (`LigneSaisie` grande). 2. **Date** (grosse date, « dans 53 jours », `FeuilleDate`). 3. **Distance** (`Option` 5 km, 10 km, Semi, Marathon, Autre distance en km ; D+ facultatif). 4. **Début** (Aujourd'hui, Lundi prochain, Autre date ; nombre de semaines par `computeWeekBounds` de `_shared/training/weeks.ts`, importé tel quel, même découpage que le serveur). 5. **Forme** : ligne « Source » (feuille « Source de ce plan » : sources connectées, sources du catalogue à connecter, « Aucune, je saisis à la main ») ; source connectée qui donne la forme : import automatique (`getFormeSource`, fonction `${id}-fitness`), valeurs modifiables ; à connecter : « Connecter Coros » ; retour de connexion ou import en échec : « Importer mon bilan » ; sans source : saisie à la main. VMA obligatoire (10 à 25). 6. **Objectif** obligatoire : Réaliste (prédiction de la source pour la distance), Ambitieux (-2 %), Très ambitieux (-4 %), « Autre temps » avec `RouesDuree` ; sans prédiction, les roues directement. 7. **Dernières courses** facultatives, à la main (nom, distance, date, temps), écran « Ajouter une course » avec la barre « Annuler » et « Ajouter ». 8. **Remarques**. 9. **Récap** : une `LigneSaisie` par réponse, un tap ramène à l'étape et « Continuer » revient au récap.
+
+- Source par défaut : la première source connectée qui donne la forme, sinon Aucune. `source` du plan = celle choisie (vérifiée connectée par `generate-plan`), null pour Aucune.
+- Brouillon gardé en `localStorage` (`cairn.assistantPlan`, une heure au plus) seulement le temps d'une connexion lancée depuis l'étape forme ; repris et effacé au retour sur `/training/wizard`. Quitter l'assistant avec une réponse : `GardeChangements`.
+- `previous_races` : `[{ name, distance_m, date, time_sec }]`, écrites en clair dans le prompt (`formatPreviousRaces`, qui lit aussi l'ancienne forme `{ name, time }`).
+- Après « Générer mon plan » : `/training`, qui montre le plan en génération (`CarteGeneration` : « 4 semaines sur 7 », semaines écrites relues toutes les 4 s). Échec : `CarteEchecGeneration`, « Supprimer » et « Réessayer » (`retry_plan_id` : semaines effacées, même plan et mêmes réponses, génération relancée de zéro).
 
 ### Découpage hebdomadaire (zones)
 
@@ -309,10 +310,11 @@ Couleurs, définies dans `ZONE_STYLE` (`src/apps/training/constants.js:4`) et in
 
 ### Routes de Training (lot T1b)
 
-- `/training` charge `TrainingEntree.jsx` : une seule lecture et une seule barre, sans redirection ni changement d'URL. `getCurrentPlan()`, puis `getPlans()` seulement sans plan courant ; attente en `BarreAttente` `page` (`useFinAttente`, `DUREES.chargementPage`). Plan courant (en cours, en génération ou en échec) : `<PlanDashboard planInitial onPlanQuitte={relancer} />` sur place. Aucun plan : `<TrainingHome plansInitiaux />` (rien de relu, aucune barre). Échec : `PageEchecChargement` « Impossible de charger Training ». `?view=history` : `TrainingHome` sans prop, qui charge ses données (plan en cours en tête avec « Ouvrir le plan », jusqu'à T3) ; le retour de cette vue vers `/training` relit tout. `TrainingEntree` ne pose aucune action de barre du haut : chaque enfant pose les siennes.
+- `/training` charge `TrainingEntree.jsx` : une seule lecture (`getCurrentPlan()`) et une seule barre ; attente en `BarreAttente` `page` (`useFinAttente`, `DUREES.chargementPage`). Plan courant (en cours, en génération ou en échec) : `<PlanDashboard planInitial onPlanQuitte={relancer} />` sur place. Aucun plan : `<TrainingHome />`, l'écran sans plan (lot T3 : carte « Aucun plan en cours » et « Créer un plan », trois points avec les deux historiques). Échec : `PageEchecChargement` « Impossible de charger Training ». `?view=history` (ancienne adresse) renvoie vers `/training/historique`. `TrainingEntree` ne pose aucune action de barre du haut : chaque enfant pose les siennes.
+- `/training/historique` (lot T3) : `HistoriquePlans.jsx`, plans terminés ou archivés (`getPlans` : semaines, séances, séances faites), une ligne par plan avec sa `Pastille` (« Terminé » pleine, « Archivé » à contour), temps réel (`race_time_sec`) et objectif ; un tap ouvre le dashboard en lecture seule avec `state.retour`. Textes d'une ligne dans `historiquePlans.js` (testé).
 - `relancer` remet l'entrée en chargement et relit : dashboard et écran sans plan sont démontés. `PlanDashboard` l'appelle par `onPlanQuitte` après l'archivage et la suppression d'un plan en échec (sur `/training/plan/:planId`, sans la prop, il navigue vers `/training`).
 - `PlanDashboard` : `planId = planInitial?.id ?? params.planId` (même clé de semaine en `sessionStorage` sur les deux URL) ; avec `planInitial`, pas de lecture au premier passage ni de barre, « Réessayer » et `reloadPlan` relisent par `getPlan`.
-- `/training/plan/:planId` reste : plans passés, retour d'une séance (chevron `backTo` de la séance), assistant, « Ouvrir le plan » de la vue historique. Plus aucune redirection dans `TrainingHome`.
+- `/training/plan/:planId` reste : plans passés (depuis l'Historique des plans), retour d'une séance (chevron `backTo` de la séance).
 
 ### Dashboard Training (lot T1, `/training` ou `/training/plan/:planId`)
 
@@ -464,7 +466,7 @@ Bloc de `apps/home/BlocAujourdhui.jsx` entre l'en-tête et « Modules » : « Au
 
 Page `/historique` (`apps/historique/`), commune à Training et Renfo (principe « Historique des séances : une frise » du Design System, vue 12).
 
-- Entrées, toujours avec `state.retour` = chemin complet d'où l'on vient : menu de Training sans plan (`TrainingHome`, sur `/training` sans plan courant ou sur `/training?view=history`, « Historique des séances » seul), menu du dashboard (« Historique des séances » puis « Historique des plans », ex « Mes anciens plans », vers `/training?view=history`), carte-ligne de l'accueil Renfo. Rien sur l'Accueil du Cairn.
+- Entrées, toujours avec `state.retour` = chemin complet d'où l'on vient : menu de Training sans plan (`TrainingHome`, « Historique des séances » puis « Historique des plans »), menu du dashboard (« Historique des séances » puis « Historique des plans », vers `/training/historique`), carte-ligne de l'accueil Renfo. Rien sur l'Accueil du Cairn.
 - Calcul pur dans `frise.js` (`construireFrise({ seances, plans, renfo, aujourdhui })`, testé par `frise.test.js`) → `{ vide, elements }`. Un jour par ligne, d'aujourd'hui au plus ancien jour (séances, `start_date` des plans). Séance faite au jour local de `completed_at` (repli `scheduled_date`), sautée à `scheduled_date` (absente tant que la date est à venir), plusieurs le même jour : une ligne chacune, la plus récente en haut, la date sur la première. Jour vide : « Repos ». Course : titre, « 9,6 km · 5:03 /km · 48:44 » (somme des laps), « Séance réussie · effort 8 / 10 » (`VERDICT`) ; marque `faite` de la couleur de `intensityOf(type)`. Sautée : « Sautée · créneau Mer-Ven » (`ZONE_DAYS`), marque `sautee`. Renfo : `titreAffiche`, « Renfo · ≈ 35 min », « Effort 6 / 10 », marque `ink`. Mois : nom (avec l'année hors année en cours), total « 87,7 km · 12 séances » (km des courses faites, séances faites course et Renfo) ou « Aucune séance ». Filet entre un dimanche et le lundi suivant d'un même plan (rien entre deux plans, hors plan, ni au changement de mois). Jalons non touchables : « Début de [plan] » sous `start_date`, course passée avec losange, `race_name`, « Semi · 1:45:24 » (`raceDistanceLabel`, `race_time_sec`), « Course · objectif 1:38:00 ». `vide` sans aucune séance faite.
 - Page (`HistoriquePage.jsx`) : grille date 52 px (`legende`, aujourd'hui en gras `ink`), rail 10 px (marque puis trait `line` de 2 px, coupé avant un mois et en bas), contenu ; mois en `titre-section`, total en `secondaire` ; séance entière touchable (`ButtonBase`, calque de ligne) vers sa page avec `state: { retour: '/historique', retourEtat: { ...state de la frise, reprise: true } }`. Chargement `useFinAttente` et `BarreAttente` `page` ; vide : carte « Aucune séance faite » ; échec : `CarteSysteme` « Impossible de charger l'historique », « Réessayer ».
 - Position : `scrollTop` du conteneur gardé dans `sessionStorage` (`cairn-historique-scroll`, try/catch) en ouvrant une séance, relu une fois la frise affichée si l'état porte `reprise` (chevron) ou si la navigation est un POP (geste retour), effacé sinon (ouverture depuis Training ou Renfo).

@@ -1,169 +1,220 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { useConnexionSource } from '../../../hooks/useConnexionSource'
+import { useAppCtx } from '../../../lib/context'
 import { texteErreur } from '../../../lib/reseau'
-import { Box, Typography, Alert, Link } from '@mui/material'
+import { DUREES } from '../../../lib/durees'
+import { getStatutSources } from '../../../lib/sources'
+import { generatePlan } from '../../../lib/training'
+import Page from '../../../ui/Page'
 import BarreAttente from '../../../ui/BarreAttente'
 import BarreBas from '../../../ui/BarreBas'
+import BarreProgression from '../../../ui/BarreProgression'
 import Bouton from '../../../ui/Bouton'
 import GardeChangements from '../../../ui/GardeChangements'
 import { useFinAttente } from '../../../ui/useFinAttente'
-import { DUREES } from '../../../lib/durees'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
-import { space } from '../../../styles/tokens'
-import { generatePlan } from '../../../lib/training'
-import { parsePaceInput } from '../constants'
-import { emptyDraft, resolveDistanceM, resolveStartDate, stepRaison } from './draft'
-import StepRace from './steps/StepRace'
-import StepFitness from './steps/StepFitness'
-import StepGoal from './steps/StepGoal'
-import StepReview from './steps/StepReview'
+import { useMessage } from '../../../ui/useMessage'
+import {
+  ETAPE, ETAPES, buildPayload, courseVide, emptyDraft, garderPourConnexion, lireBrouillonGarde,
+  oublierBrouillonGarde, raisonCourse, sourceParDefaut, stepRaison, versCourse,
+} from './draft'
+import { EtapeDate, EtapeDebut, EtapeDistance, EtapeNom } from './etapes/EtapesCourse'
+import EtapeForme from './etapes/EtapeForme'
+import EtapeObjectif from './etapes/EtapeObjectif'
+import EtapeCourses from './etapes/EtapeCourses'
+import EtapeRemarques from './etapes/EtapeRemarques'
+import EtapeRecap from './etapes/EtapeRecap'
 
-const STEPS = [
-  { label: 'Course', Component: StepRace },
-  { label: 'Forme', Component: StepFitness },
-  { label: 'Objectif', Component: StepGoal },
-  { label: 'Récapitulatif', Component: StepReview },
-]
+const CHEMIN = '/training/wizard'
 
-const buildPayload = (d) => ({
-  start_date: resolveStartDate(d),
-  race: {
-    name: d.name.trim(),
-    date: d.date,
-    distance_m: resolveDistanceM(d),
-    elevation_m: Number(d.elevationM) > 0 ? Number(d.elevationM) : undefined,
-  },
-  goal_time_sec: d.goalSec != null && d.goalSec > 0 ? d.goalSec : undefined,
-  fitness_snapshot: {
-    source: d.source,
-    vma_kmh: Number(d.vmaKmh),
-    threshold_pace_sec: parsePaceInput(d.thresholdPace) ?? undefined,
-    vo2max: Number(d.vo2max) > 0 ? Number(d.vo2max) : undefined,
-    predictions: d.source === 'coros' && d.predictions ? d.predictions : undefined,
-  },
-  previous_races: d.previousRaces.filter((r) => r.name.trim()).length
-    ? d.previousRaces.filter((r) => r.name.trim())
-    : undefined,
-  notes: d.notes.trim() || undefined,
-})
+const COMPOSANTS = {
+  nom: EtapeNom,
+  date: EtapeDate,
+  distance: EtapeDistance,
+  debut: EtapeDebut,
+  forme: EtapeForme,
+  objectif: EtapeObjectif,
+  courses: EtapeCourses,
+  remarques: EtapeRemarques,
+  recap: EtapeRecap,
+}
 
+/** Brouillon avec la source par défaut tant que l'étape forme n'en a pas choisi. */
+const avecSource = (d, connectees) =>
+  (d.source === undefined && connectees ? { ...d, source: sourceParDefaut(connectees) } : d)
+
+/**
+ * Assistant de création de plan (lot T3, structure W3) : 9 étapes, une question par
+ * écran, pastille « 2 / 9 » dans la barre du haut, BarreProgression dessous, barre du
+ * bas « Retour » et « Continuer » (« Générer mon plan » au récap). Une réponse manquante
+ * désactive « Continuer » avec sa phrase. Le récap ramène à une étape, « Continuer »
+ * y revient directement. Le brouillon n'est gardé (localStorage) que le temps d'une
+ * connexion de source lancée depuis l'étape forme.
+ */
 const PlanWizard = () => {
   const navigate = useAppNavigate()
-  const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState(emptyDraft)
+  const { setHeaderActions } = useAppCtx()
+  const { afficher } = useMessage()
+  const connexion = useConnexionSource()
+  const raisonId = useId()
+
+  // Retour d'une connexion : brouillon et étape repris une fois, puis oubliés.
+  const [repris] = useState(lireBrouillonGarde)
+  useEffect(() => { oublierBrouillonGarde() }, [])
+  const apresConnexion = Boolean(repris)
+
+  const [step, setStep] = useState(repris?.step ?? 0)
+  const [brouillon, setBrouillon] = useState(repris?.draft ?? emptyDraft)
+  const [depuisRecap, setDepuisRecap] = useState(false)
+  const [course, setCourse] = useState(null) // course passée en cours d'ajout
+  const [connectees, setConnectees] = useState(null) // ids des sources connectées
   const [generating, setGenerating] = useState(false)
   const attenteGeneration = useFinAttente(generating)
-  const raisonId = useId()
-  const [error, setError] = useState(null)
-  const [conflictPlanId, setConflictPlanId] = useState(null)
 
-  const patch = (updates) => setDraft((d) => ({ ...d, ...updates }))
-  const { Component } = STEPS[step]
-  const isLast = step === STEPS.length - 1
-  const raison = stepRaison(step, draft)
-  const canNext = raison === null
-  // Garde : une réponse donnée ou une étape passée. Aucun effet des étapes ne modifie
-  // le brouillon, la comparaison au brouillon vide suffit.
-  const aDesReponses = step > 0 || JSON.stringify(draft) !== JSON.stringify(emptyDraft)
+  // Sources connectées du compte, relues au retour au premier plan. Un échec laisse
+  // la liste vide : l'assistant reste utilisable sans source.
+  useEffect(() => {
+    let annule = false
+    const lire = () => getStatutSources()
+      .then((s) => { if (!annule) setConnectees(s.filter((x) => x.etat === 'connectee').map((x) => x.id)) })
+      .catch((e) => {
+        console.error('[PlanWizard] sources :', e)
+        if (!annule) setConnectees((c) => c ?? [])
+      })
+    lire()
+    const surRetour = () => { if (document.visibilityState === 'visible') lire() }
+    document.addEventListener('visibilitychange', surRetour)
+    return () => { annule = true; document.removeEventListener('visibilitychange', surRetour) }
+  }, [])
 
-  const goNext = () => { if (canNext) setStep((s) => Math.min(s + 1, STEPS.length - 1)) }
-  const goPrev = () => setStep((s) => Math.max(s - 1, 0))
+  useEffect(() => {
+    setHeaderActions([], null, { pastille: `${step + 1} / ${ETAPES.length}` })
+    return () => setHeaderActions([])
+  }, [step, setHeaderActions])
+
+  const draft = avecSource(brouillon, connectees)
+  const patch = (u) => setBrouillon((d) => ({ ...avecSource(d, connectees), ...u }))
+  const ctx = { connectees: connectees ?? [] }
+  const etape = ETAPES[step]
+  const enAjout = etape === 'courses' && course != null
+  const raison = enAjout ? raisonCourse(course) : stepRaison(step, draft, ctx)
+  const estRecap = step === ETAPE.recap
+  const aDesReponses = step > 0 || JSON.stringify(brouillon) !== JSON.stringify(emptyDraft)
+
+  const aller = (n) => {
+    setStep(n)
+    setCourse(null)
+  }
 
   const handleGenerate = async () => {
     setGenerating(true)
-    setError(null)
-    setConflictPlanId(null)
     try {
-      const { plan_id } = await generatePlan(buildPayload(draft))
-      navigate(`/training/plan/${plan_id}`, { replace: true })
+      await generatePlan(buildPayload(draft))
+      // L'entrée de Training affiche le plan en génération sur sa page.
+      navigate('/training', { replace: true, direction: 'forward' })
     } catch (e) {
-      if (e.status === 409) {
-        setConflictPlanId(e.body?.plan_id ?? null)
-        setError('Un plan actif existe déjà. Archive-le ou supprime-le avant d’en créer un nouveau.')
-      } else {
-        setError(texteErreur(e, 'La génération n\'a pas pu démarrer. Réessaie.'))
-      }
       setGenerating(false)
+      afficher(e?.status === 409
+        ? 'Un plan est déjà en cours. Archive-le avant d\'en créer un nouveau.'
+        : texteErreur(e, 'La génération n\'a pas pu démarrer. Réessaie.'))
     }
   }
 
-  return (
-    <Box sx={{ height: '100%', overflowY: 'auto', pt: `${HEADER_HEIGHT}px`, display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ flex: '1 0 auto', width: '100%', maxWidth: 640, mx: 'auto', px: 2, pb: space[24] }}>
+  const continuer = () => {
+    if (raison) return
+    if (enAjout) {
+      patch({ previousRaces: [...draft.previousRaces, versCourse(course)] })
+      setCourse(null)
+      return
+    }
+    if (estRecap) { handleGenerate(); return }
+    aller(depuisRecap ? ETAPE.recap : step + 1)
+  }
 
-        {/* Progression */}
-        <Box sx={{ mt: 2, mb: 2.5 }}>
-          <Box sx={{ display: 'flex', gap: 0.75, mb: 1 }}>
-            {STEPS.map((s, i) => (
-              <Box
-                key={s.label}
-                sx={{
-                  flex: 1, height: 4, borderRadius: 2, transition: 'background .2s',
-                  bgcolor: i <= step ? 'primary.main' : 'divider',
-                }}
-              />
-            ))}
-          </Box>
-          <Typography variant="caption" color="text.secondary">
-            Étape {step + 1} / {STEPS.length} · {STEPS[step].label}
-          </Typography>
-        </Box>
+  const retour = () => {
+    if (enAjout) { setCourse(null); return }
+    aller(Math.max(0, step - 1))
+  }
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
-            {error}
-            {conflictPlanId && (
-              <Box sx={{ mt: 0.5 }}>
-                <Link component="button" type="button" onClick={() => navigate(`/training/plan/${conflictPlanId}`)}>
-                  Ouvrir le plan actif
-                </Link>
-              </Box>
-            )}
-          </Alert>
-        )}
+  const goTo = (n) => {
+    setDepuisRecap(true)
+    aller(n)
+  }
 
-        <Component draft={draft} patch={patch} goTo={setStep} />
+  // Connexion d'une source depuis l'étape forme : le brouillon part en localStorage,
+  // le retour ramène ici (CHEMIN), à cette étape.
+  const connecter = async (id) => {
+    garderPourConnexion({ ...draft, source: id }, step)
+    const { ok } = await connexion.lancer(id, CHEMIN)
+    if (!ok) oublierBrouillonGarde()
+  }
 
-      </Box>
+  const Etape = COMPOSANTS[etape]
+  const libellePrincipal = enAjout ? 'Ajouter' : estRecap ? 'Générer mon plan' : 'Continuer'
 
-      <BarreBas phrase={attenteGeneration.visible ? null : raison} phraseId={raisonId}>
-        {attenteGeneration.visible
-          ? (
-            <BarreAttente
-              place="barre"
-              phrase="Génération de ton plan"
-              duree={DUREES.actionCourte}
-              {...attenteGeneration}
-              sx={{ flex: 1, minWidth: 0 }}
-            />
-          )
-          : (
-            <>
-              {step > 0 && (
-                <Bouton variante="chip" onClick={goPrev} sx={{ flex: 1, minWidth: 0 }}>
-                  Retour
-                </Bouton>
-              )}
-              <Bouton
-                variante="ink"
-                onClick={isLast ? handleGenerate : goNext}
-                disabled={!canNext}
-                raisonDansBarre
-                aria-describedby={canNext ? undefined : raisonId}
-                sx={{ flex: 2, minWidth: 0 }}
-              >
-                {isLast ? 'Générer mon plan' : 'Continuer'}
+  const barre = (
+    <BarreBas phrase={attenteGeneration.visible ? null : raison} phraseId={raisonId}>
+      {attenteGeneration.visible
+        ? (
+          <BarreAttente
+            place="barre"
+            phrase="Lancement de la génération"
+            duree={DUREES.actionCourte}
+            {...attenteGeneration}
+            sx={{ flex: 1, minWidth: 0 }}
+          />
+        )
+        : (
+          <>
+            {(step > 0 || enAjout) && (
+              <Bouton variante="chip" onClick={retour} sx={{ flex: 1, minWidth: 0 }}>
+                {enAjout ? 'Annuler' : 'Retour'}
               </Bouton>
-            </>
-          )}
-      </BarreBas>
+            )}
+            <Bouton
+              variante="ink"
+              onClick={continuer}
+              disabled={Boolean(raison)}
+              raisonDansBarre
+              aria-describedby={raison ? raisonId : undefined}
+              sx={{ flex: 2, minWidth: 0 }}
+            >
+              {libellePrincipal}
+            </Bouton>
+          </>
+        )}
+    </BarreBas>
+  )
+
+  return (
+    <>
+      {/* Remontée à chaque étape : la page repart du haut. */}
+      <Page key={`${step}-${enAjout}`} bas={barre}>
+        <BarreProgression
+          valeur={step + 1}
+          max={ETAPES.length}
+          label={`Étape ${step + 1} sur ${ETAPES.length}`}
+        />
+        <Etape
+          draft={draft}
+          patch={patch}
+          goTo={goTo}
+          connectees={connectees}
+          apresConnexion={apresConnexion}
+          connexion={connexion}
+          onConnecter={connecter}
+          course={course}
+          setCourse={setCourse}
+          onAjouter={() => setCourse(courseVide)}
+        />
+      </Page>
 
       <GardeChangements
-        actif={aDesReponses && !generating}
+        actif={aDesReponses && !generating && !connexion.enCours}
         titre="Tes réponses ne seront pas gardées."
         action="Quitter l'assistant"
       />
-    </Box>
+    </>
   )
 }
 

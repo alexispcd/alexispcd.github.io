@@ -17,6 +17,44 @@ function fmtTime(sec: number): string {
     : `${m}:${String(s).padStart(2, "0")}`
 }
 
+/** Temps de course : "46:16" ou "1:38:56". */
+function fmtChrono(sec: number): string {
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = Math.round(sec % 60)
+  const deux = (n: number) => String(n).padStart(2, "0")
+  return h > 0 ? `${h}:${deux(m)}:${deux(s)}` : `${m}:${deux(s)}`
+}
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+/** "2026-04-12" → "12 avril 2026", sinon la chaîne telle quelle. */
+function fmtDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
+  return m ? `${Number(m[3])} ${MOIS[Number(m[2]) - 1]} ${m[1]}` : iso
+}
+
+/**
+ * Courses précédentes en clair, une par ligne : « 10 km du 12 avril 2026 (Pr Vannes) en 46:16 ».
+ * Lit la forme de l'assistant (lot T3 : name, distance_m, date, time_sec) et l'ancienne
+ * (name, time) des plans déjà créés. Liste vide ou illisible : null.
+ */
+export function formatPreviousRaces(races: unknown): string | null {
+  if (!Array.isArray(races) || races.length === 0) return null
+  const lignes = races.flatMap((r) => {
+    if (!r || typeof r !== "object") return []
+    const c = r as Record<string, unknown>
+    const morceaux: string[] = []
+    if (typeof c.distance_m === "number" && c.distance_m > 0) morceaux.push(`${(c.distance_m / 1000).toFixed(c.distance_m % 1000 ? 2 : 0)} km`)
+    if (typeof c.date === "string" && c.date) morceaux.push(`du ${fmtDate(c.date)}`)
+    if (typeof c.name === "string" && c.name.trim()) morceaux.push(morceaux.length ? `(${c.name.trim()})` : c.name.trim())
+    if (typeof c.time_sec === "number" && c.time_sec > 0) morceaux.push(`en ${fmtChrono(c.time_sec)}`)
+    else if (typeof c.time === "string" && c.time.trim()) morceaux.push(`en ${c.time.trim()}`)
+    return morceaux.length ? [`  - ${morceaux.join(" ")}`] : []
+  })
+  return lignes.length ? lignes.join("\n") : null
+}
+
 export interface PriorWeek {
   week_number: number
   block: string | null
@@ -79,7 +117,8 @@ export function buildChunkUserPrompt(
     lines.push(`  Prédictions : ${JSON.stringify(s.predictions)}`)
   }
   if (input.goal_time_sec) lines.push("", `Objectif chrono : ${fmtTime(input.goal_time_sec)} (${input.goal_time_sec} s)`)
-  if (input.previous_races) lines.push(`Courses précédentes : ${JSON.stringify(input.previous_races)}`)
+  const courses = formatPreviousRaces(input.previous_races)
+  if (courses) lines.push("Courses précédentes (résultats réels de l'athlète) :", courses)
   if (input.notes) lines.push(`Remarques de l'athlète : ${input.notes}`)
 
   lines.push(

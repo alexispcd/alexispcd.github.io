@@ -18,6 +18,7 @@ import { persistPlan } from "../_shared/training/persist.ts"
 import { expandPlan } from "../_shared/training/expand.ts"
 import { computeWeekBounds, dayTs, todayISO, type WeekBounds } from "../_shared/training/weeks.ts"
 import { aUneConnexion } from "../_shared/sources/connexions.ts"
+import { getSource } from "../_shared/sources/catalog.ts"
 import type { GeneratedPlan, GenerateInput } from "./types.ts"
 
 const MODEL = "claude-sonnet-4-6"
@@ -31,6 +32,13 @@ const MAX_TOKENS = 8000
 const TASK_TIMEOUT_MS = 120_000
 
 const json = (status: number, body: unknown) => Response.json(body, { status })
+
+// Messages d'échec lisibles, écrits sur le plan et affichés tels quels sur sa page
+// (lot T3). Le détail technique reste dans les journaux.
+const ECHEC_REGLES = "Le plan proposé ne respectait pas les règles, même après une deuxième tentative. Tes réponses sont gardées."
+const ECHEC_DELAI = "La génération a pris trop de temps. Tes réponses sont gardées."
+const ECHEC_AUTRE = "La génération n'a pas abouti. Tes réponses sont gardées."
+const MESSAGE_DELAI = "Génération trop longue"
 
 /** Date de début effective : start_date fournie (>= aujourd'hui) sinon aujourd'hui. */
 function planStartDate(input: GenerateInput, todayStr: string): string {
@@ -71,7 +79,8 @@ function validateInput(input: unknown): string | null {
 
   const f = i.fitness_snapshot
   if (!f || typeof f !== "object") return "fitness_snapshot requis"
-  if (f.source !== "coros" && f.source !== "manual") return "fitness_snapshot.source invalide"
+  if (f.source !== "manual" && !getSource(f.source)) return "fitness_snapshot.source invalide"
+  if (i.source != null && !getSource(i.source)) return "source inconnue"
   if (typeof f.vma_kmh !== "number" || f.vma_kmh <= 0) return "fitness_snapshot.vma_kmh invalide"
 
   // Comparaisons sur la date calendaire seule (dayTs), jamais sur un instant.
@@ -224,7 +233,7 @@ async function runChunkAndChain(
       }
       if (errors.length) {
         console.error(`[generate-plan] ${planId} chunk ${start}-${end} invalide après retry :`, errors.slice(0, 8))
-        await setError(`Chunk ${start}-${end} invalide : ${errors.slice(0, 6).join(" | ")}`)
+        await setError(ECHEC_REGLES)
         return
       }
 
@@ -243,11 +252,11 @@ async function runChunkAndChain(
         console.log(`[generate-plan] ${planId} chunk ${start}-${end}/${total} ok en ${Date.now() - t0} ms → chaînage`)
         await selfInvokeContinue(planId)
       }
-    })(), TASK_TIMEOUT_MS, "Génération trop longue, réessayez")
+    })(), TASK_TIMEOUT_MS, MESSAGE_DELAI)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error(`[generate-plan] ${planId} erreur (${Date.now() - t0} ms) :`, message)
-    await setError(message)
+    await setError(message === MESSAGE_DELAI ? ECHEC_DELAI : ECHEC_AUTRE)
   }
 }
 
@@ -296,6 +305,36 @@ async function handleRequest(req: Request): Promise<Response> {
   const denied = await requireModule(supabaseAdmin, user.id, "training")
   if (denied) return denied
 
+  // ── Réessayer après un échec (lot T3) : même plan, mêmes réponses, de zéro ──
+  if (body?.retry_plan_id) {
+    const planId = String(body.retry_plan_id)
+    const { data: row } = await supabaseAdmin
+      .from("training_plans")
+      .select("id, user_id, status, start_date, race_name, race_date, race_distance_m, race_elevation_m, goal_time_sec, fitness_snapshot, previous_races, notes, generation_status")
+      .eq("id", planId)
+      .eq("user_id", user.id)
+      .maybeSingle()
+    if (!row) return json(404, { error: "Plan introuvable" })
+    // « generating » compris : la page propose Réessayer quand la génération dépasse son délai.
+    if (row.status !== "active" || row.generation_status === "ready") return json(409, { error: "Ce plan ne peut pas être régénéré" })
+    const input = inputFromPlanRow(row)
+    if (dayTs(input.race.date) < dayTs(todayISO())) return json(400, { error: "race.date est dans le passé" })
+
+    // Les semaines déjà écrites partent (séances et étapes en cascade), puis tout repart du premier bloc.
+    const { error: delError } = await supabaseAdmin.from("training_weeks").delete().eq("plan_id", planId)
+    if (delError) {
+      console.error("[generate-plan] retry delete weeks:", JSON.stringify(delError))
+      return json(500, { error: "Impossible de relancer la génération" })
+    }
+    const startDate = planStartDate(input, todayISO())
+    await supabaseAdmin.from("training_plans").update({
+      generation_status: "generating", generation_error: null, summary: null, start_date: startDate,
+    }).eq("id", planId)
+
+    EdgeRuntime.waitUntil(runChunkAndChain(supabaseAdmin, planId, user.id, { ...input, start_date: startDate }))
+    return json(200, { plan_id: planId })
+  }
+
   const inputError = validateInput(body)
   if (inputError) return json(400, { error: inputError })
   const input = body as unknown as GenerateInput
@@ -309,8 +348,20 @@ async function handleRequest(req: Request): Promise<Response> {
     .maybeSingle()
   if (active) return json(409, { error: "Un plan actif existe déjà", plan_id: active.id })
 
-  // Source de données du plan : Coros si le compte y est connecté, sinon aucune.
-  const source = (await aUneConnexion(supabaseAdmin, user.id, "coros")) ? "coros" : null
+  // Source de données du plan (lot T3) : celle choisie dans l'assistant, qui doit être
+  // connectée ; null pour « Aucune ». Sans le champ (ancien client) : Coros si le compte
+  // y est connecté, sinon aucune.
+  let source: string | null
+  if (input.source === undefined) {
+    source = (await aUneConnexion(supabaseAdmin, user.id, "coros")) ? "coros" : null
+  } else if (input.source === null) {
+    source = null
+  } else {
+    if (!(await aUneConnexion(supabaseAdmin, user.id, input.source))) {
+      return json(400, { error: "Source non connectée" })
+    }
+    source = input.source
+  }
 
   const planRow = {
     user_id: user.id,

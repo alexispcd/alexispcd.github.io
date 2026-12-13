@@ -18,18 +18,34 @@ export const getActivePlan = async () => {
   return data
 }
 
-/** Historique : plans terminés / archivés + nombre de semaines. */
+/**
+ * Historique des plans (lot T3) : plans terminés ou archivés, du plus récent au plus
+ * ancien par date de course, avec le nombre de semaines, de séances et de séances faites.
+ */
 export const getPlans = async () => {
   const { data, error } = await supabase
     .from('training_plans')
-    .select('*, training_weeks(count)')
+    .select('*, training_weeks(count), seances:training_sessions(count), faites:training_sessions(count)')
     .in('status', ['completed', 'archived'])
+    .eq('faites.status', 'done')
     .order('race_date', { ascending: false })
   if (error) throw error
-  return (data ?? []).map(({ training_weeks, ...plan }) => ({
+  return (data ?? []).map(({ training_weeks, seances, faites, ...plan }) => ({
     ...plan,
     week_count: training_weeks?.[0]?.count ?? 0,
+    session_count: seances?.[0]?.count ?? 0,
+    done_count: faites?.[0]?.count ?? 0,
   }))
+}
+
+/** Nombre de semaines déjà écrites d'un plan (avancement de la génération). */
+export const countPlanWeeks = async (planId) => {
+  const { count, error } = await supabase
+    .from('training_weeks')
+    .select('id', { count: 'exact', head: true })
+    .eq('plan_id', planId)
+  if (error) throw error
+  return count ?? 0
 }
 
 // Séance lue avec ses étapes : étapes triées, km prévus et durée estimée.
@@ -320,6 +336,9 @@ export const resetSession = async (sessionId) => {
 
 /** Lance la génération d'un plan. payload = GenerateInput. → { plan_id } */
 export const generatePlan = (payload) => callFunction('generate-plan', payload)
+
+/** Relance de zéro la génération d'un plan en échec, mêmes réponses. → { plan_id } */
+export const retryPlanGeneration = (planId) => callFunction('generate-plan', { retry_plan_id: planId })
 
 /** Régénère les semaines restantes. → { plan_id } */
 export const regeneratePlan = (planId) => callFunction('regenerate-plan', { plan_id: planId })

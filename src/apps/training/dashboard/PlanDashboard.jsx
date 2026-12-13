@@ -3,10 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { texteErreur } from '../../../lib/reseau'
 import { useMessage } from '../../../ui/useMessage'
-import { Box, Typography, Button, Alert } from '@mui/material'
-import Autorenew from '@mui/icons-material/Autorenew'
-import ErrorOutlined from '@mui/icons-material/ErrorOutlined'
-import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
+import { Box, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import { useAppCtx } from '../../../lib/context'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
@@ -24,7 +21,7 @@ import TableauSeances from '../../../ui/TableauSeances'
 import {
   getPlan, subscribeToPlan,
   skipSession, adaptSessions,
-  regeneratePlan, archivePlan, deletePlan, generatePlan, countUpcomingOnWatch,
+  regeneratePlan, archivePlan, deletePlan, retryPlanGeneration, countUpcomingOnWatch,
 } from '../../../lib/training'
 import {
   formatGoalTime, daysUntil, currentWeekNumber, cleanText, onWatchWarning, todayISO,
@@ -35,6 +32,8 @@ import {
 } from './vueSemaine'
 import { useEnvoiMontre } from '../session/useEnvoiMontre'
 import SkipSheet from '../session/SkipSheet'
+import CarteGeneration from './CarteGeneration'
+import CarteEchecGeneration from './CarteEchecGeneration'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
@@ -102,8 +101,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     echec: 'Le plan n\'a pas pu être archivé. Réessaie.',
   })
   const relance = useAction({
-    attente: 'Génération de ton plan', duree: DUREES.actionCourte,
+    attente: 'Relance de la génération', duree: DUREES.actionCourte,
     echec: 'La génération n\'a pas pu redémarrer. Réessaie.',
+  })
+  const suppressionEchec = useAction({
+    attente: 'Suppression du plan', duree: DUREES.actionCourte,
+    echec: 'Le plan n\'a pas pu être supprimé. Réessaie.',
   })
 
   const echec = (e, phrase) => afficher(texteErreur(e, phrase))
@@ -205,7 +208,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
       actions.push({ label: 'Archiver ce plan', onClick: () => setArchiveOuverte(true) })
     }
     actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: `${location.pathname}${location.search}` } }) })
-    actions.push({ label: 'Historique des plans', onClick: () => navigate('/training?view=history', { direction: 'forward' }) })
+    actions.push({ label: 'Historique des plans', onClick: () => navigate('/training/historique', { direction: 'forward' }) })
     // Plan en cours : pastille de la semaine sélectionnée ; plan passé : titre au nom du plan.
     setHeaderActions(actions, plan.race_name, readOnly
       ? { titreBarre: plan.race_name }
@@ -310,33 +313,21 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     }
   }
 
+  // Réessayer (lot T3) : même plan, mêmes réponses, semaines effacées et génération
+  // relancée de zéro par generate-plan ; la page repasse sur la carte d'avancement.
   const doRetry = async () => {
-    const { ok, valeur } = await relance.lancer(async () => {
-      const payload = {
-        race: {
-          name: plan.race_name,
-          date: plan.race_date,
-          distance_m: plan.race_distance_m,
-          elevation_m: plan.race_elevation_m ?? undefined,
-        },
-        fitness_snapshot: plan.fitness_snapshot,
-        goal_time_sec: plan.goal_time_sec ?? undefined,
-        previous_races: plan.previous_races ?? undefined,
-        notes: plan.notes ?? undefined,
-      }
-      await deletePlan(planId)
-      const { plan_id } = await generatePlan(payload)
-      return plan_id
+    const { ok } = await relance.lancer(async () => {
+      await retryPlanGeneration(planId)
+      return reloadPlan()
     })
-    if (ok) navigate(`/training/plan/${valeur}`, { replace: true })
+    if (ok) setGenTimedOut(false)
   }
 
   const doDeleteErrored = async () => {
-    try {
-      await deletePlan(planId)
-      if (onPlanQuitte) onPlanQuitte()
-      else navigate('/training')
-    } catch (e) { echec(e, 'Le plan n\'a pas pu être supprimé. Réessaie.') }
+    const { ok } = await suppressionEchec.lancer(() => deletePlan(planId))
+    if (!ok) return
+    if (onPlanQuitte) onPlanQuitte()
+    else navigate('/training')
   }
 
   // ── États de rendu ────────────────────────────────────────────────────────────
@@ -353,30 +344,26 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   }
 
   const generating = regenBusy || plan.generation_status === 'generating'
+  if (generating && !genTimedOut && !regenBusy) return <CarteGeneration plan={plan} />
   if (generating && !genTimedOut) {
-    const isRegen = regenBusy
+    // Régénération (menu du plan) : attente sans fin, jusqu'à T4.
     return (
       <Box sx={{
         height: '100%', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
         pt: `${HEADER_HEIGHT}px`, px: 3, gap: 3, textAlign: 'center',
       }}>
-        {/* Attente sans fin tant que ça génère ; la vraie barre par semaines viendra en T3. */}
         <BarreAttente
           place="page"
-          phrase={isRegen ? 'Régénération de ton plan' : 'Génération de ton plan'}
+          phrase="Régénération de ton plan"
           duree={DUREES.generationPlan}
           visible
           sx={{ height: 'auto' }}
         />
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="corps-fort">
-            {isRegen ? 'Régénération de ton plan' : 'Génération de ton plan'}
-          </Typography>
+          <Typography variant="corps-fort">Régénération de ton plan</Typography>
           <Typography variant="secondaire" sx={{ color: 'muted', maxWidth: 320 }}>
-            {isRegen
-              ? 'Tu peux fermer l\'app, la régénération continue.'
-              : 'Tu peux fermer l\'app, la génération continue.'}
+            Tu peux fermer l'app, la régénération continue.
           </Typography>
         </Box>
       </Box>
@@ -386,31 +373,14 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   if (plan.generation_status === 'error' || (generating && genTimedOut)) {
     const timedOut = generating && genTimedOut
     return (
-      <Box sx={{ height: '100%', overflowY: 'auto', pt: `${HEADER_HEIGHT}px` }}>
-        <Box sx={{ maxWidth: 520, mx: 'auto', px: 2, pt: 3, textAlign: 'center' }}>
-          <ErrorOutlined sx={{ fontSize: 40, color: 'error.main', mb: 1 }} />
-          <Typography variant="h6" fontWeight={700} gutterBottom>
-            {timedOut ? 'Génération trop longue' : 'Génération échouée'}
-          </Typography>
-          <Alert severity="error" sx={{ textAlign: 'left', mb: 3 }}>
-            {timedOut
-              ? 'La génération dépasse le délai attendu (plus de 6 minutes). Réessaie ou supprime ce plan.'
-              : (plan.generation_error ?? 'Une erreur est survenue lors de la génération du plan.')}
-          </Alert>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Button fullWidth color="inherit" startIcon={<DeleteOutlined />} onClick={doDeleteErrored} disabled={relance.barre.visible}>
-              Supprimer
-            </Button>
-            {relance.barre.visible
-              ? <BarreAttente place="barre" {...relance.barre} sx={{ flex: 1, minWidth: 0 }} />
-              : (
-                <Button fullWidth variant="contained" startIcon={<Autorenew />} onClick={doRetry}>
-                  Réessayer
-                </Button>
-              )}
-          </Box>
-        </Box>
-      </Box>
+      <CarteEchecGeneration
+        message={timedOut
+          ? 'La génération dépasse le délai attendu. Tes réponses sont gardées.'
+          : (plan.generation_error || 'La génération n\'a pas abouti. Tes réponses sont gardées.')}
+        onSupprimer={doDeleteErrored}
+        onReessayer={doRetry}
+        action={relance.barre.visible ? relance : suppressionEchec}
+      />
     )
   }
 

@@ -41,3 +41,9 @@ export const getPlansDeSource = async (id) => {
   if (error) throw error
   return (data ?? []).map((p) => p.race_name).filter(Boolean)
 }
+
+/**
+ * Forme du jour lue chez la source (fonction `${id}-fitness`, coros-fitness seule
+ * aujourd'hui). -> { vo2max, threshold_pace, vma_derived, predictions, running_level }
+ */
+export const getFormeSource = (id) => callFunction(`${id}-fitness`, undefined)
