@@ -19,8 +19,8 @@ import { useTirerActualiser } from '../ui/useTirerActualiser'
 import ProchainRepas from './ProchainRepas'
 import FeuilleChoix from './FeuilleChoix'
 import FeuilleRepas from './FeuilleRepas'
-import { HAUTEUR_BARRE } from './ecran'
-import { useBarre, useEspaceBarre } from './useBarre'
+import { HAUTEUR_BARRE } from '../ui/barreFlottante'
+import { useBarre, useEspaceBarre } from '../ui/useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
   JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant, moinsUnePart, ouvertAuPlacement,

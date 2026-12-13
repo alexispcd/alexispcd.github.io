@@ -1,6 +1,6 @@
 import Page from '../ui/Page'
 import EnTete from './EnTete'
-import { useEspaceBarre } from './useBarre'
+import { useEspaceBarre } from '../ui/useBarre'
 import ActualiserRepas from './ActualiserRepas'
 import { actualiser } from './magasin'
 

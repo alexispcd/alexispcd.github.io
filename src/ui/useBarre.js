@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { SPACE_BAS } from '../styles/tokens'
-import { HAUTEUR_BARRE, placementBarre, rayonEcran } from './ecran'
+import { HAUTEUR_BARRE, placementBarre, rayonEcran } from './barreFlottante'
 
 // Marge basse de la zone sûre en px, lue sur un témoin gardé dans la page (env() ne
 // se lit pas en JavaScript). Sur iPhone, une app installée peut démarrer avec une

@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { focusContourInterieur } from '../ui/appui'
 import { SPACE_BAS, textStyles } from '../styles/tokens'
 import { EASE, avecRetour } from '../styles/motion'
-import { HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './ecran'
-import { useBarre } from './useBarre'
+import { HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from '../ui/barreFlottante'
+import { useBarre } from '../ui/useBarre'
 import { ONGLETS } from './onglets'
 
 const RAYON_PASTILLE = RAYON_BARRE - MARGE_BARRE
