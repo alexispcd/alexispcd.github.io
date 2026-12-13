@@ -1,0 +1,1 @@
+import{A as e,K as t,Or as n,wr as r}from"./MessageProvider-CixNO1pw.js";var i=n(r(),1),a=`Cette séance n'existe plus.`,o=`Ce plan n'existe plus.`,s=()=>{let n=t(),{afficher:r}=e();return(0,i.useCallback)((e,t)=>{r(t),n(e,{replace:!0,direction:`back`})},[n,r])};export{a as n,s as r,o as t};

@@ -1,0 +1,1 @@
+var e=e=>({retourEtat:e.state??null}),t=e=>e.state?.retourEtat??null,n=(e,t,n,r={})=>{t.key===`default`?e(n,{replace:!0,direction:`back`,...r}):e(-1,{direction:`back`})};export{e as n,n as r,t};
