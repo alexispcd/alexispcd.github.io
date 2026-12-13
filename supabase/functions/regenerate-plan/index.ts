@@ -14,6 +14,10 @@ import { validatePlan } from "../_shared/training/validate.ts"
 import { persistPlan } from "../_shared/training/persist.ts"
 import { expandPlan } from "../_shared/training/expand.ts"
 import { computeWeekBounds, dayTs, todayISO, type WeekBounds } from "../_shared/training/weeks.ts"
+import {
+  consigneModifications, lireModifications, plageRegeneration, toucheAllures, type Modifications, type PlanActuel,
+} from "../_shared/training/modification.ts"
+import { aUneConnexion } from "../_shared/sources/connexions.ts"
 import type { GeneratedPlan } from "../_shared/training/types.ts"
 import { buildRegenChunkPrompt, formatHistory } from "./prompt.ts"
 
@@ -23,6 +27,16 @@ const MAX_TOKENS = 8000
 const TASK_TIMEOUT_MS = 120_000
 
 const json = (status: number, body: unknown) => Response.json(body, { status })
+
+// Échecs écrits dans generation_error et affichés tels quels sur le dashboard : texte
+// pour l'utilisateur, le détail technique part dans les journaux (règle des erreurs).
+const ECHEC_REGLES = "Les semaines proposées ne respectaient pas les règles, même après une deuxième tentative."
+const ECHEC_DELAI = "La régénération a pris trop de temps."
+const ECHEC_AUTRE = "La régénération n'a pas abouti."
+const MESSAGE_DELAI = "Régénération trop longue"
+// Consigne d'une reprise : les changements d'origine ne sont plus connus, les
+// données du plan sont déjà à jour.
+const CONSIGNE_REPRISE = consigneModifications({}, {} as PlanActuel)
 
 async function timed<T>(planId: string, phase: string, fn: () => Promise<T>): Promise<T> {
   const t0 = Date.now()
@@ -38,8 +52,6 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
   const guard = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms) })
   return Promise.race([p, guard]).finally(() => clearTimeout(timer))
 }
-
-interface WeekRow { week_number: number; start_date: string | null; block: string | null; focus: string | null }
 
 async function generateAndParse(system: string, messages: Array<{ role: "user" | "assistant"; content: string }>) {
   const text = await anthropicSimple({ model: MODEL, max_tokens: MAX_TOKENS, system, messages })
@@ -117,9 +129,13 @@ async function runRegenChunk(
   userId: string,
   currentWeek: number,
   lastWeek: number,
+  consigne: string,
 ): Promise<void> {
+  // regen_from_week reste posé : « Réessayer » reprend au premier bloc manquant.
   const setError = (message: string) =>
     admin.from("training_plans").update({ generation_status: "error", generation_error: message }).eq("id", planId)
+  const setReady = () =>
+    admin.from("training_plans").update({ generation_status: "ready", generation_error: null, regen_from_week: null }).eq("id", planId)
 
   const t0 = Date.now()
   try {
@@ -129,7 +145,7 @@ async function runRegenChunk(
         .select("start_date, race_name, race_date, race_distance_m, race_elevation_m, goal_time_sec, fitness_snapshot, notes")
         .eq("id", planId)
         .single()
-      if (!plan) { await setError("Plan introuvable en cours de régénération"); return }
+      if (!plan) { console.error(`[regenerate-plan] ${planId} plan introuvable en cours de régénération`); return }
 
       const todayStr = todayISO()
       const raceDateStr = plan.race_date as string
@@ -148,7 +164,7 @@ async function runRegenChunk(
       const chunkStart = currentWeek + done
       const chunkEnd = Math.min(chunkStart + CHUNK_WEEKS - 1, lastWeek)
       if (chunkStart > lastWeek) {
-        await admin.from("training_plans").update({ generation_status: "ready" }).eq("id", planId)
+        await setReady()
         return
       }
 
@@ -161,7 +177,7 @@ async function runRegenChunk(
 
       const system = buildPlanSystemPrompt()
       const userPrompt = buildRegenChunkPrompt(
-        plan as never, currentWeek, lastWeek, chunkStart, chunkEnd, chunkBounds, historyText, regeneratedText, todayStr,
+        plan as never, currentWeek, lastWeek, chunkStart, chunkEnd, chunkBounds, historyText, regeneratedText, todayStr, consigne,
       )
 
       const finalizeWeeks = (p: GeneratedPlan) => {
@@ -190,7 +206,7 @@ async function runRegenChunk(
       }
       if (errors.length) {
         console.error(`[regenerate-plan] ${planId} chunk ${chunkStart}-${chunkEnd} invalide après retry :`, errors.slice(0, 8))
-        await setError(`Régénération chunk ${chunkStart}-${chunkEnd} invalide : ${errors.slice(0, 6).join(" | ")}`)
+        await setError(ECHEC_REGLES)
         return
       }
 
@@ -198,17 +214,17 @@ async function runRegenChunk(
         persistPlan(admin, planId, userId, expandPlan(regen)))
 
       if (chunkEnd >= lastWeek) {
-        await admin.from("training_plans").update({ generation_status: "ready" }).eq("id", planId)
+        await setReady()
         console.log(`[regenerate-plan] ${planId} régénéré (semaines ${currentWeek} à ${lastWeek}) — dernier chunk ${chunkStart}-${chunkEnd}`)
       } else {
         console.log(`[regenerate-plan] ${planId} chunk ${chunkStart}-${chunkEnd}/${lastWeek} ok en ${Date.now() - t0} ms → chaînage`)
-        await selfInvokeContinue({ continue_regen: { plan_id: planId, current: currentWeek, last: lastWeek } })
+        await selfInvokeContinue({ continue_regen: { plan_id: planId, current: currentWeek, last: lastWeek, consigne } })
       }
-    })(), TASK_TIMEOUT_MS, "Régénération trop longue, réessayez")
+    })(), TASK_TIMEOUT_MS, MESSAGE_DELAI)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error(`[regenerate-plan] ${planId} erreur (${Date.now() - t0} ms) :`, message)
-    await setError(message)
+    await setError(message === MESSAGE_DELAI ? ECHEC_DELAI : ECHEC_AUTRE)
   }
 }
 
@@ -233,7 +249,7 @@ async function handleRequest(req: Request): Promise<Response> {
   if (body?.continue_regen) {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     if (authHeader !== `Bearer ${serviceKey}`) return json(401, { error: "Unauthorized (continuation)" })
-    const c = body.continue_regen as { plan_id: string; current: number; last: number }
+    const c = body.continue_regen as { plan_id: string; current: number; last: number; consigne?: string }
     const { data: row } = await supabaseAdmin
       .from("training_plans")
       .select("user_id, generation_status")
@@ -241,7 +257,7 @@ async function handleRequest(req: Request): Promise<Response> {
       .single()
     if (!row) return json(404, { error: "Plan introuvable" })
     if (row.generation_status !== "generating") return json(200, { ok: true, skipped: true })
-    EdgeRuntime.waitUntil(runRegenChunk(supabaseAdmin, c.plan_id, row.user_id as string, c.current, c.last))
+    EdgeRuntime.waitUntil(runRegenChunk(supabaseAdmin, c.plan_id, row.user_id as string, c.current, c.last, c.consigne ?? CONSIGNE_REPRISE))
     return json(200, { ok: true })
   }
 
@@ -261,62 +277,85 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const { data: plan, error: planErr } = await supabaseAdmin
     .from("training_plans")
-    .select("id, status, generation_status, race_date")
+    .select("id, status, generation_status, regen_from_week, start_date, race_name, race_date, race_distance_m, race_elevation_m, goal_time_sec, fitness_snapshot, notes")
     .eq("id", planId)
     .eq("user_id", user.id)
     .single()
   if (planErr || !plan) return json(404, { error: "Plan introuvable" })
-  if (plan.status !== "active") return json(409, { error: "Le plan n'est pas actif" })
-  if (plan.generation_status === "generating") return json(409, { error: "Génération déjà en cours" })
+  if (plan.status !== "active") return json(409, { error: "Ce plan n'est plus en cours." })
+  // Reprise acceptée aussi en `generating` : le front la propose après 6 min sans fin
+  // (chaîne coupée) ; elle repart des semaines déjà écrites.
+  if (plan.generation_status === "generating" && body.reprendre !== true) {
+    return json(409, { error: "Une génération est déjà en cours." })
+  }
 
   const todayStr = todayISO()
-  if (plan.race_date && dayTs(plan.race_date) < dayTs(todayStr)) {
-    return json(400, { error: "La course est déjà passée" })
+  if (dayTs(plan.race_date) < dayTs(todayStr)) return json(400, { error: "La course est déjà passée." })
+
+  // ── Réessayer après une régénération échouée : reprise au premier bloc manquant ──
+  if (body.reprendre === true) {
+    if (plan.generation_status === "ready" || plan.regen_from_week == null) {
+      return json(409, { error: "Aucune régénération à reprendre." })
+    }
+    const from = plan.regen_from_week as number
+    const last = computeWeekBounds((plan.start_date as string | null) ?? todayStr, plan.race_date).length
+    const { error } = await supabaseAdmin
+      .from("training_plans")
+      .update({ generation_status: "generating", generation_error: null })
+      .eq("id", planId)
+    if (error) {
+      console.error("[regenerate-plan] reprise statut:", error.message)
+      return json(500, { error: "La régénération n'a pas pu reprendre." })
+    }
+    EdgeRuntime.waitUntil(runRegenChunk(supabaseAdmin, planId, user.id, from, last, CONSIGNE_REPRISE))
+    return json(200, { plan_id: planId, regeneration: true })
   }
 
-  const { data: weeksData, error: weeksErr } = await supabaseAdmin
-    .from("training_weeks")
-    .select("week_number, start_date, block, focus")
-    .eq("plan_id", planId)
-    .order("week_number", { ascending: true })
-  if (weeksErr) {
-    console.error("[regenerate-plan] lecture semaines:", weeksErr.message)
-    return json(500, { error: "Lecture des semaines impossible" })
-  }
-  const weeks = (weeksData ?? []) as WeekRow[]
-  if (weeks.length === 0) return json(400, { error: "Le plan n'a aucune semaine à régénérer" })
+  // ── Modifier le plan (lot T4) : écrire les changements, régénérer s'il le faut ──
+  if (plan.generation_status !== "ready") return json(409, { error: "Le plan n'est pas prêt." })
+  const actuel = plan as unknown as PlanActuel
+  const lu = lireModifications(body.modifications, actuel, todayStr)
+  if ("erreur" in lu) return json(400, { error: lu.erreur })
+  const mods: Modifications = lu.modifications
 
-  // Semaine courante : dernière dont le start_date est <= aujourd'hui.
-  const todayNum = dayTs(todayStr)
-  let currentWeek = weeks[0].week_number
-  for (const w of weeks) {
-    if (w.start_date && dayTs(w.start_date) <= todayNum) currentWeek = w.week_number
+  if (mods.source) {
+    if (!(await aUneConnexion(supabaseAdmin, user.id, mods.source))) {
+      return json(400, { error: "Cette source n'est pas connectée." })
+    }
   }
-  const lastWeek = weeks[weeks.length - 1].week_number
-  if (currentWeek > lastWeek) return json(400, { error: "Aucune semaine à venir à régénérer" })
 
-  // Passer en génération, supprimer les semaines à régénérer (cascade), puis chaîner.
-  const { error: statusErr } = await supabaseAdmin
+  const raceDate = mods.race_date ?? plan.race_date
+  const start = (plan.start_date as string | null) ?? todayStr
+  const { from, last } = plageRegeneration(start, raceDate, todayStr)
+  const regenerer = toucheAllures(mods) && from <= last
+
+  const { error: updErr } = await supabaseAdmin
     .from("training_plans")
-    .update({ generation_status: "generating", generation_error: null })
+    .update(regenerer
+      ? { ...mods, generation_status: "generating", generation_error: null, regen_from_week: from }
+      : mods)
     .eq("id", planId)
-  if (statusErr) {
-    console.error("[regenerate-plan] statut:", statusErr.message)
-    return json(500, { error: "Mise à jour du statut impossible" })
+  if (updErr) {
+    console.error("[regenerate-plan] écriture des changements:", updErr.message)
+    return json(500, { error: "Tes changements n'ont pas pu être enregistrés." })
   }
+  if (!regenerer) return json(200, { plan_id: planId, regeneration: false })
 
+  // Semaines à partir de `from` supprimées (séances et étapes en cascade), celles
+  // d'avant, semaine en cours comprise, restent telles quelles.
   const { error: delErr } = await supabaseAdmin
     .from("training_weeks")
     .delete()
     .eq("plan_id", planId)
-    .gte("week_number", currentWeek)
+    .gte("week_number", from)
   if (delErr) {
     console.error("[regenerate-plan] suppression semaines:", delErr.message)
-    return json(500, { error: "Suppression des semaines impossible" })
+    await supabaseAdmin.from("training_plans").update({ generation_status: "error", generation_error: ECHEC_AUTRE }).eq("id", planId)
+    return json(500, { error: "La régénération n'a pas pu démarrer." })
   }
 
-  EdgeRuntime.waitUntil(runRegenChunk(supabaseAdmin, planId, user.id, currentWeek, lastWeek))
-  return json(200, { plan_id: planId })
+  EdgeRuntime.waitUntil(runRegenChunk(supabaseAdmin, planId, user.id, from, last, consigneModifications(mods, actuel)))
+  return json(200, { plan_id: planId, regeneration: true })
 }
 
 Deno.serve(withCors(async (req) => {

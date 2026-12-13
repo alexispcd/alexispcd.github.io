@@ -20,6 +20,7 @@ function fmtPace(sec: number): string {
  * Prompt d'un CHUNK de régénération : borne le modèle aux semaines
  * [chunkStart..chunkEnd] de la plage régénérée [currentWeek..lastWeek], avec
  * l'historique passé et les semaines déjà régénérées (continuité inter-chunks).
+ * `consigne` : ce que l'athlète a changé dans Modifier le plan (lot T4, modification.ts).
  * `chunkBounds` fournit les bornes calendaires (lundi→dimanche) et plages de zones.
  */
 export function buildRegenChunkPrompt(
@@ -32,6 +33,7 @@ export function buildRegenChunkPrompt(
   historyText: string,
   regeneratedText: string,
   todayStr: string,
+  consigne: string,
 ): string {
   const s = plan.fitness_snapshot ?? {}
   const isFirstChunk = chunkStart === currentWeek
@@ -72,11 +74,9 @@ export function buildRegenChunkPrompt(
     )
   }
 
-  lines.push("", "CONSIGNE D'AJUSTEMENT :")
+  lines.push("", "CONSIGNE D'AJUSTEMENT :", `- ${consigne}`)
   if (isFirstChunk) {
-    lines.push(
-      "- L'athlète a manqué des séances récemment. La première semaine régénérée doit être une reprise à charge réduite (intensité modérée, pas de gros fractionné), puis reprends une progression normale.",
-    )
+    lines.push("- La première semaine régénérée suit directement la dernière semaine de l'historique : enchaîne sans rupture de charge.")
   }
   lines.push(
     "- Tiens compte des verdicts d'analyse passés (séances réussies vs à retravailler) pour recalibrer les allures.",

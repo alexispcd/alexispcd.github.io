@@ -38,12 +38,17 @@ export const getPlans = async () => {
   }))
 }
 
-/** Nombre de semaines déjà écrites d'un plan (avancement de la génération). */
-export const countPlanWeeks = async (planId) => {
-  const { count, error } = await supabase
+/**
+ * Nombre de semaines déjà écrites d'un plan (avancement de la génération). fromWeek :
+ * seulement les semaines de numéro >= fromWeek (régénération, lot T4).
+ */
+export const countPlanWeeks = async (planId, fromWeek = null) => {
+  let query = supabase
     .from('training_weeks')
     .select('id', { count: 'exact', head: true })
     .eq('plan_id', planId)
+  if (fromWeek != null) query = query.gte('week_number', fromWeek)
+  const { count, error } = await query
   if (error) throw error
   return count ?? 0
 }
@@ -207,6 +212,15 @@ export const countUpcomingOnWatch = async (planId, fromWeek = null) => {
   return count ?? 0
 }
 
+/** Saisir mon temps (lot T4) : temps réel de la course, en secondes. */
+export const enregistrerTemps = async (planId, secondes) => {
+  const { error } = await supabase
+    .from('training_plans')
+    .update({ race_time_sec: secondes })
+    .eq('id', planId)
+  if (error) throw error
+}
+
 export const deletePlan = async (planId) => {
   const { error } = await supabase
     .from('training_plans')
@@ -340,8 +354,16 @@ export const generatePlan = (payload) => callFunction('generate-plan', payload)
 /** Relance de zéro la génération d'un plan en échec, mêmes réponses. → { plan_id } */
 export const retryPlanGeneration = (planId) => callFunction('generate-plan', { retry_plan_id: planId })
 
-/** Régénère les semaines restantes. → { plan_id } */
-export const regeneratePlan = (planId) => callFunction('regenerate-plan', { plan_id: planId })
+/**
+ * Modifier le plan (lot T4) : écrit les changements et régénère les semaines suivantes
+ * si un changement touche les allures. → { plan_id, regeneration }
+ */
+export const modifierPlan = (planId, modifications) =>
+  callFunction('regenerate-plan', { plan_id: planId, modifications })
+
+/** Réessayer une régénération échouée : reprise au premier bloc manquant. → { plan_id } */
+export const reprendreRegeneration = (planId) =>
+  callFunction('regenerate-plan', { plan_id: planId, reprendre: true })
 
 
 /** Adapte les séances suivant une séance sautée. → { sessions } */
@@ -349,6 +371,12 @@ export const adaptSessions = (sessionId) => callFunction('adapt-sessions', { ses
 
 /** Cherche les activités Coros candidates pour une séance. → { candidates } */
 export const corosMatch = (sessionId) => callFunction('coros-match', { session_id: sessionId })
+
+/**
+ * Courses du jour de la course d'un plan passé (Saisir mon temps, lot T4), la plus
+ * proche de la distance en premier. → { candidates }
+ */
+export const activitesDuJourDeCourse = (planId) => callFunction('coros-match', { plan_id: planId })
 
 /**
  * Complète une séance (avec ou sans activité Coros). → { session }

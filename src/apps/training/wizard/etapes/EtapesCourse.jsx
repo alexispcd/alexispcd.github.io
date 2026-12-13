@@ -34,10 +34,13 @@ export const EtapeNom = ({ draft, patch }) => (
   </>
 )
 
-/** Étape 2 : date de la course, grosse date et « Changer la date » vers le calendrier. */
-export const EtapeDate = ({ draft, patch }) => {
+/**
+ * Étape 2 : date de la course, grosse date et « Changer la date » vers le calendrier.
+ * - min : première date possible (demain par défaut ; lundi suivant dans Modifier le plan).
+ */
+export const EtapeDate = ({ draft, patch, min }) => {
   const [ouverte, setOuverte] = useState(false)
-  const demain = addDaysISO(todayISODate(), 1)
+  const demain = min ?? addDaysISO(todayISODate(), 1)
   return (
     <>
       <EnTeteEtape titre="Quand a lieu la course ?" sousLigne="Ton plan se termine ce jour-là." />

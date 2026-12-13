@@ -1,9 +1,7 @@
 import { useState, useEffect, useEffectEvent, useCallback, useRef, useMemo } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
-import { texteErreur } from '../../../lib/reseau'
-import { useMessage } from '../../../ui/useMessage'
-import { Box, Typography } from '@mui/material'
+import { Box } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
 import { useAppCtx } from '../../../lib/context'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
@@ -21,10 +19,10 @@ import TableauSeances from '../../../ui/TableauSeances'
 import {
   getPlan, subscribeToPlan,
   skipSession, adaptSessions,
-  regeneratePlan, archivePlan, deletePlan, retryPlanGeneration, countUpcomingOnWatch,
+  deletePlan, retryPlanGeneration, reprendreRegeneration, enregistrerTemps,
 } from '../../../lib/training'
 import {
-  formatGoalTime, daysUntil, currentWeekNumber, cleanText, onWatchWarning, todayISO,
+  formatGoalTime, daysUntil, currentWeekNumber, cleanText, todayISO,
 } from '../constants'
 import {
   seancesDeSemaine, kmFaits, kmSemaine, uneDecimale, formaterKm, compteARebours, histogramme,
@@ -34,6 +32,11 @@ import { useEnvoiMontre } from '../session/useEnvoiMontre'
 import SkipSheet from '../session/SkipSheet'
 import CarteGeneration from './CarteGeneration'
 import CarteEchecGeneration from './CarteEchecGeneration'
+import CarteEchecRegeneration from './CarteEchecRegeneration'
+import FeuilleTemps from './FeuilleTemps'
+import { courseCourue } from './tempsCourse'
+import { nombreSemaines } from '../wizard/draft'
+import { phraseSuppression } from '../modifier/modifier'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
@@ -50,7 +53,8 @@ const nombreAdaptees = (n) =>
  * - Sur /training/plan/:planId : lit le plan de l'URL.
  * - Sur /training (TrainingEntree, lot T1b) : `planInitial`, déjà lu, s'affiche sans
  *   seconde lecture ni seconde barre ; `onPlanQuitte` relance l'entrée quand le plan
- *   est archivé ou supprimé (naviguer vers /training ne ferait rien, l'URL y est déjà).
+ *   en échec est supprimé (naviguer vers /training ne ferait rien, l'URL y est déjà).
+ * Archiver et supprimer le plan en cours passent par la page Modifier le plan (lot T4).
  */
 const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const params = useParams()
@@ -59,15 +63,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const navigateSansTransition = useNavigate()
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
-  const { afficher } = useMessage()
 
   const [plan, setPlan] = useState(planInitial ?? null)
   const [loading, setLoading] = useState(!planInitial)
   const [loadError, setLoadError] = useState(null)
   // Relance du chargement (« Réessayer » de la carte d'échec).
   const [essai, setEssai] = useState(0)
-
-  const [regenBusy, setRegenBusy] = useState(false)
 
   // Semaine sélectionnée : null tant que l'utilisateur n'a pas choisi → on retombe
   // sur la semaine courante (état dérivé plutôt que miroir dans un effet).
@@ -81,10 +82,11 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // Feuille « Sauter » : la séance visée reste posée pendant la fermeture de la feuille.
   const [sautCible, setSautCible] = useState(null)
   const [sautOuvert, setSautOuvert] = useState(false)
-  const [regenOuverte, setRegenOuverte] = useState(false)
-  const [regenOnWatch, setRegenOnWatch] = useState(0) // séances envoyées qui vont disparaître
-  const [archiveOuverte, setArchiveOuverte] = useState(false)
+  const [tempsOuvert, setTempsOuvert] = useState(false)
+  const [suppressionOuverte, setSuppressionOuverte] = useState(false)
   const [genTimedOut, setGenTimedOut] = useState(false)
+  // Relance d'une génération ou d'une régénération : repart le délai de 6 min.
+  const [relanceGen, setRelanceGen] = useState(0)
   const [adaptTitre, setAdaptTitre] = useState('')
 
   const attente = useFinAttente(loading)
@@ -96,9 +98,17 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     succes: nombreAdaptees,
     echec: (e) => (e?.etape === 'saut' ? SAUT_ECHEC : ADAPTATION_ECHEC),
   })
-  const archivage = useAction({
-    attente: 'Archivage du plan', duree: DUREES.actionCourte,
-    echec: 'Le plan n\'a pas pu être archivé. Réessaie.',
+  const enregistrementTemps = useAction({
+    attente: 'Enregistrement de ton temps', duree: DUREES.enregistrement,
+    echec: 'Ton temps n\'a pas pu être enregistré. Réessaie.',
+  })
+  const suppression = useAction({
+    attente: 'Suppression du plan', duree: DUREES.actionCourte,
+    echec: 'Le plan n\'a pas pu être supprimé. Réessaie.',
+  })
+  const reprise = useAction({
+    attente: 'Relance de la régénération', duree: DUREES.actionCourte,
+    echec: 'La régénération n\'a pas pu redémarrer. Réessaie.',
   })
   const relance = useAction({
     attente: 'Relance de la génération', duree: DUREES.actionCourte,
@@ -109,16 +119,21 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     echec: 'Le plan n\'a pas pu être supprimé. Réessaie.',
   })
 
-  const echec = (e, phrase) => afficher(texteErreur(e, phrase))
-
   const selectWeek = (weekNumber) => {
     sessionStorage.setItem(weekStorageKey, String(weekNumber))
     setSelectedWeek(weekNumber)
   }
 
+  // Régénération (lot T4) : `regen_from_week` posé. Échouée (ou délai dépassé), le
+  // dashboard reste visible avec les semaines gardées et la carte d'échec en tête.
+  const enGeneration = plan?.generation_status === 'generating'
+  const regenEchouee = plan?.regen_from_week != null
+    && (plan.generation_status === 'error' || (enGeneration && genTimedOut))
+  const dashboardVisible = plan?.generation_status === 'ready' || regenEchouee
+
   const readyWeeks = useMemo(
-    () => (plan?.generation_status === 'ready' ? (plan.weeks ?? []) : []),
-    [plan],
+    () => (dashboardVisible ? (plan.weeks ?? []) : []),
+    [plan, dashboardVisible],
   )
 
   // Garde-fou : semaine restaurée absente du plan chargé (autre plan, régén). La
@@ -175,14 +190,13 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   useEffect(() => {
     if (!plan || plan.generation_status !== 'generating') return
     const unsub = subscribeToPlan(planId, async () => {
-      setRegenBusy(false)
       await reloadPlan()
     })
     return unsub
   }, [plan?.generation_status, planId, reloadPlan]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Filet anti-blocage : si ça génère depuis plus de 6 min, bascule en erreur ──
-  const isGenerating = regenBusy || plan?.generation_status === 'generating'
+  const isGenerating = enGeneration
   // Fin de génération : le délai dépassé est oublié dès le rendu.
   const [prevGenerating, setPrevGenerating] = useState(isGenerating)
   if (isGenerating !== prevGenerating) {
@@ -193,7 +207,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     if (!isGenerating) return
     const t = setTimeout(() => setGenTimedOut(true), 6 * 60 * 1000)
     return () => clearTimeout(t)
-  }, [isGenerating])
+  }, [isGenerating, relanceGen])
 
   // Après un envoi sur la montre : plan relu sans repasser par l'écran de chargement.
   const envoi = useEnvoiMontre({ onEnvoye: reloadPlan })
@@ -201,31 +215,27 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // ── Actions du header ─────────────────────────────────────────────────────────
   const readOnly = plan?.status !== 'active'
   useEffect(() => {
-    if (!plan || plan.generation_status !== 'ready') { setHeaderActions([]); return }
+    if (!plan || !dashboardVisible) { setHeaderActions([]); return }
+    const ici = `${location.pathname}${location.search}`
     const actions = []
-    if (!readOnly) {
-      actions.push({ label: 'Régénérer les semaines restantes', onClick: () => { setRegenOnWatch(0); setRegenOuverte(true) } })
-      actions.push({ label: 'Archiver ce plan', onClick: () => setArchiveOuverte(true) })
+    if (!readOnly && plan.generation_status === 'ready') {
+      actions.push({
+        label: 'Modifier le plan',
+        onClick: () => navigate(`/training/plan/${planId}/modifier`, { direction: 'forward', state: { retour: ici } }),
+      })
     }
-    actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: `${location.pathname}${location.search}` } }) })
+    if (readOnly) {
+      if (courseCourue(plan, todayISO())) actions.push({ label: 'Saisir mon temps', onClick: () => setTempsOuvert(true) })
+      actions.push({ label: 'Supprimer le plan', onClick: () => setSuppressionOuverte(true) })
+    }
+    actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: ici } }) })
     actions.push({ label: 'Historique des plans', onClick: () => navigate('/training/historique', { direction: 'forward' }) })
     // Plan en cours : pastille de la semaine sélectionnée ; plan passé : titre au nom du plan.
     setHeaderActions(actions, plan.race_name, readOnly
       ? { titreBarre: plan.race_name }
-      : { pastille: `S${effectiveWeek} / ${plan.weeks.length}` })
+      : { pastille: `S${effectiveWeek} / ${nombreSemaines(plan.start_date, plan.race_date) || plan.weeks.length}` })
     return () => setHeaderActions([])
-  }, [plan, readOnly, effectiveWeek, navigate, setHeaderActions, location.pathname, location.search])
-
-  // ── Séances déjà sur la montre qu'une régénération ferait disparaître ─────────
-  // Même borne que regenerate-plan : semaines à partir de la courante incluse.
-  useEffect(() => {
-    if (!regenOuverte || !plan?.weeks?.length) return
-    let cancelled = false
-    countUpcomingOnWatch(planId, currentWeekNumber(plan.weeks))
-      .then((n) => { if (!cancelled) setRegenOnWatch(n) })
-      .catch((e) => console.error('[PlanDashboard]', e.message))
-    return () => { cancelled = true }
-  }, [regenOuverte, planId, plan])
+  }, [plan, readOnly, dashboardVisible, effectiveWeek, navigate, setHeaderActions, planId, location.pathname, location.search])
 
   // ── Handlers séance ───────────────────────────────────────────────────────────
   // Rien n'est écrit avant le choix dans la feuille « Sauter ».
@@ -293,24 +303,29 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const handleSkipId = (id) => { const s = seanceDe(id); if (s) handleSkip(s) }
 
   // ── Handlers plan ─────────────────────────────────────────────────────────────
-  const doRegen = async () => {
-    setRegenBusy(true)
-    try {
-      await regeneratePlan(planId)
-      await reloadPlan()
-    } catch (e) {
-      setRegenBusy(false)
-      echec(e, 'La régénération n\'a pas pu démarrer. Réessaie.')
-    }
+  // Saisir mon temps (plan passé) : écrit race_time_sec, puis bandeau relu.
+  const doTemps = async (secondes) => {
+    const { ok } = await enregistrementTemps.lancer(async () => {
+      await enregistrerTemps(planId, secondes)
+      return reloadPlan()
+    })
+    return ok
   }
 
+  // Supprimer un plan passé : retour à l'Historique des plans (state.retour), sinon /training.
+  const doSupprimerPasse = async () => {
+    const { ok } = await suppression.lancer(() => deletePlan(planId))
+    if (ok) navigate(location.state?.retour ?? '/training', { direction: 'back', replace: true })
+  }
 
-  const doArchive = async () => {
-    const { ok } = await archivage.lancer(() => archivePlan(planId))
-    if (ok) {
-      if (onPlanQuitte) onPlanQuitte()
-      else navigate('/training')
-    }
+  // Réessayer une régénération (lot T4) : regenerate-plan reprend au premier bloc
+  // manquant, sans toucher aux semaines gardées ; la page repasse sur la carte d'avancement.
+  const doReprendre = async () => {
+    const { ok } = await reprise.lancer(async () => {
+      await reprendreRegeneration(planId)
+      return reloadPlan()
+    })
+    if (ok) { setGenTimedOut(false); setRelanceGen((n) => n + 1) }
   }
 
   // Réessayer (lot T3) : même plan, mêmes réponses, semaines effacées et génération
@@ -320,7 +335,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
       await retryPlanGeneration(planId)
       return reloadPlan()
     })
-    if (ok) setGenTimedOut(false)
+    if (ok) { setGenTimedOut(false); setRelanceGen((n) => n + 1) }
   }
 
   const doDeleteErrored = async () => {
@@ -343,35 +358,10 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     return <PageEchecChargement titre="Impossible de charger ton plan" onReessayer={reessayer} />
   }
 
-  const generating = regenBusy || plan.generation_status === 'generating'
-  if (generating && !genTimedOut && !regenBusy) return <CarteGeneration plan={plan} />
-  if (generating && !genTimedOut) {
-    // Régénération (menu du plan) : attente sans fin, jusqu'à T4.
-    return (
-      <Box sx={{
-        height: '100%', display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-        pt: `${HEADER_HEIGHT}px`, px: 3, gap: 3, textAlign: 'center',
-      }}>
-        <BarreAttente
-          place="page"
-          phrase="Régénération de ton plan"
-          duree={DUREES.generationPlan}
-          visible
-          sx={{ height: 'auto' }}
-        />
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="corps-fort">Régénération de ton plan</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted', maxWidth: 320 }}>
-            Tu peux fermer l'app, la régénération continue.
-          </Typography>
-        </Box>
-      </Box>
-    )
-  }
+  if (enGeneration && !genTimedOut) return <CarteGeneration plan={plan} />
 
-  if (plan.generation_status === 'error' || (generating && genTimedOut)) {
-    const timedOut = generating && genTimedOut
+  if (!regenEchouee && (plan.generation_status === 'error' || enGeneration)) {
+    const timedOut = enGeneration && genTimedOut
     return (
       <CarteEchecGeneration
         message={timedOut
@@ -416,7 +406,18 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
         <BarreAttente place="carte" {...adaptation.barre} sx={CARTE_ATTENTE_SX}
           detail={`${adaptTitre} est sautée. Les séances des 10 prochains jours sont recalculées.`} />
         <BarreAttente place="carte" {...saut.barre} sx={CARTE_ATTENTE_SX} />
-        <BarreAttente place="carte" {...archivage.barre} sx={CARTE_ATTENTE_SX} />
+        <BarreAttente place="carte" {...enregistrementTemps.barre} sx={CARTE_ATTENTE_SX} />
+        <BarreAttente place="carte" {...suppression.barre} sx={CARTE_ATTENTE_SX} />
+        {regenEchouee && (
+          <CarteEchecRegeneration
+            message={enGeneration
+              ? 'La régénération dépasse le délai attendu. Tes semaines déjà prêtes sont gardées.'
+              : (plan.generation_error || 'La régénération n\'a pas abouti.')}
+            onReessayer={doReprendre}
+            action={reprise}
+            sx={{ mb: space[12] }}
+          />
+        )}
         <BarreAttente place="carte" {...envoi.action.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...envoi.connexion.barre} sx={CARTE_ATTENTE_SX} />
 
@@ -458,23 +459,21 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
         onSansAdapter={() => sauterSansAdapter(sautCible)}
       />
 
-      <FeuilleFlottante
-        ouverte={regenOuverte}
-        onFermer={() => setRegenOuverte(false)}
-        titre={'Les semaines à venir seront reconstruites selon ton historique récent, semaine en cours comprise. Les séances passées sont gardées.'
-          + (regenOnWatch > 0 ? ` ${onWatchWarning(regenOnWatch)}` : '')}
-        lignes={[{ libelle: 'Régénérer les semaines restantes', onClick: doRegen }]}
-        fermerLibelle="Annuler"
-      />
-
       {/* Feuilles d'envoi sur la montre (glisser) */}
       {envoi.feuilles}
 
+      <FeuilleTemps
+        ouverte={tempsOuvert}
+        plan={readOnly ? plan : null}
+        onFermer={() => setTempsOuvert(false)}
+        onEnregistrer={(secondes) => { setTempsOuvert(false); doTemps(secondes) }}
+      />
+
       <FeuilleFlottante
-        ouverte={archiveOuverte}
-        onFermer={() => setArchiveOuverte(false)}
-        titre={`${plan.race_name} passera en lecture seule et rejoindra tes anciens plans. Tu pourras créer un nouveau plan.`}
-        lignes={[{ libelle: 'Archiver le plan', onClick: doArchive }]}
+        ouverte={suppressionOuverte}
+        onFermer={() => setSuppressionOuverte(false)}
+        titre={phraseSuppression(plan.race_name, plan.sessions?.length ?? 0)}
+        lignes={[{ libelle: 'Supprimer le plan', onClick: doSupprimerPasse }]}
         fermerLibelle="Annuler"
       />
     </>

@@ -46,24 +46,61 @@ async function handleRequest(req: Request): Promise<Response> {
   const denied = await requireModule(supabaseAdmin, user.id, "training")
   if (denied) return denied
 
-  // 2. Corps + séance
-  let sessionId: string
+  // 2. Corps : une séance (validation), ou un plan (Saisir mon temps, lot T4)
+  let sessionId: string | null = null
+  let planId: string | null = null
   try {
     const body = await req.json()
-    sessionId = body.session_id
-    if (!sessionId) throw new Error("session_id requis")
+    sessionId = typeof body.session_id === "string" ? body.session_id : null
+    planId = typeof body.plan_id === "string" ? body.plan_id : null
+    if (!sessionId && !planId) throw new Error("session_id ou plan_id requis")
   } catch (err) {
     console.error("[coros-match] corps invalide:", errorMessage(err))
     return json(400, { error: "Corps invalide" })
   }
 
-  const { data: session, error: sessionErr } = await supabaseAdmin
-    .from("training_sessions")
-    .select("id, scheduled_date, type, training_weeks(start_date)")
-    .eq("id", sessionId)
-    .eq("user_id", user.id)
-    .single()
-  if (sessionErr || !session) return json(404, { error: "Séance introuvable" })
+  const todayStr = todayISO()
+  let startDate: string
+  let endDate: string
+  // Tri des candidats : par proximité de date (séance), par proximité de distance (course).
+  let rang: (r: { date: string; distance_m: number | null }) => number
+
+  if (planId) {
+    const { data: plan, error: planErr } = await supabaseAdmin
+      .from("training_plans")
+      .select("id, race_date, race_distance_m")
+      .eq("id", planId)
+      .eq("user_id", user.id)
+      .single()
+    if (planErr || !plan) return json(404, { error: "Plan introuvable" })
+    if (dayTs(plan.race_date) > dayTs(todayStr)) return json(400, { error: "La course n'a pas encore eu lieu." })
+    startDate = toCompact(plan.race_date)
+    endDate = startDate
+    const cible = plan.race_distance_m as number
+    rang = (r) => Math.abs((r.distance_m ?? 0) - cible)
+  } else {
+    const { data: session, error: sessionErr } = await supabaseAdmin
+      .from("training_sessions")
+      .select("id, scheduled_date, type, training_weeks(start_date)")
+      .eq("id", sessionId)
+      .eq("user_id", user.id)
+      .single()
+    if (sessionErr || !session) return json(404, { error: "Séance introuvable" })
+
+    // Fenêtre de candidats = la semaine de la séance (lundi→dimanche de sa
+    // training_week), bornée à aujourd'hui. Fallback : semaine de la scheduled_date.
+    const weekStart = (session.training_weeks as { start_date?: string | null } | null)?.start_date ?? null
+    const anchor = weekStart ?? session.scheduled_date
+    if (!anchor) return json(422, { error: "Séance sans semaine ni date planifiée" })
+    const mondayStr = mondayOf(anchor)
+    const sundayStr = sundayOf(anchor)
+    // Ne pas chercher au-delà d'aujourd'hui (séances à venir non encore réalisées).
+    const endStr = dayTs(sundayStr) > dayTs(todayStr) ? todayStr : sundayStr
+    startDate = toCompact(mondayStr)
+    endDate = toCompact(dayTs(endStr) < dayTs(mondayStr) ? mondayStr : endStr)
+    const targetTs = dayTs(session.scheduled_date ?? anchor)
+    rang = (r) => Math.abs(dayTs(r.date) - targetTs)
+  }
 
   // 3. Token Coros
   let corosToken: string
@@ -74,20 +111,7 @@ async function handleRequest(req: Request): Promise<Response> {
     return json(503, { error: "Coros authentication required", detail: `Reconnecte ${nomSource("coros")} dans Sources de données.` })
   }
 
-  // 4. Fenêtre de candidats = la semaine de la séance (lundi→dimanche de sa
-  //    training_week), bornée à aujourd'hui. Fallback : semaine de la scheduled_date.
-  const weekStart = (session.training_weeks as { start_date?: string | null } | null)?.start_date ?? null
-  const anchor = weekStart ?? session.scheduled_date
-  if (!anchor) return json(422, { error: "Séance sans semaine ni date planifiée" })
-  const todayStr = todayISO()
-  const mondayStr = mondayOf(anchor)
-  const sundayStr = sundayOf(anchor)
-  // Ne pas chercher au-delà d'aujourd'hui (séances à venir non encore réalisées).
-  const endStr = dayTs(sundayStr) > dayTs(todayStr) ? todayStr : sundayStr
-  const startDate = toCompact(mondayStr)
-  const endDate = toCompact(dayTs(endStr) < dayTs(mondayStr) ? mondayStr : endStr)
-
-  // 5. Appel MCP direct a querySportRecords (aucun LLM). Les dix parametres du
+  // 4. Appel MCP direct a querySportRecords (aucun LLM). Les dix parametres du
   //    schema sont declares required : un appel partiel est rejete. Les bornes
   //    hautes a 0 valent "pas de borne", verifie par appel reel.
   let records
@@ -113,9 +137,8 @@ async function handleRequest(req: Request): Promise<Response> {
     return json(502, { error: "Erreur lors de la récupération des activités Coros" })
   }
 
-  // 6. Tri par proximité de date (en code). Le parseur garantit déjà les types,
-  //    seule l'allure reste à dériver.
-  const targetTs = dayTs(session.scheduled_date ?? anchor)
+  // 5. Tri en code (date ou distance, voir `rang`). Le parseur garantit déjà les
+  //    types, seule l'allure reste à dériver.
   const candidates = records
     .map((r) => ({
       labelId: r.labelId,
@@ -129,7 +152,7 @@ async function handleRequest(req: Request): Promise<Response> {
         : null,
       avg_hr: r.avg_hr,
     }))
-    .sort((a, b) => Math.abs(dayTs(a.date) - targetTs) - Math.abs(dayTs(b.date) - targetTs))
+    .sort((a, b) => rang(a) - rang(b))
 
   return json(200, { candidates })
 }
