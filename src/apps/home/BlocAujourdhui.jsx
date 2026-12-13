@@ -20,7 +20,8 @@ import { aujourdhuiToutJusteLu, chargerAujourdhui, cleAujourdhui, dernieresAujou
  * Bloc « Aujourd'hui » de l'Accueil (lot A2), chargé en différé par Home (hors du
  * chunk d'entrée) : widgets Séance et Semaine pour un compte
  * avec Training, puis la bande Renfo dès qu'il y a un profil Renfo. Compte avec Renfo
- * seul : le bloc n'apparaît qu'avec la bande. Attente à la hauteur des widgets, échec en carte.
+ * seul : le bloc apparaît avec la bande, ou avec son attente et son échec. Attente à la
+ * hauteur des widgets, échec en carte.
  */
 const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
   const navigate = useAppNavigate()
@@ -58,19 +59,20 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
   const donnees = etat.status === 'ready' ? etat.donnees : null
   const bande = donnees?.renfo ? bandeRenfo({ ...donnees.renfo, aujourdhui }) : null
 
-  // Renfo seul : le bloc apparaît avec la bande, dès qu'il y a un profil Renfo.
-  if (!training && !bande) return null
+  // Renfo seul : le bloc apparaît avec la bande, dès qu'il y a un profil Renfo ; pendant
+  // une lecture et en cas d'échec, il garde sa place comme pour Training.
+  if (!training && !bande && !attente.visible && etat.status !== 'error') return null
 
   let contenu
-  if (training && attente.visible) {
+  if (attente.visible) {
     contenu = (
-      <Box sx={{ height: '170px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Box sx={{ height: training ? '170px' : '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ width: '160px' }}>
           <BarreAttente place="section" duree={DUREES.chargementPage} {...attente} />
         </Box>
       </Box>
     )
-  } else if (training && etat.status === 'error') {
+  } else if (etat.status === 'error') {
     contenu = (
       <CarteSysteme
         titre="Impossible de charger ta journée"

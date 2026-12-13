@@ -19,6 +19,7 @@ import ProchaineSeance from './home/ProchaineSeance'
 import SemaineCarte from './home/SemaineCarte'
 import { suggestionDe } from './suggestion'
 import { useAuRetour } from '../../ui/useAuRetour'
+import { usePositionDefilement } from '../../ui/usePositionDefilement'
 
 /** Accueil Renfo : la semaine en cours et la prochaine séance. */
 const RenfoHome = () => {
@@ -38,6 +39,9 @@ const RenfoHome = () => {
     )
     return () => { annule = true }
   }, [chargement.essai])
+
+  // Retour d'une séance (chevron ou geste) : l'accueil reprend sa position.
+  const brancherPosition = usePositionDefilement('cairn-renfo-scroll', chargement.status === 'ready' && !attente.visible)
 
   // Retour au premier plan (lendemain matin) : relecture sans barre.
   useAuRetour(
@@ -103,7 +107,7 @@ const RenfoHome = () => {
   const actualiser = () => chargerDonnees().then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees })))
 
   return (
-    <Page gap={space[24]} onActualiser={actualiser}>
+    <Page gap={space[24]} onActualiser={actualiser} refZone={brancherPosition}>
       <SemaineCarte semaine={semaine} objectif={objectif} today={today} />
 
       {pending ? (
@@ -112,7 +116,9 @@ const RenfoHome = () => {
           titre={pending.title}
           composition={compositionDe(pending.content)}
         >
-          <Bouton pleineLargeur onClick={() => navigate(`/renfo/session/${pending.id}`, { direction: 'forward' })}>
+          <Bouton pleineLargeur onClick={() => navigate(`/renfo/session/${pending.id}`, {
+            direction: 'forward', state: { retour: '/renfo', retourEtat: { reprise: true } },
+          })}>
             Reprendre
           </Bouton>
         </ProchaineSeance>

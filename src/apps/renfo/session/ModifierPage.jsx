@@ -272,6 +272,7 @@ const ModifierPage = () => {
           onAjouter={(cle) => ouvrirListe(cle)}
           onRemplacer={(cle, slug) => ouvrirListe(cle, slug)}
           onEnregistrer={enregistrer}
+          avecBarre={change && !dessus}
         />
       </Box>
       {dessus && <Box sx={couche}>{dessus}</Box>}

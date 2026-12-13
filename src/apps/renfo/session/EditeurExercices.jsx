@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, size, space } from '../../../styles/tokens'
+import BarreBas from '../../../ui/BarreBas'
 import Bouton from '../../../ui/Bouton'
 import Carte from '../../../ui/Carte'
 import Compteur from '../../../ui/Compteur'
@@ -33,15 +34,18 @@ const idManque = (cle) => `manque-${cle}`
 
 /**
  * Carte « Ta séance » de Modifier (lot R7) : échauffement, supersets, « Ajouter un
- * superset », retour au calme, en accordéon (un seul bloc déplié), puis « Enregistrer »,
- * jamais désactivé. Tout change la séance en attente (etat, voir modifier.js).
+ * superset », retour au calme, en accordéon (un seul bloc déplié). « Enregistrer » dans
+ * la BarreBas, seulement avec `avecBarre` (un changement et rien par-dessus : la barre est
+ * rendue dans body, un parent caché ne la cacherait pas), jamais désactivé. Tout change la séance en attente (etat, voir modifier.js).
  * - setEtat(fn) : mise à jour de la séance en attente, gardée par ModifierPage.
  * - session : la séance (bands_used pour les doses) ; bands, available, done : le compte.
  * - onAjouter(cle), onRemplacer(cle, slug) : ouvrent la liste d'exercices.
  * - onEnregistrer() : appelé seulement si chaque bloc a assez d'exercices ; sinon le
  *   premier bloc fautif se déplie, prend le focus et dit ce qui manque.
  */
-const EditeurExercices = ({ etat, setEtat, session, bands, available, done, onAjouter, onRemplacer, onEnregistrer }) => {
+const EditeurExercices = ({
+  etat, setEtat, session, bands, available, done, onAjouter, onRemplacer, onEnregistrer, avecBarre,
+}) => {
   const [ouvert, setOuvert] = useState(null)
   const [tentative, setTentative] = useState(false)
   // Feuille du groupe : { pour: id du superset, ou 'ajout', numero }, gardée pendant sa fermeture.
@@ -153,7 +157,14 @@ const EditeurExercices = ({ etat, setEtat, session, bands, available, done, onAj
   const exFiche = fiche ? exercicesDe(etat, fiche.cle).find((e) => e.slug === fiche.slug) ?? fiche.ex : null
 
   return (
-    <Page gap={space[24]} sx={{ minHeight: '100%', boxSizing: 'border-box' }}>
+    <Page
+      gap={space[24]}
+      bas={avecBarre ? (
+        <BarreBas>
+          <Bouton variante="ink" onClick={enregistrer} sx={{ flex: 1, minWidth: 0 }}>Enregistrer</Bouton>
+        </BarreBas>
+      ) : null}
+    >
       <Carte sx={{ pb: space[8] }}>
         <Typography variant="etiquette" component="h2" sx={{ color: 'muted', pb: space[8] }}>Ta séance</Typography>
 
@@ -227,10 +238,6 @@ const EditeurExercices = ({ etat, setEtat, session, bands, available, done, onAj
 
         {blocListe('cooldown', 'Retour au calme')}
       </Carte>
-
-      <Box sx={{ mt: 'auto' }}>
-        <Bouton niveau="page" pleineLargeur onClick={enregistrer}>Enregistrer</Bouton>
-      </Box>
 
       <FeuilleFlottante
         ouverte={feuilleOuverte}

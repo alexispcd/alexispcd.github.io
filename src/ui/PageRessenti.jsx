@@ -7,6 +7,7 @@ import BarreEffort from './BarreEffort'
 import PastilleACocher from './PastilleACocher'
 import BarreAttente from './BarreAttente'
 import BarreBas from './BarreBas'
+import ZoneDefilement from './ZoneDefilement'
 import Bouton from './Bouton'
 
 const Etiquette = ({ children }) => (
@@ -48,16 +49,7 @@ const PageRessenti = ({
   const raison = boutonsDesactives && !attente ? phraseBarre : null
 
   return (
-    <Box
-      sx={{
-        height: '100%',
-        overflowY: 'auto',
-        overscrollBehavior: 'contain',
-        pt: `${HEADER_HEIGHT}px`,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <ZoneDefilement sx={{ pt: `${HEADER_HEIGHT}px` }}>
       <Box
         aria-busy={attente || undefined}
         sx={{
@@ -152,7 +144,7 @@ const PageRessenti = ({
             </>
           )}
       </BarreBas>
-    </Box>
+    </ZoneDefilement>
   )
 }
 

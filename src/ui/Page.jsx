@@ -1,15 +1,10 @@
-import { useState } from 'react'
+import { useCallback } from 'react'
 import { Box } from '@mui/material'
-import { keyframes } from '@emotion/react'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import { SPACE_BAS, space } from '../styles/tokens'
-import { DURATION, EASE } from '../styles/motion'
-import { sansMouvement } from './appui'
-import { consommerFinChargement } from './finChargement'
 import { useTirerActualiser } from './useTirerActualiser'
 import ActualiserBarre from './ActualiserBarre'
-
-const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
+import ZoneDefilement from './ZoneDefilement'
 
 /**
  * Page qui défile dans son propre conteneur, rebond gardé dedans : gouttière space-16,
@@ -22,14 +17,17 @@ const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
  * - onActualiser : facultatif, tirer la page vers le bas depuis le haut l'actualise
  *   (promesse) ; `Indicateur` est le loader (ActualiserBarre par défaut), fixe à
  *   `hautActualiser` (sous la barre du haut par défaut).
+ * - refZone : facultative, ref de plus sur la zone qui défile (position de défilement).
  */
 const Page = ({
   sansBarre = false, gap = space[12], bas = null, children, sx,
-  onActualiser = null, Indicateur = ActualiserBarre, hautActualiser,
+  onActualiser = null, Indicateur = ActualiserBarre, hautActualiser, refZone,
 }) => {
-  // Lu une seule fois, au montage.
-  const [apresChargement] = useState(consommerFinChargement)
   const { brancher, etat } = useTirerActualiser({ actualiser: onActualiser, desactive: !onActualiser })
+  const brancherZone = useCallback((el) => {
+    brancher(el)
+    refZone?.(el)
+  }, [brancher, refZone])
   return (
     <>
     {onActualiser && (
@@ -38,11 +36,7 @@ const Page = ({
         sx={{ position: 'fixed', zIndex: 1100, top: hautActualiser ?? (sansBarre ? space[8] : `${HEADER_HEIGHT + 8}px`) }}
       />
     )}
-    <Box ref={brancher} sx={{
-      height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
-      animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
-      ...sansMouvement(),
-    }}>
+    <ZoneDefilement ref={brancherZone}>
       <Box
         sx={{
           flex: '1 0 auto',
@@ -58,7 +52,7 @@ const Page = ({
         {children}
       </Box>
       {bas}
-    </Box>
+    </ZoneDefilement>
     </>
   )
 }

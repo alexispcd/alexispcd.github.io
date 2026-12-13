@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { DUREES } from '../../../lib/durees'
 import { PAS_DE_CONNEXION, estErreurReseau } from '../../../lib/reseau'
 import { border, size, space } from '../../../styles/tokens'
 import BarreAttente from '../../../ui/BarreAttente'
+import BarreBas from '../../../ui/BarreBas'
 import Bouton from '../../../ui/Bouton'
 import Carte from '../../../ui/Carte'
 import ControleSegmente from '../../../ui/ControleSegmente'
@@ -54,6 +55,7 @@ const PREPARATION = {
  * - onEnAttente(err) : renvoie l'identifiant de séance d'une erreur qui doit ouvrir une séance existante, sinon null.
  */
 const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEnAttente }) => {
+  const raisonId = useId()
   const { afficher } = useMessage()
   const available = useMemo(
     () => availableExercises(donnees.profile?.equipment ?? [], donnees.bands.map((b) => b.kg)),
@@ -194,8 +196,25 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
     setFeuilleOuverte(true)
   }
 
+  const raison = actifs.length ? null : 'Ajoute au moins un superset.'
+  // « Créer la séance » dans la capsule du bas, toujours là, raison dans sa pastille.
+  const barre = (
+    <BarreBas phrase={raison} phraseId={raisonId}>
+      <Bouton
+        variante="ink"
+        disabled={Boolean(raison)}
+        raisonDansBarre
+        aria-describedby={raison ? raisonId : undefined}
+        onClick={() => lancer(composition)}
+        sx={{ flex: 1, minWidth: 0 }}
+      >
+        {libelleEnvoi}
+      </Bouton>
+    </BarreBas>
+  )
+
   return (
-    <Page gap={space[24]} sx={{ minHeight: '100%', boxSizing: 'border-box' }}>
+    <Page gap={space[24]} bas={barre}>
       <Carte sx={{ gap: space[12] }}>
         <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Intensité</Typography>
         <ControleSegmente label="Intensité" options={INTENSITES} valeur={intensite} onChange={choisirIntensite} />
@@ -266,18 +285,6 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
           </ButtonBase>
         </Depli>
       </Carte>
-
-      <Box sx={{ mt: 'auto' }}>
-        <Bouton
-          niveau="page"
-          pleineLargeur
-          disabled={!actifs.length}
-          raison="Ajoute au moins un superset."
-          onClick={() => lancer(composition)}
-        >
-          {libelleEnvoi}
-        </Bouton>
-      </Box>
 
       <FeuilleFlottante
         ouverte={feuilleOuverte}

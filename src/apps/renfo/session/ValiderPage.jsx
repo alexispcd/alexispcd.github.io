@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { etatSeance } from '../../../lib/retour'
 import { Box } from '@mui/material'
+import GardeChangements from '../../../ui/GardeChangements'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { estIntrouvable } from '../../../lib/reseau'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -12,7 +13,7 @@ import PageRessenti from '../../../ui/PageRessenti'
 import { useAction } from '../../../ui/useAction'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { DUREES } from '../../../lib/durees'
-import { emptyFeedback } from '../../../lib/feedback'
+import { emptyFeedback, toFeedbackPayload } from '../../../lib/feedback'
 import { completeSession, getBands, getSession } from '../../../lib/renfo'
 import { cles, deposer, reprendre } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
@@ -39,6 +40,8 @@ const ValiderPage = () => {
 
   const [chargement, setChargement] = useState(() => etatInitial(sessionId))
   const [ressenti, setRessenti] = useState(emptyFeedback)
+  // Validation lancée : la garde se lève avant le retour (rendu fait pendant l'attente).
+  const [parti, setParti] = useState(false)
   const attente = useFinAttente(chargement.status === 'loading')
   const action = useAction({
     attente: 'Validation de ta séance',
@@ -115,6 +118,7 @@ const ValiderPage = () => {
     // Élastiques joués d'une ancienne séance réinitialisée : gardés tels quels.
     // La séance validée (réponse de l'écriture) est passée à sa page avec les
     // élastiques, lus sous la même attente s'ils manquent : elle arrive remplie.
+    setParti(true)
     const { ok, valeur } = await action.lancer(async () => {
       const faite = await completeSession(session.id, { bandsUsed: session.bands_used, feedback })
       const elastiques = bands ?? await getBands().catch((e) => {
@@ -123,20 +127,27 @@ const ValiderPage = () => {
       })
       return { faite, elastiques }
     })
-    if (!ok) return
+    if (!ok) { setParti(false); return }
     effacerPosition(session.id)
     if (valeur.elastiques) deposer(cles.seanceRenfo(session.id), { session: valeur.faite, bands: valeur.elastiques })
     retour()
   }
 
   return (
-    <PageRessenti
-      contexte={session.title}
-      valeur={ressenti}
-      onChange={setRessenti}
-      onValider={valider}
-      action={action}
-    />
+    <>
+      <PageRessenti
+        contexte={session.title}
+        valeur={ressenti}
+        onChange={setRessenti}
+        onValider={valider}
+        action={action}
+      />
+      <GardeChangements
+        actif={!parti && toFeedbackPayload(ressenti) !== null}
+        titre="Ton ressenti ne sera pas gardé."
+        action="Quitter sans valider"
+      />
+    </>
   )
 }
 

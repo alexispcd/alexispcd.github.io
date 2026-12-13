@@ -42,6 +42,7 @@ import { phraseSuppression } from '../modifier/modifier'
 import { cles, reprendre } from '../../../lib/passage'
 import { revenir } from '../../../lib/retour'
 import { useAuRetour } from '../../../ui/useAuRetour'
+import { usePositionDefilement } from '../../../ui/usePositionDefilement'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
@@ -237,6 +238,9 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     .some((a) => a?.enCours)
   useAuRetour(reloadPlan, { desactive: loading || !plan || occupeRetour })
 
+  // Retour d'une séance (chevron ou geste) : le dashboard reprend sa position.
+  const brancherPosition = usePositionDefilement('cairn-dashboard-scroll', dashboardVisible && !attente.visible)
+
   // ── Actions du header ─────────────────────────────────────────────────────────
   const readOnly = plan?.status !== 'active'
   useEffect(() => {
@@ -322,8 +326,17 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
 
   const seanceDe = (id) => plan?.sessions?.find((s) => s.id === id)
 
+  // Séance ouverte d'ici : son chevron revient ici avec la reprise de la position, et
+  // « Sauter et adapter » sait qu'il peut remonter (depuisDashboard).
   const handleOpen = (id) =>
-    navigate(`/training/plan/${planId}/session/${id}`)
+    navigate(`/training/plan/${planId}/session/${id}`, {
+      direction: 'forward',
+      state: {
+        retour: `${location.pathname}${location.search}`,
+        retourEtat: { ...location.state, reprise: true },
+        depuisDashboard: true,
+      },
+    })
 
   // Glisser « Envoyer » : feuille Date d'envoi sur la montre (séance pas encore envoyée).
   const handlePush = (id) => { const s = seanceDe(id); if (s) envoi.ouvrir(s) }
@@ -431,7 +444,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
 
   return (
     <>
-      <Page gap={0} onActualiser={reloadPlan}>
+      <Page gap={0} onActualiser={reloadPlan} refZone={brancherPosition}>
         {/* Cartes d'attente : repliées, elles n'ajoutent aucun écart. */}
         <BarreAttente place="carte" {...adaptation.barre} sx={CARTE_ATTENTE_SX}
           detail={`${adaptTitre} est sautée. Les séances des 10 prochains jours sont recalculées.`} />

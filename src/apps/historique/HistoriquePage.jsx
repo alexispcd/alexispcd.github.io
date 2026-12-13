@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
+import ZoneDefilement from '../../ui/ZoneDefilement'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
@@ -18,32 +19,7 @@ import { useFinAttente } from '../../ui/useFinAttente'
 import { todayISO } from '../training/constants'
 import { construireFrise } from './frise'
 import { useAuRetour } from '../../ui/useAuRetour'
-
-// Position de la frise, gardée le temps d'un aller-retour vers une séance.
-const CLE_POSITION = 'cairn-historique-scroll'
-
-const lirePosition = () => {
-  try {
-    const valeur = Number(sessionStorage.getItem(CLE_POSITION))
-    return Number.isFinite(valeur) ? valeur : 0
-  } catch {
-    return 0
-  }
-}
-const ecrirePosition = (valeur) => {
-  try {
-    sessionStorage.setItem(CLE_POSITION, String(Math.round(valeur)))
-  } catch {
-    // Stockage indisponible (navigation privée) : la frise repartira en haut.
-  }
-}
-const effacerPosition = () => {
-  try {
-    sessionStorage.removeItem(CLE_POSITION)
-  } catch {
-    // Rien à effacer.
-  }
-}
+import { usePositionDefilement } from '../../ui/usePositionDefilement'
 
 const GRILLE = { display: 'grid', gridTemplateColumns: '52px 10px minmax(0, 1fr)', columnGap: space[12] }
 const COLONNE_RAIL = { display: 'flex', flexDirection: 'column', alignItems: 'center' }
@@ -149,10 +125,8 @@ const HistoriquePage = () => {
   const { access } = useAppCtx()
   const navigate = useAppNavigate()
   const location = useLocation()
-  const navigationType = useNavigationType()
   const [chargement, setChargement] = useState({ status: 'loading', essai: 0 })
   const attente = useFinAttente(chargement.status === 'loading')
-  const defile = useRef(null)
   // Tirer la frise vers le bas depuis le haut la relit (échec en Message).
   const { brancher, etat: tirage } = useTirerActualiser({
     actualiser: () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
@@ -162,19 +136,6 @@ const HistoriquePage = () => {
     () => getHistorique(access).then((donnees) => setChargement((c) => ({ ...c, status: 'ready', donnees }))),
     { desactive: chargement.status !== 'ready' },
   )
-  const brancherDefile = useCallback((el) => {
-    defile.current = el
-    brancher(el)
-  }, [brancher])
-  // Retour depuis une séance (chevron ou geste) : la frise reprend sa position.
-  // Ouverte depuis Training ou Renfo : elle repart en haut.
-  const [reprendre] = useState(() => Boolean(location.state?.reprise) || navigationType === 'POP')
-  const repris = useRef(false)
-
-  useEffect(() => {
-    if (!reprendre) effacerPosition()
-  }, [reprendre])
-
   useEffect(() => {
     let annule = false
     getHistorique(access).then(
@@ -194,14 +155,15 @@ const HistoriquePage = () => {
   }, [chargement])
 
   const affichee = !attente.visible && Boolean(frise) && !frise.vide
-  useLayoutEffect(() => {
-    if (!affichee || !reprendre || repris.current || !defile.current) return
-    repris.current = true
-    defile.current.scrollTop = lirePosition()
-  }, [affichee, reprendre])
+  // Retour depuis une séance (chevron ou geste) : la frise reprend sa position.
+  // Ouverte depuis Training ou Renfo : elle repart en haut.
+  const brancherPosition = usePositionDefilement('cairn-historique-scroll', affichee)
+  const brancherDefile = useCallback((el) => {
+    brancherPosition(el)
+    brancher(el)
+  }, [brancher, brancherPosition])
 
   const ouvrir = (lien) => {
-    if (defile.current) ecrirePosition(defile.current.scrollTop)
     navigate(lien, {
       direction: 'forward',
       state: { retour: '/historique', retourEtat: { ...location.state, reprise: true } },
@@ -246,7 +208,7 @@ const HistoriquePage = () => {
   }
 
   return (
-    <Box ref={brancherDefile} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+    <ZoneDefilement ref={brancherDefile}>
       <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
       <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
@@ -263,7 +225,7 @@ const HistoriquePage = () => {
           <Ligne key={e.cle} e={e} onOuvrir={ouvrir} />
         )))}
       </Box>
-    </Box>
+    </ZoneDefilement>
   )
 }
 

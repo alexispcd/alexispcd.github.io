@@ -155,10 +155,10 @@ const SessionPage = () => {
     if (!ok) return
     if (adapter) {
       const demande = { sessionId, titre: cleanText(session.title) }
-      // Séance ouverte depuis le dashboard (sans state.retour) : on y remonte, la
-      // demande passe par un dépôt. Ouverte ailleurs (Accueil, Historique) ou par un
-      // lien direct : le dashboard remplace la séance.
-      if (!location.state?.retour && location.key !== 'default') {
+      // Séance ouverte depuis le dashboard : on y remonte, la demande passe par un
+      // dépôt. Ouverte ailleurs (Accueil, Historique) ou par un lien direct : le
+      // dashboard remplace la séance.
+      if (location.state?.depuisDashboard && location.key !== 'default') {
         deposer(cles.adaptation(planId), demande)
         navigate(-1, { direction: 'back' })
       } else {

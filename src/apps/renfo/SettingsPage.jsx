@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Box, Typography } from '@mui/material'
+import ZoneDefilement from '../../ui/ZoneDefilement'
 import { bandeLaPlusProche } from '../../../supabase/functions/_shared/strength/compose.ts'
 import { HEADER_HEIGHT } from '../../components/AppHeader'
 import CarteSysteme from '../../components/CarteSysteme'
@@ -199,7 +200,7 @@ const SettingsPage = () => {
   const objetRetire = OBJETS[cible] ?? null
 
   return (
-    <Box sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column' }}>
+    <ZoneDefilement>
       <Box
         sx={{
           flex: '1 0 auto',
@@ -308,7 +309,7 @@ const SettingsPage = () => {
       />
 
       <GardeChangements actif={change} />
-    </Box>
+    </ZoneDefilement>
   )
 }
 

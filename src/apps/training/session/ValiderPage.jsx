@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { etatSeance } from '../../../lib/retour'
 import { Box } from '@mui/material'
+import GardeChangements from '../../../ui/GardeChangements'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
@@ -16,7 +17,7 @@ import { useFinAttente } from '../../../ui/useFinAttente'
 import { useMessage } from '../../../ui/useMessage'
 import { DUREES } from '../../../lib/durees'
 import { PAS_DE_CONNEXION, estErreurReseau, estIntrouvable } from '../../../lib/reseau'
-import { emptyFeedback } from '../../../lib/feedback'
+import { emptyFeedback, toFeedbackPayload } from '../../../lib/feedback'
 import { completeSession, corosMatch, getSession } from '../../../lib/training'
 import { cles, deposer, reprendre } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
@@ -75,6 +76,8 @@ const ValiderPage = () => {
     : null))
   const [feuilleJour, setFeuilleJour] = useState({ ouverte: false, mois: null, valeur: null })
   const [ressenti, setRessenti] = useState(emptyFeedback)
+  // Validation lancée : la garde se lève avant le retour (rendu fait pendant l'attente).
+  const [parti, setParti] = useState(false)
   const [phrase, setPhrase] = useState('')
 
   const attente = useFinAttente(chargement.status === 'loading')
@@ -187,6 +190,7 @@ const ValiderPage = () => {
     setPhrase(activites ? 'Validation et analyse de ta séance' : 'Validation de ta séance')
     // La séance validée est relue sous la même attente et passée à sa page, qui
     // arrive remplie au lieu de relancer une barre.
+    setParti(true)
     const { ok } = await action.lancer(async () => {
       const res = await completeSession(sessionId, activites, feedback, activites ? null : jour)
       await getSession(sessionId).then(
@@ -196,6 +200,7 @@ const ValiderPage = () => {
       return res
     })
     if (ok) retour()
+    else setParti(false)
   }
 
   return (
@@ -240,6 +245,11 @@ const ValiderPage = () => {
         onChoisir={(j) => setFeuilleJour((f) => ({ ...f, valeur: j }))}
         ligne={{ libelle: 'Valider', onClick: () => setJour(feuilleJour.valeur) }}
         legendes={[creneauVisible && 'En fond : les jours du créneau.']}
+      />
+      <GardeChangements
+        actif={!parti && toFeedbackPayload(ressenti) !== null}
+        titre="Ton ressenti ne sera pas gardé."
+        action="Quitter sans valider"
       />
     </>
   )
