@@ -1,1 +1,0 @@
-import{f as e}from"./rules-x8By2B6I.js";import{p as t}from"./compose-B4vFsm7z.js";var n=({profile:n,bands:r,done:i})=>{if(!n)return null;let a=e(n.equipment??[],(r??[]).map(e=>e.kg));return t({intensity:`normale`,sessions:i??[],available:a})};export{n as t};

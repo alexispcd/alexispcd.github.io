@@ -1,0 +1,1 @@
+import{Nt as e,gt as t,mt as n}from"./MessageProvider-B50dIqbH.js";var r={display:`flex`,alignItems:`center`,gap:e[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...n,...t};export{r as t};
