@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Box, Typography } from '@mui/material'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
 import { HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './barreFlottante'
@@ -25,9 +26,11 @@ const FLOTTANT = {
  * 60 px, rayon 30, marge intérieure 6, boutons en pilule de 48 px ; mêmes écarts
  * (concentrique aux coins de l'écran quand l'app est installée bord à bord, sinon
  * 16 px des côtés et SPACE_BAS en bas, voir barreFlottante.js et useBarre).
- * À poser en dernier enfant d'un conteneur flex en colonne qui défile, dont le
- * contenu prend flex '1 0 auto' : elle reste collée en bas (sticky) et garde sa place
- * dans la page, le contenu défile dessous.
+ * À poser en dernier enfant du conteneur qui défile (Page `bas`) : une cale de sa
+ * hauteur garde sa place en fin de page, et la barre elle-même est fixe, rendue dans
+ * body (portail). Sticky, elle suivait le rebond d'iOS en fin de défilement et
+ * remontait au milieu de l'écran ; fixe et hors de la page, aucun ancêtre transformé
+ * ni rebond ne la déplace.
  * - phrase : facultative, dans une pastille floutée centrée au-dessus de la capsule (la
  *   raison d'un bouton désactivé, avec `raisonDansBarre` sur le Bouton).
  * - phraseId : id facultatif de la phrase, pour un aria-describedby sur le bouton.
@@ -38,14 +41,26 @@ const BarreBas = ({ phrase, phraseId, children }) => {
   const ref = useRef(null)
   useBarreBasMessage(ref)
   const { cote, bas } = useBarre()
+  // Hauteur de la barre fixe, reportée sur la cale (la pastille l'agrandit).
+  const [hauteur, setHauteur] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const mesurer = () => setHauteur(el.offsetHeight)
+    mesurer()
+    const observateur = new ResizeObserver(mesurer)
+    observateur.observe(el)
+    return () => observateur.disconnect()
+  }, [])
 
-  return (
+  const barre = (
     <Box
       ref={ref}
       sx={{
-        position: 'sticky',
+        position: 'fixed',
+        left: 0,
+        right: 0,
         bottom: 0,
-        flexShrink: 0,
         zIndex: 1100,
         display: 'flex',
         flexDirection: 'column',
@@ -94,6 +109,13 @@ const BarreBas = ({ phrase, phraseId, children }) => {
         {children}
       </Box>
     </Box>
+  )
+
+  return (
+    <>
+      <Box aria-hidden sx={{ flexShrink: 0, height: `${hauteur}px` }} />
+      {createPortal(barre, document.body)}
+    </>
   )
 }
 

@@ -17,7 +17,7 @@ const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
  * - Haut : sous la barre du haut (48 px) plus 8 px ; `sansBarre` (Accueil) : 16 px.
  * - children : les groupes frères de la page, écartés par `gap`.
  * - bas : facultatif, la BarreBas de la page, posée en dernier enfant du conteneur
- *   qui défile (sticky) ; le contenu garde alors 24 px sous lui au lieu de SPACE_BAS.
+ *   qui défile (sa cale, la barre est fixe) ; le contenu garde alors 24 px sous lui au lieu de SPACE_BAS.
  * Montée juste après une BarreAttente `page`, elle arrive en fondu (150 ms).
  * - onActualiser : facultatif, tirer la page vers le bas depuis le haut l'actualise
  *   (promesse) ; `Indicateur` est le loader (ActualiserBarre par défaut), fixe à
