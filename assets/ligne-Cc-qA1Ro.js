@@ -1,1 +1,0 @@
-import{Ft as e,gt as t,vt as n}from"./MessageProvider-DBS8i2mn.js";var r={display:`flex`,alignItems:`center`,gap:e[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...t,...n};export{r as t};
