@@ -37,6 +37,7 @@ import FeuilleTemps from './FeuilleTemps'
 import { courseCourue } from './tempsCourse'
 import { nombreSemaines } from '../wizard/draft'
 import { phraseSuppression } from '../modifier/modifier'
+import { cles, reprendre } from '../../../lib/passage'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
@@ -64,8 +65,12 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
 
-  const [plan, setPlan] = useState(planInitial ?? null)
-  const [loading, setLoading] = useState(!planInitial)
+  // Plan déposé par la page d'avant (Sauter et adapter, Modifier le plan) : affiché
+  // sans lecture ni barre, comme planInitial.
+  const [depot] = useState(() => (planInitial ? null : reprendre(cles.plan(params.planId))))
+  const initial = planInitial ?? depot
+  const [plan, setPlan] = useState(initial ?? null)
+  const [loading, setLoading] = useState(!initial)
   const [loadError, setLoadError] = useState(null)
   // Relance du chargement (« Réessayer » de la carte d'échec).
   const [essai, setEssai] = useState(0)
@@ -162,7 +167,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   useEffect(() => {
     // Plan reçu de l'entrée /training : rien à lire au premier passage ; « Réessayer »
     // (essai) et reloadPlan relisent avec getPlan.
-    if (planInitial && planInitial.id === planId && essai === 0) return undefined
+    if (initial && initial.id === planId && essai === 0) return undefined
     let cancelled = false
     getPlan(planId)
       .then((p) => { if (!cancelled) { setPlan(p); setLoading(false) } })
@@ -171,7 +176,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
         if (!cancelled) { setLoadError('Les données n\'ont pas pu être chargées.'); setLoading(false) }
       })
     return () => { cancelled = true }
-  }, [planId, essai, planInitial])
+  }, [planId, essai, initial])
 
   const reessayer = () => {
     setLoading(true)

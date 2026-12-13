@@ -20,6 +20,8 @@ import { fetchAccess, publishAccess, clearAccess } from './lib/access'
 import { clearDataCache } from './lib/pwa'
 import { useAppNavigate } from './hooks/useAppNavigate'
 import { useRetourConnexion } from './hooks/useRetourConnexion'
+import { prechargerAccueil } from './apps/home/prechargement'
+import { viderPassages } from './lib/passage'
 
 const AppLayout = () => {
   const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay, user } = useAppCtx()
@@ -162,6 +164,7 @@ const App = () => {
       const nextUserId = session?.user?.id ?? null
       if (event === 'SIGNED_OUT' || (lastUserId && nextUserId && nextUserId !== lastUserId)) {
         clearDataCache()
+        viderPassages()
       }
       if (nextUserId) lastUserId = nextUserId
       setUser(session?.user ?? null)
@@ -174,7 +177,12 @@ const App = () => {
     clearAccess()
     if (!user?.id) return
     let cancelled = false
+    // Ouverture sur l'Accueil : le bloc « Aujourd'hui » est lu sous la même
+    // FullScreenLoader que les droits (une seule barre, l'Accueil arrive rempli).
+    const surAccueil = window.location.pathname === '/'
     fetchAccess(user.id).then(
+      (next) => (surAccueil ? prechargerAccueil(user.id, next).then(() => next) : next),
+    ).then(
       (next) => {
         if (cancelled) return
         publishAccess(next)

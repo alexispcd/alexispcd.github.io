@@ -13,9 +13,11 @@ import BoutonIcone from '../../ui/BoutonIcone'
 import LigneModule from '../../ui/LigneModule'
 import EnTeteAujourdhui from './EnTeteAujourdhui'
 import { todayISO } from '../training/constants'
+import { blocCharge, importerBloc } from './prechargement'
 
 // Bloc chargé à part : ses calculs (Training et Renfo) restent hors du chunk d'entrée.
-const BlocAujourdhui = lazy(() => import('./BlocAujourdhui'))
+// Préchargé à l'ouverture de l'app (prechargement.js) : rendu alors sans Suspense.
+const BlocAujourdhui = lazy(importerBloc)
 
 // Pendant le chargement du bloc : le titre et la place des widgets, sans saut.
 const PlaceAujourdhui = () => (
@@ -38,6 +40,7 @@ const Home = () => {
   // Tirer pour actualiser : le bloc « Aujourd'hui » se relit (version), et la promesse
   // se règle quand il a fini (onCharge).
   const [version, setVersion] = useState(0)
+  const [BlocPret] = useState(blocCharge)
   const fin = useRef(null)
   const actualiser = () => new Promise((resolve, reject) => {
     if (!training && !renfo) return resolve()
@@ -66,9 +69,13 @@ const Home = () => {
       <InstallBanner />
 
       {(training || renfo) && (
-        <Suspense fallback={training ? <PlaceAujourdhui /> : null}>
-          <BlocAujourdhui userId={user?.id} training={training} renfo={renfo} version={version} onCharge={onCharge} />
-        </Suspense>
+        BlocPret
+          ? <BlocPret userId={user?.id} training={training} renfo={renfo} version={version} onCharge={onCharge} />
+          : (
+            <Suspense fallback={training ? <PlaceAujourdhui /> : null}>
+              <BlocAujourdhui userId={user?.id} training={training} renfo={renfo} version={version} onCharge={onCharge} />
+            </Suspense>
+          )
       )}
 
       {liste.length > 0 ? (

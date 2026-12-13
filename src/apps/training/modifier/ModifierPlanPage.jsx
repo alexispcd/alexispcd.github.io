@@ -30,6 +30,7 @@ import { EtapeDate, EtapeDistance, EtapeNom } from '../wizard/etapes/EtapesCours
 import EtapeForme from '../wizard/etapes/EtapeForme'
 import EtapeObjectif from '../wizard/etapes/EtapeObjectif'
 import EtapeRemarques from '../wizard/etapes/EtapeRemarques'
+import { deposerPlan } from '../../../lib/passage'
 import {
   brouillonDuPlan, fusionner, lignesModifier, modificationsDe, phraseMontre, phraseRegeneration,
   phraseSuppression, plageDe,
@@ -196,7 +197,13 @@ const ModifierPlanPage = () => {
 
   const enregistrer = async () => {
     setParti(true)
-    const { ok } = await enregistrement.lancer(() => modifierPlan(planId, mods))
+    // Le plan est relu sous la même attente et passé au dashboard, qui arrive rempli
+    // et suit la régénération sans seconde barre.
+    const { ok } = await enregistrement.lancer(async () => {
+      const res = await modifierPlan(planId, mods)
+      await getPlan(planId).then(deposerPlan, (e) => console.error('[ModifierPlan] relecture du plan :', e))
+      return res
+    })
     if (ok) quitter()
     else setParti(false)
   }

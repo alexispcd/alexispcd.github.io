@@ -26,8 +26,9 @@ import { useAction } from '../../../ui/useAction'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { useMessage } from '../../../ui/useMessage'
 import {
-  getSession, skipSession, unskipSession, resetSession, updateOnCoros,
+  getPlan, getSession, skipSession, unskipSession, resetSession, updateOnCoros,
 } from '../../../lib/training'
+import { cles, deposer, deposerPlan, reprendre } from '../../../lib/passage'
 import { cleanText } from '../constants'
 import Depli from '../../renfo/compose/Depli'
 import PaceChart from './PaceChart'
@@ -43,6 +44,13 @@ const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
 const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 const RECHARGEMENT = 'Les données n\'ont pas pu être rechargées. Réessaie.'
 
+const etatInitial = (sessionId) => {
+  const session = reprendre(cles.seanceTraining(sessionId))
+  return session
+    ? { status: 'ready', session, sessionId, essai: 0 }
+    : { status: 'loading', sessionId, essai: 0 }
+}
+
 /**
  * Page d'une séance Training (lot T2a) : carte de la séance, Analyse et Ressenti,
  * Structure, Allure et « Pourquoi ces allures ». Actions dans le menu des trois
@@ -56,7 +64,8 @@ const SessionPage = () => {
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
 
-  const [chargement, setChargement] = useState({ status: 'loading', sessionId, essai: 0 })
+  // Séance déposée par la page d'avant (validation) : affichée sans lecture ni barre.
+  const [chargement, setChargement] = useState(() => etatInitial(sessionId))
   const [sautOuvert, setSautOuvert] = useState(false)
   const [reinitOuverte, setReinitOuverte] = useState(false)
   const [pourquoiOuvert, setPourquoiOuvert] = useState(false)
@@ -64,7 +73,7 @@ const SessionPage = () => {
 
   // Changement de séance : tout repart au rendu, l'effet ne fait que charger.
   if (chargement.sessionId !== sessionId) {
-    setChargement({ status: 'loading', sessionId, essai: 0 })
+    setChargement(etatInitial(sessionId))
     setPourquoiOuvert(false)
   }
 
@@ -115,6 +124,7 @@ const SessionPage = () => {
   const siLibre = (fn) => () => { if (!locked) fn() }
 
   useEffect(() => {
+    if (chargement.status !== 'loading') return undefined
     let annule = false
     getSession(sessionId).then(
       (s) => { if (!annule) setChargement((c) => ({ ...c, status: 'ready', session: s })) },
@@ -124,13 +134,20 @@ const SessionPage = () => {
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai])
+  }, [sessionId, chargement.essai, chargement.status])
 
   // ── Handlers ────────────────────────────────────────────────────────────────
   // Rien n'est écrit avant le choix dans la feuille. « Sauter et adapter » : le
   // dashboard lance l'adaptation (location.state.adapter) et montre sa carte.
   const sauter = async (adapter) => {
-    const { ok } = await saut.lancer(() => skipSession(sessionId))
+    // Sauter et adapter : le plan est relu sous la même attente et passé au dashboard,
+    // qui arrive rempli et montre tout de suite la carte d'adaptation.
+    const { ok } = await saut.lancer(async () => {
+      await skipSession(sessionId)
+      if (adapter) {
+        await getPlan(planId).then(deposerPlan, (e) => console.error('[training séance] relecture du plan :', e))
+      }
+    })
     if (!ok) return
     if (adapter) {
       navigate(`/training/plan/${planId}`, {
@@ -243,7 +260,10 @@ const SessionPage = () => {
     <BarreBas>
       <Bouton
         variante="ink"
-        onClick={siLibre(() => navigate(`/training/plan/${planId}/session/${sessionId}/valider`, { direction: 'forward', state: etatSousPage(location) }))}
+        onClick={siLibre(() => {
+          deposer(cles.seanceTraining(sessionId), session)
+          navigate(`/training/plan/${planId}/session/${sessionId}/valider`, { direction: 'forward', state: etatSousPage(location) })
+        })}
         sx={{ flex: 1, minWidth: 0 }}
       >
         Valider la séance

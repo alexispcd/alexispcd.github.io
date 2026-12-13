@@ -6,6 +6,7 @@ import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { DUREES } from '../../../lib/durees'
 import { createSession } from '../../../lib/renfo'
+import { cles, deposer } from '../../../lib/passage'
 import BarreAttente from '../../../ui/BarreAttente'
 import Page from '../../../ui/Page'
 import { useFinAttente } from '../../../ui/useFinAttente'
@@ -96,7 +97,12 @@ const ComposerPage = () => {
       libelleEnvoi="Créer la séance"
       envoyer={createSession}
       onEnAttente={(err) => (err?.status === 409 && err.body?.code === 'seance_en_attente' ? err.body.session?.id ?? null : null)}
-      onSession={(session) => navigate(`/renfo/session/${session.id}`, { replace: true, direction: 'forward' })}
+      onSession={(session) => {
+        // Séance préparée passée à sa page, qui arrive remplie sans seconde barre (une
+        // séance déjà à faire, reçue par son seul id, se lit comme avant).
+        if (session.content) deposer(cles.seanceRenfo(session.id), { session, bands: chargement.donnees.bands })
+        navigate(`/renfo/session/${session.id}`, { replace: true, direction: 'forward' })
+      }}
     />
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { HEADER_HEIGHT } from '../../../components/AppHeader'
@@ -10,6 +10,7 @@ import { texteErreur } from '../../../lib/reseau'
 import { etatSousPage } from '../../../lib/retour'
 import { painAreaLabel } from '../../../lib/feedback'
 import { deleteSession, getBands, getPendingSession, getSession, resetSession } from '../../../lib/renfo'
+import { cles, deposer, reprendre } from '../../../lib/passage'
 import { SPACE_BAS, border, radius, size, space, textStyles } from '../../../styles/tokens'
 import { DURATION, transition } from '../../../styles/motion'
 import BarreAttente from '../../../ui/BarreAttente'
@@ -53,6 +54,15 @@ const chargerPage = async (sessionId) => {
   return { session, bands, position: positionDe(session) }
 }
 
+// Séance déposée par la page d'avant (validation, Modifier, Remplacer, préparation) :
+// { session, bands }, affichée sans lecture ni barre.
+const etatInitial = (sessionId) => {
+  const depot = reprendre(cles.seanceRenfo(sessionId))
+  return depot
+    ? { status: 'ready', sessionId, essai: 0, ...depot, position: positionDe(depot.session) }
+    : { status: 'loading', sessionId, essai: 0 }
+}
+
 const SEANCE_EN_ATTENTE = 'Une autre séance est déjà à faire. Fais-la ou supprime-la d\'abord.'
 const REINITIALISATION_ECHEC = "La séance n'a pas pu être remise à faire. Réessaie."
 
@@ -73,7 +83,7 @@ const SessionPage = () => {
   const location = useLocation()
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
-  const [chargement, setChargement] = useState({ status: 'loading', sessionId, essai: 0 })
+  const [chargement, setChargement] = useState(() => etatInitial(sessionId))
   const [ouvert, setOuvert] = useState(null) // index du bloc déplié
   const [confirmation, setConfirmation] = useState(null) // 'supprimer' | 'reinitialiser'
   const [confirmationOuverte, setConfirmationOuverte] = useState(false)
@@ -91,11 +101,12 @@ const SessionPage = () => {
 
   // Changement de séance : tout repart au rendu, l'effet ne fait que charger.
   if (chargement.sessionId !== sessionId) {
-    setChargement({ status: 'loading', sessionId, essai: 0 })
+    setChargement(etatInitial(sessionId))
     setOuvert(null)
   }
 
   useEffect(() => {
+    if (chargement.status !== 'loading') return undefined
     let annule = false
     chargerPage(sessionId).then(
       (res) => { if (!annule) setChargement((c) => ({ ...c, status: 'ready', ...res })) },
@@ -105,7 +116,14 @@ const SessionPage = () => {
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai])
+  }, [sessionId, chargement.essai, chargement.status])
+
+  // Séance et élastiques du moment, déposés pour la page de validation : elle arrive
+  // remplie (lus dans un événement, sans dépendance d'effet).
+  const courante = useRef(null)
+  useEffect(() => {
+    courante.current = chargement.status === 'ready' ? { session: chargement.session, bands: chargement.bands } : null
+  })
 
   const session = chargement.status === 'ready' ? chargement.session : null
   const statut = session?.status ?? null
@@ -145,7 +163,14 @@ const SessionPage = () => {
     const actions = statut === 'done'
       ? [{ label: 'Réinitialiser la séance', onClick: reinitialiser, disabled: occupe }, supprimer]
       : [
-          { label: 'Valider sans le player', onClick: sousPage(`/renfo/session/${sessionId}/valider`), disabled: occupe },
+          {
+            label: 'Valider sans le player',
+            onClick: () => {
+              deposer(cles.seanceRenfo(sessionId), courante.current)
+              sousPage(`/renfo/session/${sessionId}/valider`)()
+            },
+            disabled: occupe,
+          },
           ...(modifiable
             ? [{ label: 'Modifier la séance', onClick: sousPage(`/renfo/session/${sessionId}/modifier`), disabled: occupe }]
             : []),
@@ -212,7 +237,10 @@ const SessionPage = () => {
     setChargement((c) => ({ ...c, position: relue }))
   }
 
-  const ouvrirValidation = () => navigate(`/renfo/session/${session.id}/valider`, { direction: 'forward', state: etatSousPage(location) })
+  const ouvrirValidation = () => {
+    deposer(cles.seanceRenfo(session.id), { session, bands: chargement.bands })
+    navigate(`/renfo/session/${session.id}/valider`, { direction: 'forward', state: etatSousPage(location) })
+  }
 
   const confirmer = async () => {
     if (confirmation === 'reinitialiser') {

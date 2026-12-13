@@ -5,7 +5,8 @@ import { useAppCtx } from '../../../lib/context'
 import { texteErreur } from '../../../lib/reseau'
 import { DUREES } from '../../../lib/durees'
 import { getStatutSources } from '../../../lib/sources'
-import { generatePlan } from '../../../lib/training'
+import { generatePlan, getCurrentPlan } from '../../../lib/training'
+import { deposerPlan } from '../../../lib/passage'
 import Page from '../../../ui/Page'
 import BarreAttente from '../../../ui/BarreAttente'
 import BarreBas from '../../../ui/BarreBas'
@@ -110,7 +111,9 @@ const PlanWizard = () => {
     setGenerating(true)
     try {
       await generatePlan(buildPayload(draft))
-      // L'entrée de Training affiche le plan en génération sur sa page.
+      // Le plan en génération est relu sous la même attente et passé à l'entrée de
+      // Training, qui l'affiche sur sa page sans seconde barre.
+      await getCurrentPlan().then(deposerPlan, (e) => console.error('[PlanWizard] relecture du plan :', e))
       navigate('/training', { replace: true, direction: 'forward' })
     } catch (e) {
       setGenerating(false)

@@ -7,6 +7,7 @@ import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
 import { getCurrentPlan } from '../../lib/training'
+import { cles, reprendre } from '../../lib/passage'
 import PlanDashboard from './dashboard/PlanDashboard'
 import TrainingHome from './TrainingHome'
 
@@ -26,11 +27,18 @@ const TrainingEntree = () => {
   const historique = searchParams.get('view') === 'history'
 
   // statut : 'chargement', 'pret' ou 'echec' ; essai relance la lecture.
-  const [etat, setEtat] = useState({ statut: 'chargement', plan: null, essai: 0 })
+  // Plan courant déposé par la page d'avant (assistant, Modifier le plan) : affiché
+  // sans lecture ni barre.
+  const [etat, setEtat] = useState(() => {
+    const plan = historique ? null : reprendre(cles.planCourant)
+    return plan
+      ? { statut: 'pret', plan, essai: 0 }
+      : { statut: 'chargement', plan: null, essai: 0 }
+  })
   const attente = useFinAttente(etat.statut === 'chargement')
 
   useEffect(() => {
-    if (historique) return undefined
+    if (historique || etat.statut !== 'chargement') return undefined
     let annule = false
     charger()
       .then(({ plan }) => {
@@ -41,7 +49,7 @@ const TrainingEntree = () => {
         if (!annule) setEtat((e) => ({ ...e, statut: 'echec' }))
       })
     return () => { annule = true }
-  }, [historique, etat.essai])
+  }, [historique, etat.essai, etat.statut])
 
   // Remet l'entrée en chargement et relit tout : le dashboard ou l'écran sans plan
   // sont démontés, sans état périmé (plan archivé, plan en échec supprimé).

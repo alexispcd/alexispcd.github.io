@@ -7,6 +7,7 @@ import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { DUREES } from '../../../lib/durees'
 import { getBands, getProfile, getSession, replaceExercise } from '../../../lib/renfo'
+import { cles, deposer } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
 import BarreAttente from '../../../ui/BarreAttente'
 import Page from '../../../ui/Page'
@@ -113,8 +114,10 @@ const RemplacerPage = () => {
   }
 
   const choisir = async (nouveau) => {
-    const { ok } = await action.lancer(() => replaceExercise(session.id, blockIndex, slug, nouveau))
+    const { ok, valeur } = await action.lancer(() => replaceExercise(session.id, blockIndex, slug, nouveau))
     if (!ok) return
+    // Séance changée passée à sa page, qui arrive remplie sans seconde barre.
+    if (valeur?.session) deposer(cles.seanceRenfo(session.id), { session: valeur.session, bands })
     retour()
   }
 

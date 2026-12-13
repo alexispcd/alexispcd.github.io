@@ -6,6 +6,7 @@ import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { DUREES } from '../../../lib/durees'
 import { editSession, getSession } from '../../../lib/renfo'
+import { cles, deposer } from '../../../lib/passage'
 import { useAppCtx } from '../../../lib/context'
 import { etatSeance } from '../../../lib/retour'
 import { space } from '../../../styles/tokens'
@@ -202,6 +203,8 @@ const ModifierPage = () => {
     const issue = envoi?.issue
     if (!issue || !montee.current) return
     if (issue.session) {
+      // Séance enregistrée passée à sa page, qui arrive remplie sans seconde barre.
+      deposer(cles.seanceRenfo(issue.session.id), { session: issue.session, bands: donnees.bands })
       retour()
       return
     }

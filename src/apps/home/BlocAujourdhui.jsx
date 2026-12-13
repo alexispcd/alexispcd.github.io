@@ -3,8 +3,6 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { DUREES } from '../../lib/durees'
-import { getAujourdhui } from '../../lib/training'
-import { getBands, getDoneSessions, getPendingSession, getProfile } from '../../lib/renfo'
 import { space } from '../../styles/tokens'
 import BarreAttente from '../../ui/BarreAttente'
 import { ChevronDroit } from '../../ui/Icones'
@@ -13,32 +11,10 @@ import { WIDGET_SX } from '../../ui/widget'
 import WidgetSemaine from '../../ui/WidgetSemaine'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { todayISO } from '../training/constants'
-import { suggestionDe } from '../renfo/suggestion'
 import BandeRenfo from './BandeRenfo'
 import { bandeRenfo, vueCourse } from './aujourdhui'
 import EnTeteAujourdhui from './EnTeteAujourdhui'
-
-// Dernières données lues, gardées le temps de la session de l'app : revenir sur
-// l'Accueil les montre tout de suite, puis les relit sans barre.
-let dernieres = null
-
-const chargerRenfo = async () => {
-  const [profile, bands, done, pending] = await Promise.all([
-    getProfile(), getBands(), getDoneSessions(), getPendingSession(),
-  ])
-  return { profile, bands, done, pending, suggestion: suggestionDe({ profile, bands, done }) }
-}
-
-// Course et Renfo en parallèle ; un échec de Renfo retire seulement la bande.
-const charger = ({ training, renfo }) => Promise.all([
-  training ? getAujourdhui() : null,
-  renfo
-    ? chargerRenfo().catch((e) => {
-      console.error('[accueil] Renfo :', e)
-      return null
-    })
-    : null,
-]).then(([course, renfoDonnees]) => ({ course, renfo: renfoDonnees }))
+import { aujourdhuiToutJusteLu, chargerAujourdhui, cleAujourdhui, dernieresAujourdhui } from './donneesAujourdhui'
 
 /**
  * Bloc « Aujourd'hui » de l'Accueil (lot A2), chargé en différé par Home (hors du
@@ -48,19 +24,21 @@ const charger = ({ training, renfo }) => Promise.all([
  */
 const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
   const navigate = useAppNavigate()
-  const cle = `${userId}:${training}:${renfo}`
-  const deja = dernieres?.cle === cle ? dernieres.donnees : null
+  const cle = cleAujourdhui({ userId, training, renfo })
+  const deja = dernieresAujourdhui({ userId, training, renfo })
   const [etat, setEtat] = useState(() => (deja ? { status: 'ready', donnees: deja, essai: 0 } : { status: 'loading', essai: 0 }))
+  // Données préchargées à l'ouverture de l'app : pas de relecture à l'arrivée.
+  const [toutJusteLues] = useState(() => aujourdhuiToutJusteLu({ userId, training, renfo }))
   const attente = useFinAttente(etat.status === 'loading')
   // Fin d'une lecture, pour le tirer pour actualiser de l'Accueil.
   const finRef = useRef(onCharge)
   useEffect(() => { finRef.current = onCharge })
 
   useEffect(() => {
+    if (toutJusteLues && etat.essai === 0 && version === 0) return undefined
     let annule = false
-    charger({ training, renfo }).then(
+    chargerAujourdhui({ userId, training, renfo }).then(
       (donnees) => {
-        dernieres = { cle, donnees }
         if (!annule) setEtat((e) => ({ ...e, status: 'ready', donnees }))
         if (!annule) finRef.current?.()
       },
@@ -72,7 +50,7 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0, onCharge }) => {
       },
     )
     return () => { annule = true }
-  }, [cle, training, renfo, etat.essai, version])
+  }, [cle, userId, training, renfo, etat.essai, version, toutJusteLues])
 
   const aujourdhui = todayISO()
   const ouvrir = (chemin, options = {}) => () => navigate(chemin, { direction: 'forward', ...options })

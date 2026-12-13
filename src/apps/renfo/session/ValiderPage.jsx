@@ -11,9 +11,19 @@ import { useAction } from '../../../ui/useAction'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { DUREES } from '../../../lib/durees'
 import { emptyFeedback } from '../../../lib/feedback'
-import { completeSession, getSession } from '../../../lib/renfo'
+import { completeSession, getBands, getSession } from '../../../lib/renfo'
+import { cles, deposer, reprendre } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
 import { effacerPosition } from '../player/position'
+
+// Séance déposée par sa page ({ session, bands }), encore à faire : affichée sans
+// lecture ni barre.
+const etatInitial = (sessionId) => {
+  const depot = reprendre(cles.seanceRenfo(sessionId))
+  return depot?.session?.status === 'planned'
+    ? { status: 'ready', sessionId, essai: 0, session: depot.session, bands: depot.bands ?? null }
+    : { status: 'loading', sessionId, essai: 0 }
+}
 
 /** Page « Valider la séance » de Renfo : le ressenti seul, sans activité. */
 const ValiderPage = () => {
@@ -24,7 +34,7 @@ const ValiderPage = () => {
   // État de la séance (son retour vers l'Historique), rendu après un replace.
   const etat = etatSeance(location)
 
-  const [chargement, setChargement] = useState({ status: 'loading', sessionId, essai: 0 })
+  const [chargement, setChargement] = useState(() => etatInitial(sessionId))
   const [ressenti, setRessenti] = useState(emptyFeedback)
   const attente = useFinAttente(chargement.status === 'loading')
   const action = useAction({
@@ -43,11 +53,12 @@ const ValiderPage = () => {
 
   // Changement de séance : tout repart au rendu, l'effet ne fait que charger.
   if (chargement.sessionId !== sessionId) {
-    setChargement({ status: 'loading', sessionId, essai: 0 })
+    setChargement(etatInitial(sessionId))
     setRessenti(emptyFeedback())
   }
 
   useEffect(() => {
+    if (chargement.status !== 'loading') return undefined
     let annule = false
     getSession(sessionId).then(
       (s) => {
@@ -64,7 +75,7 @@ const ValiderPage = () => {
       },
     )
     return () => { annule = true }
-  }, [sessionId, chargement.essai, navigate, etat])
+  }, [sessionId, chargement.essai, chargement.status, navigate, etat])
 
   if (attente.visible) {
     return (
@@ -87,7 +98,7 @@ const ValiderPage = () => {
   }
   if (chargement.status !== 'ready') return null
 
-  const { session } = chargement
+  const { session, bands } = chargement
 
   const retour = () => {
     if (!montee.current) return
@@ -97,9 +108,19 @@ const ValiderPage = () => {
 
   const valider = async (feedback) => {
     // Élastiques joués d'une ancienne séance réinitialisée : gardés tels quels.
-    const { ok } = await action.lancer(() => completeSession(session.id, { bandsUsed: session.bands_used, feedback }))
+    // La séance validée (réponse de l'écriture) est passée à sa page avec les
+    // élastiques, lus sous la même attente s'ils manquent : elle arrive remplie.
+    const { ok, valeur } = await action.lancer(async () => {
+      const faite = await completeSession(session.id, { bandsUsed: session.bands_used, feedback })
+      const elastiques = bands ?? await getBands().catch((e) => {
+        console.error('[renfo valider] élastiques :', e)
+        return null
+      })
+      return { faite, elastiques }
+    })
     if (!ok) return
     effacerPosition(session.id)
+    if (valeur.elastiques) deposer(cles.seanceRenfo(session.id), { session: valeur.faite, bands: valeur.elastiques })
     retour()
   }
 

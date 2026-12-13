@@ -17,6 +17,7 @@ import { DUREES } from '../../../lib/durees'
 import { PAS_DE_CONNEXION, estErreurReseau } from '../../../lib/reseau'
 import { emptyFeedback } from '../../../lib/feedback'
 import { completeSession, corosMatch, getSession } from '../../../lib/training'
+import { cles, deposer, reprendre } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
 import {
   cleanText, todayISO, ZONE_DAYS, joursCreneau, fenetreRecherche, plageRecherche, jourSeanceParDefaut,
@@ -27,6 +28,14 @@ import {
 import BlocActivite from './BlocActivite'
 
 const VALIDABLE = ['planned', 'adapted']
+
+// Séance déposée par sa page (encore à valider) : la page s'affiche sans lecture ni barre.
+const etatInitial = (sessionId) => {
+  const session = reprendre(cles.seanceTraining(sessionId))
+  return session && VALIDABLE.includes(session.status)
+    ? { status: 'ready', session, sessionId, essai: 0 }
+    : { status: 'loading', sessionId, essai: 0 }
+}
 
 // Recherche Coros → état du bloc Activité.
 const lireRecherche = (sessionId) => corosMatch(sessionId).then(
@@ -56,10 +65,12 @@ const ValiderPage = () => {
   // État de la séance (son retour vers l'Historique), rendu après un replace.
   const etatPageSeance = etatSeance(location)
 
-  const [chargement, setChargement] = useState({ status: 'loading', sessionId, essai: 0 })
+  const [chargement, setChargement] = useState(() => etatInitial(sessionId))
   const [recherche, setRecherche] = useState({ etat: 'recherche', candidats: [], essai: 0 })
   const [selection, setSelection] = useState(selectionVide)
-  const [jour, setJour] = useState(null)
+  const [jour, setJour] = useState(() => (chargement.session
+    ? jourSeanceParDefaut(chargement.session.scheduled_date, todayISO())
+    : null))
   const [feuilleJour, setFeuilleJour] = useState({ ouverte: false, mois: null, valeur: null })
   const [ressenti, setRessenti] = useState(emptyFeedback)
   const [phrase, setPhrase] = useState('')
@@ -82,13 +93,16 @@ const ValiderPage = () => {
 
   // Changement de séance : tout repart au rendu, l'effet ne fait que charger.
   if (chargement.sessionId !== sessionId) {
-    setChargement({ status: 'loading', sessionId, essai: 0 })
+    const suivant = etatInitial(sessionId)
+    setChargement(suivant)
+    setJour(suivant.session ? jourSeanceParDefaut(suivant.session.scheduled_date, todayISO()) : null)
     setRecherche({ etat: 'recherche', candidats: [], essai: 0 })
     setSelection(selectionVide())
     setRessenti(emptyFeedback())
   }
 
   useEffect(() => {
+    if (chargement.status !== 'loading') return undefined
     let annule = false
     getSession(sessionId).then(
       (s) => {
@@ -106,11 +120,11 @@ const ValiderPage = () => {
       },
     )
     return () => { annule = true }
-  }, [sessionId, planId, chargement.essai, navigate, etatPageSeance])
+  }, [sessionId, planId, chargement.essai, chargement.status, navigate, etatPageSeance])
 
-  const pret = chargement.status === 'ready'
+  // Recherche des activités lancée tout de suite, sans attendre la séance : une seule
+  // attente visible, celle de la carte activité.
   useEffect(() => {
-    if (!pret) return undefined
     let annule = false
     lireRecherche(sessionId).then((r) => {
       if (annule) return
@@ -119,7 +133,7 @@ const ValiderPage = () => {
       setSelection(apresRecherche(r.candidats))
     })
     return () => { annule = true }
-  }, [pret, sessionId, recherche.essai, afficher])
+  }, [sessionId, recherche.essai, afficher])
 
   if (attente.visible) {
     return (
@@ -140,7 +154,7 @@ const ValiderPage = () => {
       </Box>
     )
   }
-  if (!pret) return null
+  if (chargement.status !== 'ready') return null
 
   const { session } = chargement
   const aujourdhui = todayISO()
@@ -167,7 +181,16 @@ const ValiderPage = () => {
     const activites = etat === 'liste' ? activitesAEnvoyer(selection, recherche.candidats) : null
     // Phrase figée au lancement.
     setPhrase(activites ? 'Validation et analyse de ta séance' : 'Validation de ta séance')
-    const { ok } = await action.lancer(() => completeSession(sessionId, activites, feedback, activites ? null : jour))
+    // La séance validée est relue sous la même attente et passée à sa page, qui
+    // arrive remplie au lieu de relancer une barre.
+    const { ok } = await action.lancer(async () => {
+      const res = await completeSession(sessionId, activites, feedback, activites ? null : jour)
+      await getSession(sessionId).then(
+        (s) => deposer(cles.seanceTraining(sessionId), s),
+        (e) => console.error('[training valider] relecture de la séance :', e),
+      )
+      return res
+    })
     if (ok) retour()
   }
 
