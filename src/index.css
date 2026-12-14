@@ -64,8 +64,8 @@ body {
 }
 
 @keyframes vt-slide-from-right { from { transform: translateX(100%); } }
-@keyframes vt-slide-to-left { to { transform: translateX(-30%); } }
-@keyframes vt-slide-from-left { from { transform: translateX(-30%); } }
+@keyframes vt-slide-to-left { to { transform: translateX(-30%); opacity: 0.5; } }
+@keyframes vt-slide-from-left { from { transform: translateX(-30%); opacity: 0.5; } }
 @keyframes vt-slide-to-right { to { transform: translateX(100%); } }
 
 /* La nouvelle page arrive par la droite, l'ancienne recule un peu ; l'inverse au retour. */

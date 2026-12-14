@@ -32,8 +32,14 @@ const restoreViewTransitions = () => {
   if (Object.hasOwn(document, 'startViewTransition')) delete document.startViewTransition
 }
 
+// Dernière navigation lancée par l'app vers l'avant : lue par Page pour faire arriver
+// la nouvelle page en cascade (choix d'Alexis du 14 décembre 2026, E3).
+let avanceDepuis = -Infinity
+export const arriveeEnAvant = () => performance.now() - avanceDepuis < 1500
+
 // Toute navigation lancée par l'app réactive l'animation (data-vt-skip retiré).
 export const setTransitionDirection = (direction) => {
+  avanceDepuis = direction === 'forward' ? performance.now() : -Infinity
   root().dataset.vtDir = direction
   delete root().dataset.vtSkip
   restoreViewTransitions()
@@ -52,6 +58,7 @@ const onPopState = () => {
   if (pendingAppPop) {
     setTransitionDirection(pendingAppPop)
   } else {
+    avanceDepuis = -Infinity
     root().dataset.vtSkip = ''
     disableViewTransitions()
   }

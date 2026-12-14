@@ -1,50 +1,142 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
+import { MARGE_BARRE_HAUT } from './barreHaut'
 import { useTitrePage } from './titrePage'
+
+// Défilement sur lequel le titre fait tout son trajet jusqu'à la capsule, après un
+// court seuil (choix D du 14 décembre 2026 : le titre s'envole dans la capsule).
+const SEUIL = 10
+const TRAJET = 160
+// Taille du titre dans la capsule (titre-barre, 17 px) sur celle du grand titre (34 px).
+const ECHELLE_FIN = 0.5
+// Centre de la capsule du titre sous l'inset haut : 16 px d'écart, boutons de 44 px.
+const CENTRE_CAPSULE = MARGE_BARRE_HAUT + 22
+
+const borne = (v) => Math.max(0, Math.min(1, v))
+const adoucir = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2)
+
+// Plus proche parent qui défile : la zone de la page.
+const zoneDe = (el) => {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const { overflowY } = getComputedStyle(n)
+    if (overflowY === 'auto' || overflowY === 'scroll') return n
+  }
+  return null
+}
+
+// Inset haut de l'écran en px (env() n'est lisible qu'à travers un élément).
+const insetHaut = () => {
+  const sonde = document.createElement('div')
+  sonde.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top, 0px);visibility:hidden;pointer-events:none'
+  document.body.appendChild(sonde)
+  const h = sonde.offsetHeight
+  sonde.remove()
+  return h
+}
 
 /**
  * Grand titre d'une page de module, en tête de page, comme « Le Cairn » sur l'Accueil :
- * `titre-app`, sous-ligne facultative en `secondaire` muted. Il défile avec la page ;
- * quand il est entièrement sorti de l'écran, la barre montre le titre dans une
- * capsule centrale. Posé par `Page` ; à poser à la main en tête des pages qui
- * n'utilisent pas `Page`. Rien hors du Cairn (pas de titre de page).
+ * `titre-app`, sous-ligne facultative en `secondaire` muted. Posé par `Page` ; à poser
+ * à la main en tête des pages qui n'utilisent pas `Page`. Rien hors du Cairn.
+ *
+ * Au défilement (choix d'Alexis du 14 décembre 2026, D et C) : le titre rétrécit et
+ * glisse jusqu'au centre de la barre du haut en suivant le doigt, la sous-ligne
+ * s'efface ; arrivé, il laisse la place à la capsule du titre, qui apparaît avec un
+ * ressort (AppHeader). En remontant, tout revient. « Réduire les animations » : le
+ * titre défile simplement, la capsule apparaît quand il est entièrement sorti.
  */
 const GrandTitre = ({ sx }) => {
   const ctx = useTitrePage()
   const ref = useRef(null)
+  const refTexte = useRef(null)
+  const refSous = useRef(null)
   const id = useId()
   const signaler = ctx?.signaler
   const aTitre = Boolean(ctx?.titre)
 
   // Visible d'office au montage, avant le premier affichage : la capsule ne clignote
-  // pas à l'arrivée sur la page. L'observateur corrige ensuite.
+  // pas à l'arrivée sur la page. Le suivi corrige ensuite.
   useLayoutEffect(() => {
     if (signaler && aTitre) signaler(id, true)
   }, [id, signaler, aTitre])
 
   useEffect(() => {
-    const el = ref.current
-    if (!el || !signaler) return undefined
-    // Visible tant qu'un pixel du titre reste à l'écran, même sous les boutons ou sous
-    // l'heure (choix d'Alexis du 14 décembre 2026) : la capsule n'apparaît qu'une fois
-    // le grand titre entièrement sorti.
-    const observateur = new IntersectionObserver(
-      ([entree]) => signaler(id, entree.isIntersecting),
-    )
-    observateur.observe(el)
+    const bloc = ref.current
+    const texte = refTexte.current
+    if (!bloc || !texte || !signaler) return undefined
+    const zone = zoneDe(bloc)
+    const reduire = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (!zone || reduire) {
+      // Visible tant qu'un pixel du titre reste à l'écran.
+      const observateur = new IntersectionObserver(
+        ([entree]) => signaler(id, entree.isIntersecting),
+      )
+      observateur.observe(bloc)
+      return () => {
+        observateur.disconnect()
+        signaler(id, false)
+      }
+    }
+
+    const inset = insetHaut()
+    let image = 0
+    let arrive = null
+    const suivre = () => {
+      image = 0
+      const e = adoucir(borne((Math.max(0, zone.scrollTop) - SEUIL) / TRAJET))
+      const k = 1 + (ECHELLE_FIN - 1) * e
+      // Place sans transformation : celle du bloc (le texte en est le premier enfant).
+      const r = bloc.getBoundingClientRect()
+      const w = texte.offsetWidth
+      const h = texte.offsetHeight
+      const gauche = (window.innerWidth - w * ECHELLE_FIN) / 2
+      const haut = inset + CENTRE_CAPSULE - (h * ECHELLE_FIN) / 2
+      const dx = (gauche - r.left) * e
+      const dy = (haut - r.top) * e
+      const fini = e >= 1
+      texte.style.transform = e > 0 ? `translate3d(${dx}px, ${dy}px, 0) scale(${k})` : ''
+      texte.style.opacity = fini ? '0' : ''
+      if (refSous.current) refSous.current.style.opacity = e > 0 ? String(borne(1 - e * 2)) : ''
+      if (fini !== arrive) {
+        arrive = fini
+        signaler(id, !fini)
+      }
+    }
+    const demander = () => {
+      if (!image) image = requestAnimationFrame(suivre)
+    }
+    suivre()
+    zone.addEventListener('scroll', demander, { passive: true })
+    window.addEventListener('resize', demander)
+    const observateur = new ResizeObserver(demander)
+    observateur.observe(bloc)
     return () => {
+      cancelAnimationFrame(image)
+      zone.removeEventListener('scroll', demander)
+      window.removeEventListener('resize', demander)
       observateur.disconnect()
+      texte.style.transform = ''
+      texte.style.opacity = ''
       signaler(id, false)
     }
   }, [id, signaler, aTitre])
 
   if (!aTitre) return null
   return (
-    <Box ref={ref} sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0, ...sx }}>
-      <Typography variant="titre-app" component="h1" sx={{ overflowWrap: 'anywhere' }}>{ctx.titre}</Typography>
+    <Box ref={ref} sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0, ...sx }}>
+      <Typography variant="titre-app" component="h1" sx={{ overflowWrap: 'anywhere' }}>
+        <Box
+          component="span"
+          ref={refTexte}
+          sx={{ display: 'inline-block', maxWidth: '100%', transformOrigin: 'left top', willChange: 'transform', transition: 'opacity 120ms linear' }}
+        >
+          {ctx.titre}
+        </Box>
+      </Typography>
       {ctx.sousTitre && (
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>{ctx.sousTitre}</Typography>
+        <Typography ref={refSous} variant="secondaire" sx={{ color: 'muted' }}>{ctx.sousTitre}</Typography>
       )}
     </Box>
   )

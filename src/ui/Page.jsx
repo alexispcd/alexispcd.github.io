@@ -1,11 +1,26 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Box } from '@mui/material'
+import { keyframes } from '@emotion/react'
+import { arriveeEnAvant } from '../lib/viewTransition'
+import { EASE } from '../styles/motion'
 import { HEADER_HEIGHT, HAUT_BARRE } from '../components/AppHeader'
 import { SPACE_BAS, space } from '../styles/tokens'
 import { REBOND, useTirerActualiser } from './useTirerActualiser'
 import ActualiserBarre from './ActualiserBarre'
 import ZoneDefilement from './ZoneDefilement'
 import GrandTitre from './GrandTitre'
+
+// Arrivée en cascade (choix d'Alexis du 14 décembre 2026, E3) : sur une page ouverte
+// vers l'avant, le grand titre puis chaque bloc montent de 10 px en fondu, 45 ms
+// d'écart, les huit premiers ; rien au retour ni avec « Réduire les animations ».
+const monte = keyframes`from { opacity: 0; transform: translateY(10px); }`
+const CASCADE = {
+  // Un enfant fixe (bouton flottant) porte data-sans-cascade : une transformation sur
+  // lui le décrocherait de l'écran pendant l'animation.
+  '& > *:not([data-sans-cascade])': { animation: `${monte} 360ms ${EASE} backwards`, animationDelay: '420ms' },
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`& > *:nth-of-type(${i + 1})`, { animationDelay: `${60 + i * 45}ms` }])),
+  '@media (prefers-reduced-motion: reduce)': { '& > *': { animation: 'none' } },
+}
 
 /**
  * Page qui défile dans son propre conteneur, rebond gardé dedans : gouttière space-16,
@@ -27,6 +42,8 @@ const Page = ({
   sansBarre = false, sansTitre = false, gap = space[12], bas = null, children, sx,
   onActualiser = null, Indicateur = ActualiserBarre, hautActualiser, refZone,
 }) => {
+  // Lu une seule fois, au montage.
+  const [cascade] = useState(arriveeEnAvant)
   const { brancher, etat } = useTirerActualiser({ actualiser: onActualiser, desactive: !onActualiser })
   const brancherZone = useCallback((el) => {
     brancher(el)
@@ -52,6 +69,7 @@ const Page = ({
           px: space[16],
           pt: sansBarre ? `calc(env(safe-area-inset-top, 0px) + ${space[16]})` : `calc(${HAUT_BARRE} + ${space[16]})`,
           pb: bas ? space[24] : SPACE_BAS,
+          ...(cascade ? CASCADE : null),
           ...sx,
         }}
       >

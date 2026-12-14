@@ -6,7 +6,7 @@ import FeuilleFlottante from '../ui/FeuilleFlottante'
 import Pastille from '../ui/Pastille'
 import { ChevronRetour, TroisPoints } from '../ui/Icones'
 import { radius, space } from '../styles/tokens'
-import { DURATION, transition } from '../styles/motion'
+import { EASE } from '../styles/motion'
 import { OMBRE_FLOTTANTE } from '../ui/barreFlottante'
 import { HAUT_BARRE, HAUTEUR_BARRE_HAUT, MARGE_BARRE_HAUT } from '../ui/barreHaut'
 
@@ -28,7 +28,35 @@ const CAPSULE = {
 }
 // Disque de l'initiale dans la capsule de droite : un cran plus foncé que la capsule.
 const DISQUE = (t) => (sombre(t) ? t.palette.bar : t.palette.chip)
-const ANIM = { transition: transition(['opacity', 'transform'], DURATION.fade), '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }
+// Capsule du titre (choix C du 14 décembre 2026) : elle apparaît avec un ressort autour
+// du grand titre arrivé au centre, le texte se défloute ; elle repart sans rebond.
+const RESSORT_CAPSULE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+const SANS_ANIM = { '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }
+const animCapsule = (visible) => ({
+  opacity: visible ? 1 : 0,
+  transform: visible ? 'translateX(-50%) scale(1)' : 'translateX(-50%) scale(0.6)',
+  transition: visible
+    ? `transform 520ms ${RESSORT_CAPSULE}, opacity 180ms linear`
+    : `transform 220ms ${EASE}, opacity 160ms linear`,
+  ...SANS_ANIM,
+})
+const animTexte = (visible) => ({
+  opacity: visible ? 1 : 0,
+  filter: visible ? 'blur(0)' : 'blur(6px)',
+  transition: `opacity 260ms ${EASE} ${visible ? 90 : 0}ms, filter 260ms ${EASE} ${visible ? 90 : 0}ms`,
+  ...SANS_ANIM,
+})
+// Trois points de la capsule de droite (choix E3) : toujours montés, ils se replient
+// en largeur et en fondu quand la page n'a pas d'actions, et la capsule suit.
+const animPoints = (visible) => ({
+  width: visible ? '44px' : 0,
+  opacity: visible ? 1 : 0,
+  transform: visible ? 'scale(1)' : 'scale(0.6)',
+  overflow: 'hidden',
+  flexShrink: 0,
+  transition: `width 320ms ${EASE}, opacity 150ms linear, transform 220ms ${EASE}`,
+  ...SANS_ANIM,
+})
 
 /**
  * Barre du haut des pages de module (lot « header C », 14 décembre 2026) : aucun fond,
@@ -92,17 +120,15 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
         <Box
           aria-hidden={!capsuleTitre}
           sx={{
-            ...CAPSULE, ...ANIM,
+            ...CAPSULE, ...animCapsule(capsuleTitre),
             pointerEvents: 'none',
             position: 'absolute', bottom: 0, left: '50%',
             height: '44px', px: space[16], minWidth: 0, boxSizing: 'border-box',
             maxWidth: `calc(100% - 2 * (${space[16]} + ${cote}px + ${space[8]}))`,
             display: 'flex', alignItems: 'center',
-            opacity: capsuleTitre ? 1 : 0,
-            transform: capsuleTitre ? 'translateX(-50%)' : 'translateX(-50%) translateY(-4px)',
           }}
         >
-          <Typography variant="titre-barre" component="span" noWrap>{titre}</Typography>
+          <Typography variant="titre-barre" component="span" noWrap sx={animTexte(capsuleTitre)}>{titre}</Typography>
         </Box>
       )}
 
@@ -110,11 +136,11 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
         {(aDesActions || pastille || compte) && (
           <Box sx={{ ...CAPSULE, display: 'flex', alignItems: 'center', height: '44px', pl: pastille ? space[4] : 0 }}>
             {pastille && <Pastille variante="contour">{pastille}</Pastille>}
-            {aDesActions && (
+            <Box aria-hidden={!aDesActions} inert={!aDesActions} sx={animPoints(aDesActions)}>
               <BoutonIcone label="Actions" onClick={() => setOuverte(true)}>
                 <TroisPoints taille={22} />
               </BoutonIcone>
-            )}
+            </Box>
             {compte && (
               <BoutonIcone compte label="Mon compte" onClick={compte.onClick} sx={{ bgcolor: 'transparent' }}>
                 <Box component="span" sx={{ width: '36px', height: '36px', borderRadius: radius.pill, bgcolor: DISQUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

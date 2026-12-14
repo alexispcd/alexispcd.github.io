@@ -63,7 +63,7 @@ const AdminPage = () => {
         </Typography>
       )}
 
-      <Box sx={{ position: 'fixed', zIndex: 1100, left: space[16], right: space[16], bottom: SPACE_BAS }}>
+      <Box data-sans-cascade sx={{ position: 'fixed', zIndex: 1100, left: space[16], right: space[16], bottom: SPACE_BAS }}>
         <Bouton pleineLargeur niveau="page" onClick={gestion.ouvrirAjout} sx={{ gap: space[8] }}>
           <Plus taille={20} />
           Ajouter un compte
