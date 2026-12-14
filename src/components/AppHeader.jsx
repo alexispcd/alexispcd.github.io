@@ -29,8 +29,8 @@ const CAPSULE = {
 }
 // Disque de l'initiale dans la capsule de droite : un cran plus foncé que la capsule.
 const DISQUE = (t) => (sombre(t) ? t.palette.bar : t.palette.chip)
-// Capsule du titre (choix C du 14 décembre 2026) : elle apparaît avec un ressort autour
-// du grand titre arrivé au centre, le texte apparaît en fondu ; elle repart sans rebond.
+// Capsule du titre (choix C du 14 décembre 2026) : elle apparaît avec un ressort une
+// fois le grand titre presque effacé, le texte en fondu ; elle repart sans rebond.
 const RESSORT_CAPSULE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
 // Changement de titre avec la capsule à l'écran (onglets de Repas) : l'ancien part
 // d'un côté, le nouveau arrive de l'autre, et la capsule prend sa nouvelle largeur.
