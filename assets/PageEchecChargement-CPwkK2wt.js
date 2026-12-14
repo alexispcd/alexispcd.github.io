@@ -1,0 +1,1 @@
+import{gn as e,r as t}from"./MessageProvider-C-nZ29_c.js";import{d as n}from"./compteCtx-i3f3S5y2.js";var r=e(),i=({titre:e,onReessayer:i})=>(0,r.jsx)(n,{children:(0,r.jsx)(t,{titre:e,phrase:`Les données n'ont pas pu être chargées.`,bouton:`Réessayer`,onClick:i})});export{i as t};
