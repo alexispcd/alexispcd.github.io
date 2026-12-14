@@ -3,7 +3,7 @@
 // son retour. Exemple : dashboard, Historique des séances, séance, Valider.
 
 /**
- * État à passer en ouvrant une sous-page d'une séance (Valider, Modifier, Remplacer) :
+ * État à passer en ouvrant une sous-page d'une séance (Valider, Modifier) :
  * son chevron revient à la séance (backTo) avec l'état qu'avait la séance.
  */
 export const etatSousPage = (location) => ({ retourEtat: location.state ?? null })

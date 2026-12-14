@@ -9,9 +9,9 @@
 import { type Anchor, EXERCISE_INDEX, type Exercise } from "./catalog.ts"
 import { BETWEEN_BLOCKS_SEC, estimateSessionMinutes, supersetMembers, TRANSITION_SEC, workSeconds } from "./estimate.ts"
 import {
-  COOLDOWN_EDIT_MAX, COOLDOWN_ITEMS_MAX, COOLDOWN_ITEMS_MIN, type Dose, effectiveTrisetRules, type Group, GROUP_LABELS,
+  COOLDOWN_EDIT_MAX, COOLDOWN_ITEMS_MAX, COOLDOWN_ITEMS_MIN, type Dose, DURATION_MAX_SEC, DURATION_MIN_SEC, effectiveTrisetRules, type Group, GROUP_LABELS,
   GROUP_ORDER, groupOfFocus, type Intensity, INTENSITY_SUPERSETS, isCurrentTheme, isIntensity,
-  ROUNDS_MAX, ROUNDS_MIN, type SessionBlock, type SessionContent, SUPERSET_EXERCISES_MAX,
+  REPS_MAX, REPS_MIN, ROUNDS_MAX, ROUNDS_MIN, type SessionBlock, type SessionContent, SUPERSET_EXERCISES_MAX,
   SUPERSET_EXERCISES_MIN, SUPERSET_REST_SEC, type SupersetBlock, SUPERSETS_MAX, SUPERSETS_MIN,
   THEMES_BY_GROUP, type TrisetFocus, type TrisetRequirement, WARMUP_EDIT_MAX, WARMUP_EXTRAS,
   WARMUP_ITEMS_MAX, WARMUP_ITEMS_MIN,
@@ -667,8 +667,28 @@ export function sansBande(bandsUsed: unknown, slug: string): Record<string, numb
 
 // ── Modification à la main (lot R7) ──────────────────────────────────────────
 
-/** Un exercice de la séance voulue : son slug, ou { slug, remplace } (exercice remplacé). */
-export type ExerciceEdition = string | { slug: string; remplace?: string }
+/**
+ * Un exercice de la séance voulue : son slug, ou { slug, remplace?, reps?, duration_sec?,
+ * band_kg? } : remplace, l'exercice remplacé ; reps ou duration_sec (et band_kg pour un
+ * exercice à élastique), la dose réglée à la main dans Modifier.
+ */
+export type ExerciceEdition = string | {
+  slug: string
+  remplace?: string
+  reps?: number
+  duration_sec?: number
+  band_kg?: number
+}
+
+/** Dose réglée à la main d'un exercice d'édition, ou null : { reps | duration_sec, band_kg? }. */
+export const reglageDe = (x: unknown): Base | null => {
+  if (!isRecord(x)) return null
+  const r: Base = {}
+  if (x.reps !== undefined) r.reps = x.reps as number
+  if (x.duration_sec !== undefined) r.duration_sec = x.duration_sec as number
+  if (x.band_kg !== undefined) r.band_kg = x.band_kg as number
+  return Object.keys(r).length ? r : null
+}
 
 /** Séance voulue par Modifier (action edit) : exercices par bloc, dans l'ordre de jeu. */
 export interface Edition {
@@ -784,7 +804,7 @@ export function exercicesProposes(
 }
 
 /** Contrôle d'une édition reçue du client (action edit). Liste d'erreurs en français, vide si valide. */
-export function validerEdition(raw: unknown, available: Exercise[]): string[] {
+export function validerEdition(raw: unknown, available: Exercise[], bandsKg: number[] = []): string[] {
   if (!isRecord(raw)) return ["La séance doit être un objet"]
   const errors: string[] = []
   const availableSlugs = new Set(available.map((e) => e.slug))
@@ -809,6 +829,16 @@ export function validerEdition(raw: unknown, available: Exercise[]): string[] {
     if (seen.has(slug)) errors.push(`${where} : « ${slug} » apparaît plusieurs fois dans la séance`)
     seen.add(slug)
     if (!allowed(exercise)) errors.push(`${where} : « ${slug} » (${exercise.category}) n'est pas autorisé ici`)
+    const reglage = reglageDe(item)
+    if (reglage) {
+      const { reps, duration_sec: duree, band_kg: kg } = reglage
+      const bonneDose = exercise.mode === "reps"
+        ? isIntIn(reps, REPS_MIN, REPS_MAX) && duree === undefined
+        : isIntIn(duree, DURATION_MIN_SEC, DURATION_MAX_SEC) && reps === undefined
+      const bonElastique = kg === undefined ||
+        (exercise.equipment.includes("band") && typeof kg === "number" && bandsKg.includes(kg))
+      if (!bonneDose || !bonElastique) errors.push(`${where} : réglage invalide pour « ${slug} »`)
+    }
     const anchor = onBarAnchor(exercise)
     if (anchor) anchors.add(anchor)
     return exercise
@@ -876,6 +906,20 @@ export function doseEnEdition(
   })
 }
 
+/**
+ * Dose avec le réglage fait à la main (édition déjà validée : reps ou duration_sec
+ * selon le mode, band_kg facultatif, sinon l'élastique de la dose reste), sinon telle quelle.
+ */
+export function avecReglage(dose: Dose, reglage: Base | null): Dose {
+  if (!reglage) return dose
+  const suite: Dose = { slug: dose.slug }
+  if (reglage.reps != null) suite.reps = reglage.reps
+  if (reglage.duration_sec != null) suite.duration_sec = reglage.duration_sec
+  const kg = reglage.band_kg ?? dose.band_kg
+  if (kg != null) suite.band_kg = kg
+  return suite
+}
+
 /** Doses d'une séance par slug. */
 export const dosesParSlug = (content: unknown): Record<string, Dose> =>
   Object.fromEntries(dosesDeSeance(content).map((d) => [d.slug, d]))
@@ -892,7 +936,7 @@ export function assemblerEdition(
 ): SessionContent {
   const anciennes = dosesParSlug(content)
   const doses = (items: ExerciceEdition[]) =>
-    items.map((x) => doseEnEdition(slugDe(x) as string, remplaceDe(x), { anciennes, bases, bandsKg }))
+    items.map((x) => avecReglage(doseEnEdition(slugDe(x) as string, remplaceDe(x), { anciennes, bases, bandsKg }), reglageDe(x)))
   const blocks: SessionBlock[] = [
     { type: "warmup", items: doses(edition.warmup) },
     ...edition.supersets.map((s): SupersetBlock => ({

@@ -27,7 +27,7 @@ const ligneDoseSx = {
   ...focusContourInterieur,
 }
 
-// Même place que la ligne de dose, en texte : rien à ajuster depuis Modifier.
+// Même place que la ligne de dose, en texte : rien à ajuster (page séance).
 const doseTexteSx = {
   display: 'flex',
   alignItems: 'center',
@@ -56,19 +56,20 @@ const section = (etiquette, texte) => (
 )
 
 /**
- * Fiche d'un exercice de la page séance, en FeuilleFlottante (usage fiche) : nom,
- * pastilles, ligne de dose avec « Ajuster », photos, Installation, Mouvement, Conseil,
- * puis « Remplacer l'exercice » et « Fermer ».
+ * Fiche d'un exercice, en FeuilleFlottante (usage fiche) : nom, pastilles, ligne de
+ * dose (avec « Ajuster » si elle se règle, sinon en texte), photos, Installation,
+ * Mouvement, Conseil, puis les lignes d'action et « Fermer ».
  * - cible : { dose, block } de l'exercice, gardée par le parent pendant la fermeture.
- * - modifiable : séance à faire au nouveau format ; sinon ni dose ni « Remplacer ».
+ * - modifiable : la dose se règle tout de suite (player, séance à faire au nouveau format).
  * - sansRemplacer : pas de « Remplacer l'exercice » (fiche ouverte dans le player).
- * - enAttente : fiche ouverte depuis Modifier (lot R7) : dose en texte, sans Ajuster,
- *   puis « Remplacer l'exercice » et « Retirer l'exercice » (onRetirer), en attente
+ * - enAttente : fiche ouverte depuis Modifier : « Ajuster » (réglage en attente),
+ *   « Remplacer l'exercice » et « Retirer l'exercice » (onRetirer), en attente
  *   jusqu'à « Enregistrer ».
+ * - onModifierSeance : ligne « Modifier la séance » (page séance, séance modifiable).
  */
 const FicheExercice = ({
   ouverte, onFermer, cible, bandsUsed, bands, modifiable, sansRemplacer = false, enAttente = false,
-  onAjuster, onRemplacer, onRetirer,
+  onAjuster, onRemplacer, onRetirer, onModifierSeance,
 }) => {
   const dose = cible?.dose
   const ex = dose ? EXERCISE_INDEX[dose.slug] : null
@@ -81,7 +82,10 @@ const FicheExercice = ({
     ]
   } else if (modifiable && !sansRemplacer) {
     lignes = [{ libelle: "Remplacer l'exercice", onClick: onRemplacer }]
+  } else if (onModifierSeance) {
+    lignes = [{ libelle: 'Modifier la séance', onClick: onModifierSeance }]
   }
+  const ajustable = modifiable || enAttente
 
   return (
     <FeuilleFlottante
@@ -96,14 +100,14 @@ const FicheExercice = ({
             <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{ex.name}</Typography>
             <PastillesExercice slug={dose.slug} kg={bandOf(dose, bandsUsed)} bands={bands} />
           </Box>
-          {enAttente && (
+          {!ajustable && (
             <Box sx={doseTexteSx}>
               <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                 {ligneDose(dose, bandsUsed, cible.block)}
               </Typography>
             </Box>
           )}
-          {modifiable && !enAttente && (
+          {ajustable && (
             <ButtonBase aria-label="Ajuster l'exercice" onClick={onAjuster} sx={ligneDoseSx}>
               <Typography variant="corps-fort" component="span" sx={{ flex: '1 1 0', minWidth: 0, fontVariantNumeric: 'tabular-nums' }}>
                 {ligneDose(dose, bandsUsed, cible.block)}

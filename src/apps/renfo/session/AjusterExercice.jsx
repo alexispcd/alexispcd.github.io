@@ -33,12 +33,12 @@ const bandeSx = (couleur, choisie) => ({
 /**
  * Réglage d'un exercice (FeuilleFlottante, usage réglage) : « Répétitions » ou
  * « Durée » par pas de 5 s, puis les élastiques du compte si l'exercice en utilise un.
- * Ligne « Enregistrer », second bloc « Annuler ».
+ * Ligne « Enregistrer » (ou `libelle`), second bloc « Annuler ».
  * - slug, valeur ({ quantite, kg }) et onChange : réglage tenu par le parent.
  * - onEnregistrer : appelé seul (la ligne ne ferme pas la feuille d'elle-même).
  * - onAnnuler : « Annuler » et le voile, retour à la fiche.
  */
-const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], onEnregistrer, onAnnuler }) => {
+const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle = 'Enregistrer', onEnregistrer, onAnnuler }) => {
   const ex = slug ? EXERCISE_INDEX[slug] : null
   const duree = ex?.mode === 'duration'
   const avecBande = Boolean(ex?.equipment.includes('band')) && bands.length > 0
@@ -49,7 +49,7 @@ const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], onEnregi
       onFermer={onAnnuler}
       libelleAria={ex ? `Ajuster ${ex.name}` : 'Ajuster'}
       fermerLibelle="Annuler"
-      lignes={[{ libelle: 'Enregistrer', onClick: onEnregistrer, sansFermer: true }]}
+      lignes={[{ libelle, onClick: onEnregistrer, sansFermer: true }]}
     >
       {ex && valeur && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>

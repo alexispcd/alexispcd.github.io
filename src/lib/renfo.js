@@ -116,8 +116,7 @@ export const deleteSession = async (sessionId) =>
 
 // ── Séances composées ────────────────────────────────────────────────────────
 // Chaque action renvoie { session }. createSession : l'accueil et la composition ;
-// editSession : Modifier ; adjustExercise : Ajuster (page séance et player) ;
-// replaceExercise : Remplacer.
+// editSession : Modifier (exercices, ordre et doses) ; adjustExercise : Ajuster du player.
 
 /** Bases des exercices du compte (dernier réglage) : { [slug]: { reps, duration_sec, band_kg } }. */
 export const getExerciseBases = async () => {
@@ -133,8 +132,9 @@ export const getExerciseBases = async () => {
 export const createSession = (composition) => callFunction('renfo-session', { action: 'create', composition })
 
 /**
- * Modifie une séance à faire (Modifier, lot R7) : seance = { warmup: [slug],
- * supersets: [{ focus, rounds, exercises: [{ slug, remplace? }] }], cooldown: [slug] }.
+ * Modifie une séance à faire (Modifier) : seance = { warmup: [x], supersets: [{ focus,
+ * rounds, exercises: [x] }], cooldown: [x] }, x = slug ou { slug, remplace?, reps |
+ * duration_sec, band_kg? } (dose réglée à la main).
  * 400 edition_invalide si la séance n'est pas possible avec le matériel.
  */
 export const editSession = (sessionId, seance) =>
@@ -143,7 +143,3 @@ export const editSession = (sessionId, seance) =>
 /** Ajuste un exercice : reglage = { slug, reps } ou { slug, duration_sec }, avec band_kg facultatif. */
 export const adjustExercise = (sessionId, reglage) =>
   callFunction('renfo-session', { action: 'adjust', session_id: sessionId, ...reglage })
-
-/** Remplace un exercice du bloc blockIndex. */
-export const replaceExercise = (sessionId, blockIndex, slug, newSlug) =>
-  callFunction('renfo-session', { action: 'replace', session_id: sessionId, block_index: blockIndex, slug, new_slug: newSlug })

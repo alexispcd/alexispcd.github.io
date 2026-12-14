@@ -2,8 +2,9 @@
 // « Enregistrer ». Testé par modifier.test.js.
 //
 // etat = { warmup: [ex], supersets: [{ id, focus, rounds, exercises: [ex], retire, apparait }], cooldown: [ex] }
-// ex = { slug, origine, remplace, dose } : origine, l'exercice était dans la séance ;
-// remplace, l'exercice d'origine qu'il remplace (son élastique est repris).
+// ex = { slug, origine, remplace, dose, regle } : origine, l'exercice était dans la séance ;
+// remplace, l'exercice d'origine qu'il remplace (son élastique est repris) ; regle, sa
+// dose a été réglée à la main (Ajuster), envoyée avec lui.
 // Un bloc se désigne par sa clé : 'warmup', 'cooldown' ou l'id d'un superset.
 
 import {
@@ -30,17 +31,22 @@ const estListe = (cle) => cle === 'warmup' || cle === 'cooldown'
  */
 export const contexteDosage = (content, bases, bandsKg) => ({ anciennes: dosesParSlug(content), bases: bases ?? {}, bandsKg })
 
-const exDe = (slug, remplace, ctx) => ({
-  slug,
-  origine: Boolean(ctx.anciennes[slug]) && !remplace,
-  remplace: remplace ?? null,
-  dose: doseEnEdition(slug, remplace, ctx),
-})
+// Un exercice remis à la place de celui qu'il remplaçait redevient l'exercice d'origine.
+const exDe = (slug, remplacant, ctx) => {
+  const remplace = remplacant === slug ? null : remplacant ?? null
+  return {
+    slug,
+    origine: Boolean(ctx.anciennes[slug]) && !remplace,
+    remplace,
+    dose: doseEnEdition(slug, remplace, ctx),
+    regle: false,
+  }
+}
 
 /** État de départ : la séance telle qu'elle est. */
 export const etatDe = (content) => {
   const blocks = Array.isArray(content?.blocks) ? content.blocks : []
-  const ex = (d) => ({ slug: d.slug, origine: true, remplace: null, dose: { ...d } })
+  const ex = (d) => ({ slug: d.slug, origine: true, remplace: null, dose: { ...d }, regle: false })
   const items = (type) => (blocks.find((b) => b.type === type)?.items ?? []).map(ex)
   return {
     warmup: items('warmup'),
@@ -98,6 +104,39 @@ export const remplacerExercice = (etat, cle, ancien, slug, ctx) => avecExercices
   return exDe(slug, remplace, ctx)
 }))
 
+/**
+ * Dose de `slug` réglée à la main (Ajuster) : `quantite` en répétitions ou en secondes
+ * selon le mode, `kg` l'élastique (exercice à élastique seulement, sinon ignoré).
+ */
+export const ajusterExercice = (etat, cle, slug, { quantite, kg }) => avecExercices(etat, cle, (list) => list.map((e) => {
+  if (e.slug !== slug) return e
+  const ex = EXERCISE_INDEX[slug]
+  const dose = { slug, [ex?.mode === 'duration' ? 'duration_sec' : 'reps']: quantite }
+  if (ex?.equipment.includes('band') && kg != null) dose.band_kg = kg
+  return { ...e, dose, regle: true }
+}))
+
+/** L'exercice à la place `de` passe à la place `vers`, les autres glissent. */
+export const deplacerExercice = (etat, cle, de, vers) => avecExercices(etat, cle, (list) => {
+  if (de === vers || de < 0 || vers < 0 || de >= list.length || vers >= list.length) return list
+  const suite = [...list]
+  const [ex] = suite.splice(de, 1)
+  suite.splice(vers, 0, ex)
+  return suite
+})
+
+/**
+ * Élastiques joués de la séance, sans ceux des exercices réglés à la main : la dose
+ * affichée est alors celle du réglage (comme le serveur, qui les retire).
+ */
+export const bandesJouees = (etat, bandsUsed) => {
+  if (!bandsUsed || typeof bandsUsed !== 'object') return bandsUsed ?? null
+  const regles = new Set([...etat.warmup, ...etat.supersets.flatMap((s) => s.exercises), ...etat.cooldown]
+    .filter((e) => e.regle).map((e) => e.slug))
+  const reste = Object.fromEntries(Object.entries(bandsUsed).filter(([slug]) => !regles.has(slug)))
+  return Object.keys(reste).length ? reste : null
+}
+
 const avecSuperset = (etat, id, champs) => ({
   ...etat,
   supersets: etat.supersets.map((s) => (s.id === id ? { ...s, ...champs } : s)),
@@ -125,30 +164,31 @@ export const retirerSuperset = (etat, id) => avecSuperset(etat, id, { retire: tr
 
 export const enleverSuperset = (etat, id) => ({ ...etat, supersets: etat.supersets.filter((s) => s.id !== id) })
 
+// Un exercice tel que l'action edit le reçoit : son slug, ou un objet avec ce qui change.
+const envoiDe = (e, avecRemplace) => {
+  const remplace = avecRemplace && e.remplace ? { remplace: e.remplace } : {}
+  if (!e.regle) return Object.keys(remplace).length ? { slug: e.slug, ...remplace } : e.slug
+  const reglage = e.dose.duration_sec != null ? { duration_sec: e.dose.duration_sec } : { reps: e.dose.reps }
+  if (e.dose.band_kg != null) reglage.band_kg = e.dose.band_kg
+  return { slug: e.slug, ...remplace, ...reglage }
+}
+
 /** Séance envoyée à l'action edit. */
 export const seanceDe = (etat) => ({
-  warmup: etat.warmup.map((e) => e.slug),
+  warmup: etat.warmup.map((e) => envoiDe(e, false)),
   supersets: actifs(etat).map((s) => ({
     focus: s.focus,
     rounds: s.rounds,
-    exercises: s.exercises.map((e) => (e.remplace ? { slug: e.slug, remplace: e.remplace } : { slug: e.slug })),
+    exercises: s.exercises.map((e) => {
+      const x = envoiDe(e, true)
+      return typeof x === 'string' ? { slug: x } : x
+    }),
   })),
-  cooldown: etat.cooldown.map((e) => e.slug),
+  cooldown: etat.cooldown.map((e) => envoiDe(e, false)),
 })
 
-/** Même séance : mêmes exercices dans le même ordre, mêmes thèmes et mêmes tours. */
-export const memeSeance = (a, b) => {
-  const x = seanceDe(a)
-  const y = seanceDe(b)
-  const slugs = (list) => list.map((e) => (typeof e === 'string' ? e : e.slug)).join(',')
-  return slugs(x.warmup) === slugs(y.warmup) &&
-    slugs(x.cooldown) === slugs(y.cooldown) &&
-    x.supersets.length === y.supersets.length &&
-    x.supersets.every((s, i) => {
-      const t = y.supersets[i]
-      return s.focus === t.focus && s.rounds === t.rounds && slugs(s.exercises) === slugs(t.exercises)
-    })
-}
+/** Même séance : mêmes exercices dans le même ordre, mêmes réglages, mêmes thèmes et mêmes tours. */
+export const memeSeance = (a, b) => JSON.stringify(seanceDe(a)) === JSON.stringify(seanceDe(b))
 
 /** Phrase d'un bloc qui n'a pas assez d'exercices, sinon null. */
 export const manqueDe = (etat, cle) => {

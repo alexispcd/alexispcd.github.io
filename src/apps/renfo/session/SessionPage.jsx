@@ -47,7 +47,7 @@ import {
 } from './seance'
 
 // Position gardée par le player (séance en cours ou finie sans être validée). Une
-// séance faite n'en a pas ; une séance changée depuis (Modifier, Remplacer) la perd.
+// séance faite n'en a pas ; une séance changée depuis (Modifier) la perd.
 const positionDe = (session) =>
   (session.status === 'planned' ? lirePosition(session.id, buildSequence(session.content).steps) : null)
 
@@ -56,7 +56,7 @@ const chargerPage = async (sessionId) => {
   return { session, bands, position: positionDe(session) }
 }
 
-// Séance déposée par la page d'avant (validation, Modifier, Remplacer, préparation) :
+// Séance déposée par la page d'avant (validation, Modifier, préparation) :
 // { session, bands }, affichée sans lecture ni barre.
 const etatInitial = (sessionId) => {
   const depot = reprendre(cles.seanceRenfo(sessionId))
@@ -75,8 +75,8 @@ const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
 
 /**
  * Page d'une séance Renfo : en-tête, ressenti d'une séance faite, blocs en accordéon,
- * fiche, Ajuster et menu des trois points ; Remplacer, Modifier et la validation ont
- * leur page. Séance en cours dans le player (position gardée) : « En cours », état des
+ * fiche en lecture seule (« Modifier la séance ») et menu des trois points ; Modifier
+ * et la validation ont leur page. Séance en cours dans le player (position gardée) : « En cours », état des
  * blocs, « Recommencer » et « Reprendre » ; finie sans être validée : « Valider la séance ».
  */
 const SessionPage = () => {
@@ -136,10 +136,14 @@ const SessionPage = () => {
   const modifiable = Boolean(session) && statut === 'planned' && estNouveauFormat(session.content)
   const setSession = (next) => setChargement((c) => ({ ...c, session: next }))
 
-  const remplacer = ({ blockIndex, dose }) => {
-    navigate(`/renfo/session/${session.id}/remplacer/${blockIndex}/${dose.slug}`, { direction: 'forward', state: etatSousPage(location) })
+  // Fiche en lecture seule : la séance ne se modifie que dans Modifier, que la fiche ouvre.
+  const ouvrirModifier = () => {
+    navigate(`/renfo/session/${session.id}/modifier`, { direction: 'forward', state: etatSousPage(location) })
   }
-  const fiche = useFicheExercice({ session, bands: chargement.bands, modifiable, onRemplacer: remplacer, onSession: setSession })
+  const fiche = useFicheExercice({
+    session, bands: chargement.bands, modifiable: false, onSession: setSession,
+    onModifierSeance: modifiable ? ouvrirModifier : undefined,
+  })
   const occupe = suppression.enCours || reinitialisation.enCours || fiche.action.enCours
 
   // Trois points : actions selon l'état ; rien pendant le chargement ou une attente.

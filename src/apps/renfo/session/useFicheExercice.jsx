@@ -23,9 +23,12 @@ const reglageDe = (dose, bandsUsed) => ({
  * - modifiable : la séance accepte Ajuster (à faire, nouveau format).
  * - sansRemplacer, onRemplacer(cible) : la ligne « Remplacer l'exercice » de la fiche.
  * - onSession(session) : la séance renvoyée par le serveur après un réglage.
+ * - onModifierSeance : ligne « Modifier la séance » d'une fiche qui ne se règle pas (page séance).
  * La fiche reste sur son exercice : sa dose est relue dans la séance à chaque rendu.
  */
-export const useFicheExercice = ({ session, bands, modifiable, sansRemplacer = false, onRemplacer, onSession }) => {
+export const useFicheExercice = ({
+  session, bands, modifiable, sansRemplacer = false, onRemplacer, onSession, onModifierSeance,
+}) => {
   // Exercice de la fiche, gardé pendant la fermeture : { slug, block, blockIndex, dose }.
   const [cible, setCible] = useState(null)
   const [feuille, setFeuille] = useState(null) // 'fiche' | 'ajuster' | null
@@ -79,6 +82,7 @@ export const useFicheExercice = ({ session, bands, modifiable, sansRemplacer = f
         sansRemplacer={sansRemplacer}
         onAjuster={ouvrirAjuster}
         onRemplacer={() => onRemplacer?.(cibleAJour)}
+        onModifierSeance={onModifierSeance}
       />
       <AjusterExercice
         ouverte={feuille === 'ajuster'}

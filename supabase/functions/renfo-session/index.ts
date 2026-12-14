@@ -7,7 +7,7 @@ import { availableExercises, EXERCISE_INDEX } from "../_shared/strength/catalog.
 import {
   ajuster, assembler, assemblerEdition, type Bases, blocDeContenu, type Choix, type Composition, doseDe,
   dosesDeSeance, type DoneSession, type Edition, editionDe, estNouveauFormat, exercicesProposes, groupesDe,
-  remplacer, sansBande, slugDe, validateComposition, validerEdition,
+  reglageDe, remplacer, sansBande, slugDe, validateComposition, validerEdition,
 } from "../_shared/strength/compose.ts"
 import {
   DURATION_MAX_SEC, DURATION_MIN_SEC, type Dose, REPS_MAX, REPS_MIN, type SessionContent,
@@ -365,7 +365,7 @@ async function editAction(ctx: Ctx, body: Record<string, unknown>): Promise<Resp
   if ("response" in loaded) return loaded.response
   const { setup } = loaded
   const available = availableExercises(setup.equipment, setup.bandsKg)
-  const errors = validerEdition(body.seance, available)
+  const errors = validerEdition(body.seance, available, setup.bandsKg)
   if (errors.length) return json(400, { ...BAD_EDIT, details: errors })
   const edition = body.seance as Edition
 
@@ -377,14 +377,31 @@ async function editAction(ctx: Ctx, body: Record<string, unknown>): Promise<Resp
   const bases = nouveaux.length ? await loadBases(ctx, nouveaux) : {}
   const content = assemblerEdition(session.content, edition, { bases, bandsKg: setup.bandsKg })
 
-  // Les élastiques joués des exercices retirés n'ont plus lieu d'être.
+  // Les élastiques joués des exercices retirés, ou réglés à la main, n'ont plus lieu d'être.
+  const items = [...edition.warmup, ...edition.supersets.flatMap((s) => s.exercises), ...edition.cooldown]
+  const regles = items.filter((x) => reglageDe(x) !== null).map((x) => slugDe(x) as string)
   const gardes = new Set(slugs)
   let bandsUsed = session.bands_used ?? null
   for (const slug of avant) if (!gardes.has(slug)) bandsUsed = sansBande(bandsUsed, slug)
+  for (const slug of regles) bandsUsed = sansBande(bandsUsed, slug)
 
   const response = await saveContent(ctx, session.id as string, content, { bands_used: bandsUsed })
-  if (response.ok && nouveaux.length) {
-    await addMissingBases(ctx, dosesDeSeance(content).filter((d) => !avant.has(d.slug)))
+  if (!response.ok) return response
+  if (nouveaux.length) {
+    await addMissingBases(ctx, dosesDeSeance(content).filter((d) => !avant.has(d.slug) && !regles.includes(d.slug)))
+  }
+  // Un réglage fait à la main devient la base de l'exercice, comme adjust.
+  if (regles.length) {
+    const doses = dosesDeSeance(content).filter((d) => regles.includes(d.slug))
+    const { error } = await ctx.admin.from("strength_exercise_bases").upsert(doses.map((d) => ({
+      user_id: ctx.userId,
+      slug: d.slug,
+      reps: d.reps ?? null,
+      duration_sec: d.duration_sec ?? null,
+      band_kg: d.band_kg ?? null,
+      updated_at: new Date().toISOString(),
+    })), { onConflict: "user_id,slug" })
+    if (error) console.error(`[${TAG}] ${ctx.userId} bases non écrites (edit) :`, error.message)
   }
   return response
 }

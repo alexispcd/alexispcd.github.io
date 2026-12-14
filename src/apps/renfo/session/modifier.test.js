@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  actifs, ajouterExercice, ajouterSuperset, blocEdition, changerTheme, changerTours, contexteDosage, enleverSuperset,
+  actifs, ajouterExercice, ajouterSuperset, ajusterExercice, bandesJouees, deplacerExercice, blocEdition, changerTheme, changerTours, contexteDosage, enleverSuperset,
   etatDe, exercicesDe, manques, maxDe, memeSeance, remplacerExercice, retirerExercice, retirerSuperset, seanceDe,
   sousLigneBloc,
 } from './modifier.js'
@@ -106,4 +106,41 @@ test('échauffement et retour au calme : 1 à 3', () => {
   const vide = retirerExercice(etat, 'cooldown', 'pigeon')
   assert.deepEqual(manques(vide), [{ cle: 'cooldown', phrase: 'Au moins 1 exercice.' }])
   assert.equal(blocEdition(vide, 'cooldown'), 'cooldown')
+})
+
+test('ajusterExercice : dose réglée envoyée, élastique joué retiré de l\'affichage', () => {
+  const etat = etatDe(content)
+  const id = etat.supersets[0].id
+  const regle = ajusterExercice(etat, id, 'marche_laterale', { quantite: 15, kg: 15 })
+  assert.deepEqual(exercicesDe(regle, id)[2].dose, { slug: 'marche_laterale', reps: 15, band_kg: 15 })
+  assert.deepEqual(seanceDe(regle).supersets[0].exercises[2], { slug: 'marche_laterale', reps: 15, band_kg: 15 })
+  assert.ok(!memeSeance(regle, etat))
+  // Durée, sans élastique (le kg est ignoré).
+  const planche = ajusterExercice(etat, etat.supersets[1].id, 'planche', { quantite: 60, kg: 10 })
+  assert.deepEqual(seanceDe(planche).supersets[1].exercises[1], { slug: 'planche', duration_sec: 60 })
+  // Échauffement réglé : un objet à la place du slug.
+  const w = ajusterExercice(etat, 'warmup', 'cercles_hanche', { quantite: 10, kg: null })
+  assert.deepEqual(seanceDe(w).warmup[0], { slug: 'cercles_hanche', reps: 10 })
+  assert.deepEqual(bandesJouees(regle, { marche_laterale: 10, dead_bug: 5 }), { dead_bug: 5 })
+  assert.equal(bandesJouees(regle, { marche_laterale: 10 }), null)
+  assert.equal(bandesJouees(etat, null), null)
+})
+
+test('deplacerExercice : ordre changé, bornes ignorées', () => {
+  const etat = etatDe(content)
+  const id = etat.supersets[0].id
+  const d = deplacerExercice(etat, id, 0, 2)
+  assert.deepEqual(exercicesDe(d, id).map((e) => e.slug), ['fente_arriere', 'marche_laterale', 'squat_bulgare'])
+  assert.ok(!memeSeance(d, etat))
+  assert.ok(memeSeance(deplacerExercice(d, id, 2, 0), etat))
+  assert.ok(memeSeance(deplacerExercice(etat, id, 0, 5), etat))
+  assert.deepEqual(exercicesDe(deplacerExercice(etat, 'cooldown', 0, 0), 'cooldown').map((e) => e.slug), ['pigeon'])
+})
+
+test('remplacerExercice : remettre l\'exercice d\'origine revient à la séance de départ', () => {
+  const etat = etatDe(content)
+  const id = etat.supersets[0].id
+  const aller = remplacerExercice(etat, id, 'squat_bulgare', 'pompes', ctx)
+  const retour = remplacerExercice(aller, id, 'pompes', 'squat_bulgare', ctx)
+  assert.ok(memeSeance(retour, etat))
 })

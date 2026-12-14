@@ -6,7 +6,7 @@ import {
   type DoneSession, estimerComposition, estNouveauFormat, exercicesDuTheme, exercicesRecents, groupesDisponibles,
   groupesTries, intensiteDeduite, maxExercices, preremplir, raisonSuggestion, remplacer,
   repartition, sansBande, themePourGroupe, titreSeance, validateComposition, validerChoix,
-  assemblerEdition, type BlocEdition, blocDeContenu, doseEnEdition, dosesParSlug, type Edition, editionDe,
+  assemblerEdition, type BlocEdition, type ExerciceEdition, reglageDe, blocDeContenu, doseEnEdition, dosesParSlug, type Edition, editionDe,
   exercicesProposes, validerEdition,
 } from "./compose.ts"
 import { BETWEEN_BLOCKS_SEC, estimateSessionMinutes, TRANSITION_SEC, workSeconds } from "./estimate.ts"
@@ -392,6 +392,43 @@ Deno.test("assemblerEdition : doses gardées, nouvelles par doseDe avec l'élast
   assertEquals(doseEnEdition("planche", null, { anciennes: dosesParSlug(SEANCE), bases: {}, bandsKg: BANDS }), {
     slug: "planche", duration_sec: 45,
   })
+})
+
+Deno.test("validerEdition : réglages faits à la main", () => {
+  const avec = (x: unknown) => {
+    const e = structuredClone(EDITION)
+    e.supersets[1].exercises[0] = x as ExerciceEdition
+    return validerEdition(e, FULL, BANDS)
+  }
+  // pallof_press : répétitions, élastique.
+  assertEquals(avec({ slug: "pallof_press", reps: 12, band_kg: 15 }), [])
+  assertEquals(avec({ slug: "pallof_press", reps: 12 }), [])
+  errorsOf(avec({ slug: "pallof_press", reps: 2 }), "réglage invalide")
+  errorsOf(avec({ slug: "pallof_press", duration_sec: 30 }), "réglage invalide")
+  errorsOf(avec({ slug: "pallof_press", reps: 12, band_kg: 99 }), "réglage invalide")
+  // planche : durée, sans élastique.
+  const e = structuredClone(EDITION)
+  e.supersets[1].exercises[1] = { slug: "planche", duration_sec: 50 }
+  assertEquals(validerEdition(e, FULL, BANDS), [])
+  e.supersets[1].exercises[1] = { slug: "planche", duration_sec: 50, band_kg: 15 }
+  errorsOf(validerEdition(e, FULL, BANDS), "réglage invalide")
+})
+
+Deno.test("assemblerEdition : un réglage fait à la main remplace la dose", () => {
+  const e = structuredClone(EDITION)
+  e.supersets[0].exercises[0] = { slug: "tractions_assistees", reps: 6, band_kg: 20 }
+  e.supersets[1].exercises[1] = { slug: "planche", duration_sec: 60 }
+  e.supersets[1].exercises[0] = { slug: "pallof_press", reps: 14 }
+  const c = assemblerEdition(SEANCE, e, { bases: {}, bandsKg: BANDS })
+  const [, s1, s2] = c.blocks
+  assert(s1.type === "superset" && s2.type === "superset")
+  assertEquals(s1.exercises?.[0], { slug: "tractions_assistees", reps: 6, band_kg: 20 })
+  assertEquals(s2.exercises?.[1], { slug: "planche", duration_sec: 60 })
+  // Sans band_kg : l'élastique de la dose reste.
+  assertEquals(s2.exercises?.[0].reps, 14)
+  assertEquals(s2.exercises?.[0].band_kg, dosesParSlug(SEANCE).pallof_press.band_kg)
+  assertEquals(reglageDe("planche"), null)
+  assertEquals(reglageDe({ slug: "planche", remplace: "x" }), null)
 })
 
 Deno.test("remplacer et ajuster : nouveau contenu, durée recalculée, original intact", () => {

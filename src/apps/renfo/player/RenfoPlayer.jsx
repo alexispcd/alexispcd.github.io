@@ -287,6 +287,14 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
     fiche.ouvrir(dose, block, s.blockIndex)
   }
 
+  // Depuis le plan : la feuille du plan laisse la place à la fiche. L'exercice en cours
+  // garde la règle du chrono ; un autre s'ouvre sans rien changer au décompte.
+  const ouvrirFicheDuPlan = (dose, block, blockIndex) => {
+    setFeuille(null)
+    if (step && step.blockIndex === blockIndex && step.slug === dose.slug) ouvrirFiche(step)
+    else fiche.ouvrir(dose, block, blockIndex)
+  }
+
   // ── Quitter ────────────────────────────────────────────────────────────────
   // Geste retour bloqué tant que la séance n'est pas finie : il ouvre la confirmation.
   const blocker = useBlocker(!fin)
@@ -466,6 +474,8 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
         steps={steps}
         cursor={cursor}
         fin={fin}
+        bandsUsed={session.bands_used}
+        onFiche={ouvrirFicheDuPlan}
       />
 
       {/* Ouverte aussi par le geste retour bloqué. sansFermer : onFermer (rester)
