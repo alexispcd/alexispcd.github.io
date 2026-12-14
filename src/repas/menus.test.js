@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ajouterJours, cle, clesDe, indexer, joursGrille, libelleJour, libres, momentCourant, moinsUnePart, ouvertAuPlacement, piedPlacement, plusUnePart,
-  placementsDe, planEchange, prochainRepas, proposer, quand, sortirDesLots,
+  placementsDe, planEchange, prochainRepas, proposer, quand, sortirDesLots, resumeRepas, ligneDePart, titreRetrait, phraseDehors,
 } from './menus.js'
 
 const auj = '2026-12-07'
@@ -97,4 +97,22 @@ test('placement dans la grille', () => {
   assert.deepEqual(plusUnePart(a, index, '2026-12-10|lunch', 2), a)
   assert.deepEqual(plusUnePart(a, index, '2026-12-10|lunch'), { '2026-12-09|dinner': 2, '2026-12-10|lunch': 1 })
   assert.deepEqual(moinsUnePart(moinsUnePart(a, '2026-12-09|dinner'), '2026-12-09|dinner'), {})
+})
+
+test('feuille d’un repas : résumé, sous-ligne, retrait et dehors', () => {
+  const cuisinee = { nom: 'Dahl', portions: 4, source: 'cooked' }
+  const congelee = { nom: 'Lasagnes', portions: 1, source: 'freezer' }
+  assert.equal(resumeRepas({ places: 2, parts: [cuisinee] }), '4 parts pour 2 personnes')
+  assert.equal(resumeRepas({ places: 1, parts: [congelee] }), '1 part pour 1 personne')
+  assert.equal(resumeRepas({ parts: [congelee] }), '1 part pour 2 personnes')
+  assert.equal(ligneDePart(cuisinee), '4 parts')
+  assert.equal(ligneDePart(congelee), '1 part du congélateur')
+  assert.equal(titreRetrait(congelee), 'Supprimer Lasagnes : que devient sa part du congélateur ?')
+  assert.equal(titreRetrait({ ...congelee, portions: 3 }), 'Supprimer Lasagnes : que deviennent ses 3 parts du congélateur ?')
+  assert.equal(phraseDehors([cuisinee]), 'Le plat prévu sera retiré de ce repas.')
+  assert.equal(phraseDehors([congelee]), 'Le plat prévu sera retiré de ce repas. Ses parts retournent au congélateur.')
+  assert.equal(
+    phraseDehors([cuisinee, congelee]),
+    'Les 2 plats prévus seront retirés de ce repas. Les parts du congélateur y retournent.',
+  )
 })

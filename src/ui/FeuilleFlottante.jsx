@@ -31,8 +31,9 @@ const ligne = {
  * Feuille d'actions ou de choix posée en bas de l'écran, sur la page voilée.
  * - ouverte, onFermer : toucher le voile ou le second bloc appelle onFermer.
  * - titre : en muted, 13 px, centré ; pour une confirmation, la phrase qui explique.
- * - lignes : [{ libelle, onClick, disabled, sansFermer, icone }] ; `icone` : élément posé
- *   avant le libellé, le tout centré (logo d'une source dans l'ajout). Toucher une ligne appelle
+ * - lignes : [{ libelle, onClick, disabled, sansFermer, icone, href }] ; `icone` : élément posé
+ *   avant le libellé, le tout centré (logo d'une source dans l'ajout) ; `href` : la ligne
+ *   est un lien ouvert ailleurs (recette Jow), la feuille se ferme. Toucher une ligne appelle
  *   onFermer puis onClick tout de suite, sans attendre la fin de l'animation. Avec
  *   sansFermer, seulement onClick : c'est lui qui ferme la feuille (player Renfo).
  * Une action réseau lancée par une ligne passe par useAction : la feuille se ferme
@@ -124,6 +125,7 @@ const FeuilleFlottante = ({
                 key={`${i}-${l.libelle}`}
                 disabled={l.disabled}
                 onClick={() => toucher(l)}
+                {...(l.href ? { component: 'a', href: l.href, target: '_blank', rel: 'noopener' } : {})}
                 sx={{
                   ...ligne,
                   flexShrink: 0,

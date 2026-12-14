@@ -1,50 +1,70 @@
-import { Box, Typography } from '@mui/material'
-import Bouton from '../ui/Bouton'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import Compteur from '../ui/Compteur'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
-import { Flocon } from '../ui/Icones'
+import { ChevronDroit, Flocon } from '../ui/Icones'
+import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { space } from '../styles/tokens'
 import { blocFeuille, titreFeuille } from './styles'
+import { ligneDePart } from './menus'
+
+const lignePlat = {
+  ...blocFeuille, flexDirection: 'row', alignItems: 'center', gap: space[12], width: '100%',
+  minHeight: 60, py: space[8], textAlign: 'left', justifyContent: 'flex-start',
+  ...appuiLigne, ...focusContourInterieur,
+}
 
 /**
- * Actions d'un repas : pour chaque plat, Changer et Pas mangé ; le nombre de places ;
- * puis Déplacer le repas et Repas pris dehors.
+ * Actions d'un repas rempli : titre et « 3 parts pour 2 personnes », un plat par ligne
+ * (toucher ouvre ses actions : Modifier, Voir la recette, Supprimer), le nombre de
+ * personnes, puis Déplacer et Dehors.
  */
 const FeuilleRepas = ({
-  ouverte, titre, parts, places, onPlaces, onChanger, onPasMange, onDeplacer, onDehors, onFermer,
+  ouverte, titre, sousTitre, parts, places, onPlaces, onPlat, onDeplacer, onDehors, onFermer,
 }) => (
   <FeuilleFlottante
     ouverte={ouverte}
     onFermer={onFermer}
     libelleAria={titre}
     lignes={[
-      { libelle: 'Déplacer le repas', onClick: onDeplacer },
-      { libelle: 'Repas pris dehors', onClick: onDehors },
+      { libelle: 'Déplacer', onClick: onDeplacer },
+      { libelle: 'Dehors', onClick: onDehors },
     ]}
   >
-    <Typography variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Typography>
+    <Box sx={titreFeuille}>
+      <Typography variant="titre-barre" component="h2">{titre}</Typography>
+      <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Typography>
+    </Box>
     {parts.map((p) => (
-      <Box key={p.id} sx={{ ...blocFeuille, flexDirection: 'row', alignItems: 'center', minHeight: 56, py: space[8], pr: space[12] }}>
+      <ButtonBase key={p.id} onClick={() => onPlat(p)} aria-label={`${p.nom}, ${ligneDePart(p)}`} sx={lignePlat}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="corps-fort" noWrap>{p.nom}</Typography>
-          <Typography variant="legende" sx={{ color: 'muted', display: 'flex', alignItems: 'center', gap: space[4] }}>
+          <Typography variant="corps-fort" component="span" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {p.nom}
+          </Typography>
+          <Typography variant="legende" component="span" sx={{ color: 'muted', display: 'flex', alignItems: 'center', gap: space[4] }}>
             {p.source === 'freezer' && <Flocon taille={12} />}
-            {`${p.portions} part${p.portions > 1 ? 's' : ''}${p.source === 'freezer' ? ' du congélateur' : ''}`}
+            {ligneDePart(p)}
           </Typography>
         </Box>
-        <Bouton variante="chip" petit onClick={() => onChanger(p)} sx={{ px: space[12], flexShrink: 0 }}>Changer</Bouton>
-        <Bouton variante="chip" petit onClick={() => onPasMange(p)} sx={{ px: space[12], flexShrink: 0 }}>Pas mangé</Bouton>
-      </Box>
+        <Box component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={20} /></Box>
+      </ButtonBase>
     ))}
     <Box sx={{ ...blocFeuille, py: 0 }}>
       <Compteur
-        libelle="Places"
+        libelle={(
+          <>
+            <Box component="span" sx={{ display: 'block' }}>Personnes</Box>
+            <Typography variant="legende" component="span" sx={{ display: 'block', color: 'muted' }}>
+              Parts mangées à ce repas
+            </Typography>
+          </>
+        )}
         valeur={places}
         min={1}
         max={12}
         onChange={onPlaces}
-        labelMoins="Une place de moins"
-        labelPlus="Une place de plus"
+        labelMoins="Une personne de moins"
+        labelPlus="Une personne de plus"
+        sx={{ py: space[8] }}
       />
     </Box>
   </FeuilleFlottante>

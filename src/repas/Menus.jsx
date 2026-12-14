@@ -23,8 +23,9 @@ import { HAUTEUR_BARRE, OMBRE_FLOTTANTE as OMBRE } from '../ui/barreFlottante'
 import { useBarre, useEspaceBarre } from '../ui/useBarre'
 import { ilYa, stockParPlat } from './plats'
 import {
-  JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, momentCourant, moinsUnePart, ouvertAuPlacement,
-  piedPlacement, placementsDe, placesDe, plusUnePart, prochainRepas, proposer, quand, somme,
+  JOURS_PASSES, clesDe, indexer, joursGrille, libelleRepas, ligneDePart, momentCourant, moinsUnePart, ouvertAuPlacement,
+  phraseDehors, piedPlacement, placementsDe, placesDe, plusUnePart, prochainRepas, proposer, quand, resumeRepas, somme,
+  titreRetrait,
 } from './menus'
 import {
   actualiser, annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
@@ -38,7 +39,8 @@ const HAUTEUR_BOUTONS = 64
 /**
  * Onglet Menus : prochain repas, puis la grille de 3 jours
  * passés à 14 jours à venir (midi et soir), qui défile seule et s'ouvre sur aujourd'hui.
- * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions. Un plat
+ * Toucher un repas vide ouvre le choix du plat, un repas rempli ses actions (un plat
+ * par ligne, qui ouvre les siennes : Modifier, Voir la recette, Supprimer). Un plat
  * choisi se place dans la grille même, en mode placement : bandeau ink (plat, parts
  * placées), boutons flottants au-dessus de la barre d'onglets (« Enregistrer » noir, croix
  * sur carré blanc pour annuler) et − et + sur chaque repas à venir qui a de la place.
@@ -250,28 +252,59 @@ const Menus = () => {
           key={feuille.cleFeuille}
           ouverte={ouverte}
           titre={libelleRepas(feuille.cle)}
+          sousTitre={resumeRepas(repasOuvert)}
           parts={repasOuvert.parts}
           places={placesDe(repasOuvert)}
-          onPlaces={(n) => essayer(changerPlaces(feuille.cle, n), "Les places n'ont pas pu être changées. Réessaie.")}
-          onChanger={(p) => enchainer({ type: 'choix', cle: feuille.cle, remplacement: p })}
-          onPasMange={(p) => {
-            // Part du congélateur : y retourne ou est jetée. Part cuisinée : retirée.
-            if (p.source === 'freezer') enchainer({ type: 'pasMange', cle: feuille.cle, part: p })
-            else essayer(retirerPart(repasOuvert.id, p), "Le repas n'a pas pu être modifié. Réessaie.")
-          }}
+          onPlaces={(n) => essayer(changerPlaces(feuille.cle, n), "Le nombre de personnes n'a pas pu être changé. Réessaie.")}
+          onPlat={(p) => enchainer({ type: 'plat', cle: feuille.cle, part: p })}
           onDeplacer={() => setDeplacement(feuille.cle)}
-          onDehors={() => essayer(mettreDehors(feuille.cle), "Le repas n'a pas pu être enregistré. Réessaie.")}
+          onDehors={() => enchainer({ type: 'dehors', cle: feuille.cle, parts: repasOuvert.parts })}
           onFermer={fermer}
         />
       )}
-      {feuille?.type === 'pasMange' && (
+      {feuille?.type === 'plat' && (
         <FeuilleFlottante
+          key={feuille.cleFeuille}
           ouverte={ouverte}
           onFermer={fermer}
-          titre={`${feuille.part.nom} pas mangé : que deviennent ${feuille.part.portions > 1 ? `ses ${feuille.part.portions} parts` : 'sa part'} ?`}
+          titre={`${feuille.part.nom} · ${ligneDePart(feuille.part)}`}
           lignes={[
-            { libelle: 'Remettre au congélateur', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, true), "Le repas n'a pas pu être modifié. Réessaie.") },
-            { libelle: 'Jeter les parts', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part), "Le repas n'a pas pu être modifié. Réessaie.") },
+            { libelle: 'Modifier', onClick: () => enchainer({ type: 'choix', cle: feuille.cle, remplacement: feuille.part }) },
+            ...(parId[feuille.part.dish_id]?.jow_url
+              ? [{ libelle: 'Voir la recette', href: parId[feuille.part.dish_id].jow_url }]
+              : []),
+            {
+              libelle: 'Supprimer',
+              onClick: () => {
+                // Part du congélateur : y retourne ou est jetée. Part cuisinée : retirée.
+                if (feuille.part.source === 'freezer') enchainer({ type: 'retrait', cle: feuille.cle, part: feuille.part })
+                else essayer(retirerPart(index[feuille.cle].id, feuille.part), "Le plat n'a pas pu être supprimé du repas. Réessaie.")
+              },
+            },
+          ]}
+        />
+      )}
+      {feuille?.type === 'retrait' && (
+        <FeuilleFlottante
+          key={feuille.cleFeuille}
+          ouverte={ouverte}
+          onFermer={fermer}
+          titre={titreRetrait(feuille.part)}
+          lignes={[
+            { libelle: 'Remettre au congélateur', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part, true), "Le plat n'a pas pu être supprimé du repas. Réessaie.") },
+            { libelle: feuille.part.portions > 1 ? 'Jeter les parts' : 'Jeter la part', onClick: () => essayer(retirerPart(index[feuille.cle].id, feuille.part), "Le plat n'a pas pu être supprimé du repas. Réessaie.") },
+          ]}
+          fermerLibelle="Annuler"
+        />
+      )}
+      {feuille?.type === 'dehors' && (
+        <FeuilleFlottante
+          key={feuille.cleFeuille}
+          ouverte={ouverte}
+          onFermer={fermer}
+          titre={phraseDehors(feuille.parts)}
+          lignes={[
+            { libelle: 'Dehors', onClick: () => essayer(mettreDehors(feuille.cle), "Le repas n'a pas pu être enregistré. Réessaie.") },
           ]}
           fermerLibelle="Annuler"
         />

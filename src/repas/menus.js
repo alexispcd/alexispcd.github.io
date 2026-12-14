@@ -184,3 +184,28 @@ export const planEchange = (partsA, partsB) => {
     communs,
   }
 }
+
+const personnes = (n) => `${n} personne${n > 1 ? 's' : ''}`
+
+/** Sous-titre de la feuille d'un repas : « 3 parts pour 2 personnes ». */
+export const resumeRepas = (creneau) => `${parts(occupees(creneau))} pour ${personnes(placesDe(creneau))}`
+
+/** Sous-ligne d'un plat dans un repas : « 2 parts du congélateur », « 4 parts ». */
+export const ligneDePart = (p) => `${parts(p.portions)}${p.source === 'freezer' ? ' du congélateur' : ''}`
+
+/** Titre du choix pour une part du congélateur supprimée d'un repas. */
+export const titreRetrait = (p) => `Supprimer ${p.nom} : que ${p.portions > 1 ? `deviennent ses ${p.portions} parts` : 'devient sa part'} du congélateur ?`
+
+/**
+ * Confirmation de « Dehors » sur un repas qui a des plats : les plats sont
+ * retirés, les parts congelées retournent au congélateur.
+ */
+export const phraseDehors = (liste) => {
+  const congelees = liste.filter((p) => p.source === 'freezer').length
+  const cuisinees = liste.length - congelees
+  const un = liste.length === 1
+  let suite = ''
+  if (congelees && cuisinees) suite = ' Les parts du congélateur y retournent.'
+  else if (congelees) suite = ` ${un ? 'Ses' : 'Leurs'} parts retournent au congélateur.`
+  return `${un ? 'Le plat prévu sera retiré' : `Les ${liste.length} plats prévus seront retirés`} de ce repas.${suite}`
+}
