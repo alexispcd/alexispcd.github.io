@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pepettes</title>
+<meta name="theme-color" content="#eef0f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pepettes">
+<link rel="manifest" href="/pepettes/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pepettes/icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/pepettes/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pepettes/lib/maplibre-gl.css">
+<style>
+:root{
+  --ink:oklch(0.25 0.02 250); --muted:oklch(0.48 0.015 250); --blue:oklch(0.55 0.17 255);
+  --glass:rgba(255,255,255,.84); --blur:blur(20px) saturate(1.6); --tint:rgba(120,130,150,.12); --tint2:rgba(120,130,150,.25);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+  --top:calc(env(safe-area-inset-top) + 24px); --edge:8px; --bot:var(--edge); --screenR:55px; --innerR:calc(var(--screenR) - var(--edge)); --safeB:max(env(safe-area-inset-bottom), 16px); --gap:0px; --btnR:max(calc(var(--innerR) - var(--s6)), 12px);
+  --ease:cubic-bezier(.2,.8,.2,1); --cardH:280px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* App installee sous la barre d'etat : la zone d'affichage d'iOS ne couvre pas tout l'ecran.
+   --appH (posee en JS dans l'app installee) donne au document la hauteur reelle de l'ecran, tout est place dedans en absolu. */
+html,body{height:var(--appH,100%);overflow:hidden;overscroll-behavior:none}
+body{position:relative}
+*{-webkit-tap-highlight-color:transparent}
+button,a{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+:focus:not(:focus-visible){outline:none}
+body{font-family:Inter,system-ui,sans-serif;font-kerning:normal;color:var(--ink);-webkit-font-smoothing:antialiased;background:#eef0f2;line-height:1.4}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#map{position:absolute;inset:0}
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+/* top segmented */
+.seg{position:absolute;top:var(--top);left:var(--s4);right:var(--s4);max-width:520px;margin:0 auto;height:52px;padding:var(--s1);border-radius:999px;box-shadow:0 4px 20px rgba(20,30,50,.12);display:flex;gap:var(--s1);z-index:6}
+.seg{position:absolute}
+.seg .thumb{position:absolute;top:4px;left:0;height:44px;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(20,30,50,.16);transition:transform .35s var(--ease),width .35s var(--ease);z-index:0}
+.seg .thumb.noanim{transition:none}
+.seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:44px;border:0;border-radius:999px;background:transparent;font-size:14px;font-weight:500;cursor:pointer;transition:font-weight .2s}
+.seg button[aria-pressed="true"]{font-weight:600}
+/* recenter */
+.fab{position:absolute;right:var(--s4);bottom:calc(var(--bot) - var(--gap) + var(--cardH) + var(--s3));width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;box-shadow:0 4px 16px rgba(20,30,50,.16);cursor:pointer;z-index:5;transition:bottom .38s var(--ease)}
+.fab:active{transform:scale(.94)}
+/* card */
+.cardshadow{position:absolute;left:calc(var(--edge) + 6px);right:calc(var(--edge) + 6px);bottom:calc(var(--edge) - var(--gap) + 6px);max-width:548px;margin:0 auto;height:calc(var(--cardH) - 12px);border-radius:var(--innerR);box-shadow:0 8px 32px rgba(20,30,50,.20);z-index:5;pointer-events:none;transition:height .38s var(--ease)}
+.card{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--edge) - var(--gap));max-width:560px;margin:0 auto;height:var(--cardH);border-radius:var(--innerR);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);z-index:6;transition:height .38s var(--ease)}
+.view{grid-area:1/1;align-self:start;min-width:0;width:100%;transition:opacity .28s ease-out,transform .38s var(--ease),visibility 0s linear .38s}
+.view.off{opacity:0;visibility:hidden;pointer-events:none}
+.view.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease-out .06s,transform .38s var(--ease),visibility 0s}
+#dayv.off{transform:translateX(-24px)} #stepv.off{transform:translateX(24px)} #stepv.off.left{transform:translateX(-24px)} #srchv.off{transform:translateX(24px)}
+.dayin{padding:var(--s6) var(--s6) var(--s6);display:flex;flex-direction:column;gap:var(--s4)}
+.kick{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dayin h1{font-size:24px;line-height:1.15;font-weight:600;letter-spacing:-0.02em;text-wrap:balance;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.stat b{display:block;font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:12px;color:var(--muted)}
+.stat:nth-child(3) b{font-size:20px;line-height:27px}
+/* frise */
+.frise{position:relative;height:80px;margin:0 -4px}
+.frise .rail{position:absolute;left:22px;right:22px;top:21px;height:2px;border-radius:1px;opacity:.35}
+.frise ol{list-style:none;display:flex;justify-content:space-between;position:relative}
+.frise li{flex:0 0 44px;height:80px;position:relative}
+.tap{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:80px;display:block;position:relative;border-radius:12px}
+.tap:focus-visible{outline:2px solid var(--blue)}
+.tap .dot{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;transition:transform .18s ease-out;font-variant-numeric:tabular-nums}
+.tap:active .dot{transform:scale(.88)}
+.tap .lab{position:absolute;top:42px;left:50%;transform:translateX(-50%);width:var(--lw,56px);text-align:center;font-size:12px;line-height:1.2;font-weight:500;hyphens:manual;letter-spacing:-0.01em}
+/* step carousel */
+.car{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;padding:var(--s3) var(--s6) var(--s6);display:flex;flex-direction:column;gap:var(--s3);min-width:0}
+.bars-row{display:flex;align-items:center;gap:var(--s2);padding:var(--s6) var(--s6) 0 var(--s6)}
+.bars{flex:1 1 auto;display:grid;gap:var(--s1)}
+.bars i{height:4px;border-radius:2px;background:var(--tint2);transition:background-color .3s ease-out}
+.x{flex:0 0 auto;width:44px;height:44px;margin:-8px -12px -8px 0;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer}
+.meta{display:flex;justify-content:space-between;gap:var(--s2);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.slide h2{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;text-wrap:balance}
+.slide .leg{font-size:14px;color:var(--muted);margin-top:var(--s1);font-variant-numeric:tabular-nums}
+.slide p.desc{font-size:16px;line-height:1.5;text-wrap:pretty;max-width:65ch}
+.goRow{display:flex;flex-direction:column;gap:var(--s2)}
+.go{flex:1 1 auto;min-height:56px;border-radius:var(--btnR);background:var(--blue);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:var(--s2);font-size:16px;font-weight:600;transition:transform .15s ease-out}
+.go:active{transform:scale(.98)}
+/* recherche */
+.rech{min-height:52px;border:0;border-radius:var(--btnR);background:var(--tint);color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:var(--s2);cursor:pointer;transition:transform .15s ease-out}
+.rech:active{transform:scale(.98)}
+.srin{padding:var(--s4) var(--s6) var(--s6);display:flex;flex-direction:column;gap:var(--s4)}
+.srhd{display:flex;align-items:center;gap:var(--s1);height:44px}
+.srhd h2{font-size:24px;font-weight:700;letter-spacing:-0.02em;flex:1}
+.back{flex:0 0 auto;width:44px;height:44px;margin-left:-12px;border:0;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.srgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:var(--s4);padding:2px 0 4px}
+.srgrid a{display:flex;flex-direction:column;align-items:center;gap:var(--s2);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;min-width:0}
+.srgrid .ic{width:60px;height:60px;border-radius:50%;background:var(--tint);display:grid;place-items:center;transition:transform .15s ease-out}
+.srgrid a:active .ic{transform:scale(.94)}
+.srgrid a.p .ic{background:var(--blue);color:#fff;font-size:20px;font-weight:700}
+.go{white-space:nowrap}
+/* pins */
+.pin{display:flex;align-items:center;gap:var(--s1);cursor:pointer}
+.wxp{position:absolute;right:var(--s4);top:calc(var(--top) + 64px);z-index:5;height:44px;max-width:calc(100% - 88px);border-radius:999px;display:none;align-items:center;box-shadow:0 4px 16px rgba(20,30,50,.14)}
+.wxp.show{display:flex}
+.wxm{all:unset;box-sizing:border-box;height:44px;padding:0 var(--s4);display:flex;align-items:center;gap:var(--s2);font:600 16px/1 Inter,sans-serif;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;border-radius:999px;transition:transform .15s ease-out}
+.wxm:active{transform:scale(.96)}.wxm:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#wxS{flex:0 0 auto;gap:var(--s1);padding-left:var(--s3)}#wxM{flex:0 1 auto}
+.wxsep,#wxS{display:none}.wxp.mer .wxsep{display:block;flex:0 0 1px;height:24px;background:var(--tint2)}.wxp.mer #wxS{display:flex}.wxp.mer #wxM{padding-right:var(--s3)}
+.wxm svg{flex:0 0 auto}
+.wxm .wxl{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--muted)}
+#wxv.off{transform:translateY(16px)}
+.wxin{padding:var(--s4) var(--s6) var(--s6);display:flex;flex-direction:column;gap:var(--s4)}
+.wxjours{display:flex;gap:var(--s1);padding:var(--s1);border-radius:999px;background:var(--tint)}
+.wxjours button{all:unset;flex:1;height:44px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s,box-shadow .2s}
+.wxjours button.on{background:#fff;font-weight:600;box-shadow:0 1px 4px rgba(20,30,50,.12)}
+.wxlieux{display:flex;gap:var(--s2);overflow-x:auto;margin:0 calc(-1 * var(--s6));padding:0 var(--s6);scrollbar-width:none;overscroll-behavior-x:contain}
+.wxlieux::-webkit-scrollbar{display:none}
+.wxlieux button{all:unset;flex:0 0 auto;height:44px;padding:0 var(--s4);border-radius:999px;background:var(--tint);display:flex;align-items:center;gap:var(--s1);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.wxlieux button.on{background:var(--ink);color:#fff;font-weight:600}.wxlieux button.on svg{color:#fff!important}
+.wxjours button:focus-visible,.wxlieux button:focus-visible,.wxhb:focus-visible,.wxcz:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wxnow{display:flex;align-items:center;gap:var(--s4)}
+.wxt{font-size:30px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.wxs{font-size:14px;color:var(--muted);margin-top:var(--s1)}
+.wxh{list-style:none;display:flex;gap:var(--s1);overflow-x:auto;margin:0 calc(-1 * var(--s6));padding:0 var(--s6);scrollbar-width:none;overscroll-behavior-x:contain}
+.wxh::-webkit-scrollbar{display:none}
+.wxh li{flex:0 0 52px;font-variant-numeric:tabular-nums}
+.wxhb{all:unset;box-sizing:border-box;width:52px;padding:var(--s2) 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:var(--s2);font-size:14px;cursor:pointer}
+.wxhb.on{background:var(--ink);color:#fff}.wxhb.on span{color:#fff}
+.wxh li.sol{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s2) 0;font-size:14px}.wxh li.sol b{font-size:12px;font-weight:500;color:var(--muted)}
+.wxh span{font-size:12px;color:var(--muted)}.wxh b{font-weight:600}
+.wxvide{font-size:14px;color:var(--muted)}
+.wxetat{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--muted)}.wxetat b{font-size:16px;font-weight:600;color:var(--ink)}
+.wxcz{touch-action:none;cursor:pointer;border-radius:8px}
+.wxcourbe{display:block;width:100%;height:96px;overflow:visible}
+.wxcourbe .g{stroke:var(--tint2);stroke-width:1}.wxcourbe .a{fill:#d8ebfa}.wxcourbe .c{fill:none;stroke:var(--blue);stroke-width:2;vector-effect:non-scaling-stroke}
+.wxcourbe .p{fill:var(--ink)}.wxcourbe .s{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.wxcourbe .m{fill:#fff;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.wxex{position:relative;height:36px;font-size:12px;color:var(--muted)}
+.wxex span{position:absolute;transform:translateX(-50%);text-align:center;line-height:1.3;white-space:nowrap}.wxex b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.wxstats{display:flex;gap:var(--s4);border-top:1px solid var(--tint2);padding-top:var(--s3)}
+.wxstats div{flex:1;display:flex;flex-direction:column;gap:var(--s1)}.wxstats span{font-size:12px;color:var(--muted)}.wxstats b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 8px rgba(26,115,232,.18);pointer-events:none}
+.pin .c{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;font:600 12px/1 Inter,sans-serif;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s var(--ease)}
+.pin.sel .c{transform:scale(1.3)}
+.pin .l{font:600 12px/1.2 Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.92);padding:var(--s1) var(--s2);border-radius:8px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* overlays */
+.ov{position:absolute;inset:0;display:none;place-items:center;z-index:4;text-align:center;padding:var(--s6)}
+.ov.show{display:grid}
+#skel{background:linear-gradient(100deg,#eef0f2 30%,#f6f7f8 50%,#eef0f2 70%) 0 0/200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+#skel .msg{font-size:14px;color:var(--muted);margin-bottom:30dvh}
+.progress{width:160px;height:4px;border-radius:2px;background:var(--tint2);margin:var(--s2) auto 0;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s ease-out}
+#err{background:#eef0f2}
+#err p{font-size:14px;max-width:32ch;margin:0 auto var(--s3)}
+#err>div{margin-bottom:30dvh}
+#err button{min-height:44px;padding:0 var(--s4);border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.maplibregl-ctrl-top-left{top:calc(var(--top) + 64px)!important}
+.maplibregl-ctrl-attrib{font-size:12px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Carte du roadtrip"></div>
+<div class="ov" id="skel"><div class="msg">Chargement de la carte<div class="progress"><i id="bar"></i></div></div></div>
+<div class="ov" id="err"><div><p>La carte n'a pas pu se charger. Vérifie ta connexion, les étapes restent consultables.</p><button id="retry">Réessayer</button></div></div>
+<nav class="seg glass" id="seg" aria-label="Jour"></nav>
+<button class="fab glass" id="recenter" aria-label="Recentrer la carte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></button>
+<div class="cardshadow" aria-hidden="true"></div>
+<div class="wxp glass" id="wx"><button id="wxM" class="wxm"></button><span class="wxsep" aria-hidden="true"></span><button id="wxS" class="wxm"></button></div>
+<section class="card glass" id="card" aria-live="polite">
+  <div class="view on" id="dayv"></div>
+  <div class="view off" id="stepv" aria-hidden="true"></div>
+  <div class="view off" id="srchv" aria-hidden="true"></div>
+  <div class="view off" id="wxv" aria-hidden="true"></div>
+</section>
+<!-- Connexion et module vérifiés par src/pepettes/main.jsx, qui charge ensuite la carte (public/pepettes/lib/). -->
+<div id="porte"></div>
+<script type="module" src="/src/pepettes/main.jsx"></script>
+
+<style>
+#install{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;padding:var(--edge,8px);background:rgba(20,30,50,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#install.on{display:flex}
+#install .box{width:100%;max-width:560px;background:#F6EFE4;color:#1d2330;border-radius:var(--innerR,47px);padding:24px 24px calc(max(env(safe-area-inset-bottom),16px) + 8px);display:flex;flex-direction:column;gap:20px;box-shadow:0 8px 32px rgba(20,30,50,.25)}
+#install .mot{margin:0;font-size:16px;line-height:1.5}
+#install ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:n}
+#install li{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.4;counter-increment:n}
+#install li::before{content:counter(n);flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#c8443c;color:#fff;font-size:14px;font-weight:600;display:grid;place-items:center}
+#install .ic{display:inline-flex;vertical-align:-4px;color:#1a6fd6}
+#install b{font-weight:600}
+</style>
+<div id="install" role="dialog" aria-modal="true" aria-label="Installer Pepettes">
+  <div class="box">
+    <p class="mot">Coucou ma pepette, je t'ai fait une petite appli pour le roadtrip, j'espère qu'elle te plaira. Je te laisse suivre les instructions pour l'installer.<br>T❤️</p>
+    <ol>
+      <li><span>Dans Safari, touche <span class="ic" aria-label="Partager"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span> <b>Partager</b> (dans le menu <b>···</b> si tu ne le vois pas).</span></li>
+      <li><span>Choisis <b>Sur l'écran d'accueil</b> (touche <b>Voir plus</b> s'il n'apparaît pas).</span></li>
+      <li><span>Touche <b>Ajouter</b>.</span></li>
+      <li><span>Ouvre <b>Pepettes</b> depuis ton écran d'accueil.</span></li>
+    </ol>
+  </div>
+</div>
+<script>
+// Pas d'invitation à installer quand Pepettes est ouvert depuis le Cairn.
+(()=>{ const pwa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const depuisCairn = new URLSearchParams(location.search).get('depuis') === 'cairn';
+  if(!pwa && !depuisCairn) document.getElementById('install').classList.add('on'); })();
+</script>
+</body>
+</html>
