@@ -1,5 +1,6 @@
 import { Box } from '@mui/material'
 import TuileCloche from './TuileCloche'
+import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 
 // Chargement de Repas : la tuile et la cloche de l'écran de démarrage d'iOS, à la même
 // place (96 px, centre 20 px au-dessus du milieu), pour enchaîner sans saut.
@@ -8,7 +9,7 @@ const ChargementRepas = () => (
     role="status"
     aria-label="Chargement de Repas"
     sx={{
-      height: '100dvh', bgcolor: 'background.default',
+      height: HAUTEUR_ECRAN, bgcolor: 'background.default',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
     }}
   >

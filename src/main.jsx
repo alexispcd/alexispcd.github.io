@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { suivreHauteurEcran } from './lib/hauteurEcran'
+
+suivreHauteurEcran()
 // Avant App : son listener popstate doit précéder celui du router (voir le module).
 import './lib/viewTransition'
 import App from './App.jsx'

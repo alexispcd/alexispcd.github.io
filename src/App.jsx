@@ -22,6 +22,7 @@ import { useAppNavigate } from './hooks/useAppNavigate'
 import { useRetourConnexion } from './hooks/useRetourConnexion'
 import { prechargerAccueil } from './apps/home/prechargement'
 import { viderPassages } from './lib/passage'
+import { HAUTEUR_ECRAN } from './lib/hauteurEcran'
 
 const AppLayout = () => {
   const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay, user } = useAppCtx()
@@ -63,7 +64,7 @@ const AppLayout = () => {
   const barre = !overlay && !handle.sansBarre
 
   return (
-    <Box sx={{ position: 'relative', height: '100dvh', overflow: 'hidden' }}>
+    <Box sx={{ position: 'relative', height: HAUTEUR_ECRAN, overflow: 'hidden' }}>
       {/* viewport-fit=cover et black-translucent (config C, voir CLAUDE.md, section PWA
           iOS) : la page passe sous la barre d'état (pt de l'inset haut) et va jusqu'en bas. Chaque
           page gère sa propre marge basse et défile dans son propre conteneur en height

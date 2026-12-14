@@ -15,9 +15,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* --appH : hauteur de l'app installée (src/lib/hauteurEcran.js), sinon 100 %. Sans elle,
+   iOS laisse une bande noire en bas en black-translucent. */
 html,
 body {
+  height: var(--appH, 100%);
   overscroll-behavior: none;
+}
+
+html {
+  background-color: var(--bg);
 }
 
 /* Aucune barre de défilement visible, nulle part (choix du 13 décembre 2026) :

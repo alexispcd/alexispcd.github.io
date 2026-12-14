@@ -23,6 +23,7 @@ import { CompteCtx } from '../lib/compteCtx'
 import { getFoyer } from './donnees'
 import { lireCopie, ouvrir, ouvrirHorsLigne, suivre } from './magasin'
 import { useClavier } from './useClavier'
+import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
 // rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
@@ -32,7 +33,7 @@ const Racine = () => {
   const { pathname } = useLocation()
   return (
     <Box sx={{
-      height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+      height: HAUTEUR_ECRAN, overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
       '& > *': { overscrollBehavior: 'contain' },
     }}>
       <Outlet />

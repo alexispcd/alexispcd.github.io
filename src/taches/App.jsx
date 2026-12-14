@@ -18,13 +18,14 @@ import ReglagesPage from './ReglagesPage'
 import RecurrencePage from './RecurrencePage'
 import ComptePage from './ComptePage'
 import { CompteCtx } from '../lib/compteCtx'
+import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 
 // PWA Tâches, servie sur /taches/ : routes dans le fragment (#/reglages) pour qu'un
 // rechargement retombe toujours sur /taches/, que GitHub Pages sert tel quel.
 
 const Racine = () => (
   <Box sx={{
-    height: '100dvh', overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+    height: HAUTEUR_ECRAN, overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
     '& > *': { overscrollBehavior: 'contain' },
   }}>
     <Outlet />

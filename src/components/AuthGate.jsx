@@ -14,6 +14,7 @@ import { useMessage } from '../ui/useMessage'
 import { DUREES } from '../lib/durees'
 import { DURATION, EASE } from '../styles/motion'
 import { sansMouvement } from '../ui/appui'
+import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 
 // Chaque étape (e-mail, code) arrive en fondu, remontée par sa clé.
 const fondu = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`
@@ -111,7 +112,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
 
   return (
     <Box sx={{
-      height: '100dvh',
+      height: HAUTEUR_ECRAN,
       bgcolor: 'background.default',
       display: 'flex',
       flexDirection: 'column',

@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
+import { suivreHauteurEcran } from '../lib/hauteurEcran'
+
+suivreHauteurEcran()
 import App from './App.jsx'
 
 // Sans cet écouteur vide et passif, :active ne réagit pas au doigt sur iPhone.
