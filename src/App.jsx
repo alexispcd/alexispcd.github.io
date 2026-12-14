@@ -1,6 +1,6 @@
 import { createBrowserRouter, RouterProvider, Outlet, useLocation, useMatches } from 'react-router-dom'
-import { useCallback, useMemo, useState, useEffect } from 'react'
-import { TitreCtx } from './ui/titrePage'
+import { useCallback, useMemo, useState, useEffect, useSyncExternalStore } from 'react'
+import { TitreCtx, creerSuiviTitres } from './ui/titrePage'
 import { ThemeProvider, CssBaseline, Box } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useApparence } from './hooks/useApparence'
@@ -67,16 +67,9 @@ const AppLayout = () => {
 
   // Grands titres de page à l'écran (GrandTitre, par id) : la barre montre le titre en
   // capsule quand aucun ne l'est (chaque GrandTitre se retire en se démontant).
-  const [titresVisibles, setTitresVisibles] = useState(() => new Set())
-  const signaler = useCallback((id, visible) => {
-    setTitresVisibles((avant) => {
-      if (avant.has(id) === visible) return avant
-      const apres = new Set(avant)
-      if (visible) apres.add(id)
-      else apres.delete(id)
-      return apres
-    })
-  }, [])
+  const [suiviTitres] = useState(creerSuiviTitres)
+  const titreVisible = useSyncExternalStore(suiviTitres.abonner, suiviTitres.lire, suiviTitres.lire)
+  const signaler = suiviTitres.signaler
   const titrePage = useMemo(
     () => ({ titre: barre ? titre : null, sousTitre: barre ? headerSousTitre : null, signaler }),
     [barre, titre, headerSousTitre, signaler],
@@ -102,7 +95,7 @@ const AppLayout = () => {
       {barre && (
         <AppHeader
           titre={titre}
-          titreVisible={titresVisibles.size > 0}
+          titreVisible={titreVisible}
           pastille={headerPastille}
           actions={headerActions}
           titreActions={headerTitre}

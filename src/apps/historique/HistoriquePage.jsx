@@ -174,6 +174,7 @@ const HistoriquePage = () => {
   if (chargement.status === 'error') {
     return (
       <Box sx={haut}>
+        <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger l'historique"
           phrase="Les données n'ont pas pu être chargées."

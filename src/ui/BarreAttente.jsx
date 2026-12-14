@@ -5,6 +5,7 @@ import { DURATION, transition } from '../styles/motion'
 import { useReduireAnimations } from './useReduireAnimations'
 import Carte from './Carte'
 import { marquerFinChargement } from './finChargement'
+import { useMasquerCapsule } from './titrePage'
 
 // Avancement en % au temps t (ms) : vers 90 % en ralentissant, sans jamais l'atteindre.
 const avancement = (t, duree) => 90 * (1 - Math.exp(-Math.max(0, t) / (0.6 * duree)))
@@ -52,6 +53,7 @@ const BarreAttente = ({
   sx,
 }) => {
   const reduire = useReduireAnimations()
+  useMasquerCapsule(place === 'page' && visible)
   const pisteRef = useRef(null)
   const remplissageRef = useRef(null)
   const onFinRef = useRef(onFin)

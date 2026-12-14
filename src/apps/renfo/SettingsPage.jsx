@@ -120,6 +120,7 @@ const SettingsPage = () => {
   if (chargement.status === 'error' || !brouillon) {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+        <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger les réglages"
           phrase="Les données n'ont pas pu être chargées."

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -7,7 +7,7 @@ import Pastille from '../ui/Pastille'
 import { ChevronRetour, TroisPoints } from '../ui/Icones'
 import { radius, space } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
-import { FLOTTANT } from '../ui/barreFlottante'
+import { OMBRE_FLOTTANTE } from '../ui/barreFlottante'
 import { HAUT_BARRE, HAUTEUR_BARRE_HAUT, MARGE_BARRE_HAUT } from '../ui/barreHaut'
 
 // Hauteur de la barre du haut sous l'inset haut de l'iPhone (16 px d'écart, boutons
@@ -16,16 +16,28 @@ export const HEADER_HEIGHT = HAUTEUR_BARRE_HAUT
 // Bas de la barre depuis le haut de l'écran, inset compris : marge haute des pages.
 export { HAUT_BARRE }
 
-const CAPSULE = { ...FLOTTANT, borderRadius: radius.pill, pointerEvents: 'auto' }
+// Capsules pleines (choix d'Alexis du 14 décembre 2026 : pas de transparence) : `chip`
+// en sombre, `surface` en clair, pour se détacher du fond comme des cartes ; ombre et
+// contour `line` comme la BarreBas.
+const sombre = (t) => t.palette.mode === 'dark'
+const CAPSULE = {
+  bgcolor: (t) => (sombre(t) ? t.palette.chip : t.palette.background.paper),
+  boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
+  borderRadius: radius.pill,
+  pointerEvents: 'auto',
+}
+// Disque de l'initiale dans la capsule de droite : un cran plus foncé que la capsule.
+const DISQUE = (t) => (sombre(t) ? t.palette.bar : t.palette.chip)
 const ANIM = { transition: transition(['opacity', 'transform'], DURATION.fade), '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }
 
 /**
  * Barre du haut des pages de module (lot « header C », 14 décembre 2026) : aucun fond,
- * le contenu défile dessous et sous l'heure. Boutons flottants en capsules floutées
- * (comme la BarreBas), à 16 px sous l'inset haut :
+ * le contenu défile dessous et sous l'heure. Boutons flottants en capsules pleines,
+ * à 16 px sous l'inset haut :
  * - à gauche, le rond retour (onBack, label « Retour ») ;
- * - au centre, le titre dans une capsule, seulement quand `titreVisible` est faux (le
- *   grand titre de la page est sorti de l'écran, ou la page n'en a pas) ;
+ * - au centre de l'écran, le titre dans une capsule, seulement quand `titreVisible` est
+ *   faux (le grand titre de la page est entièrement sorti de l'écran, ou la page n'en a
+ *   pas) ; sa largeur s'arrête avant le plus large des deux côtés ;
  * - à droite, une capsule avec la pastille facultative (« 2 / 9 » de l'assistant), les
  *   trois points s'il y a des actions, puis le bouton à l'initiale du compte.
  * Props : titre, actions ([{ label, onClick, disabled }] dans une FeuilleFlottante,
@@ -47,6 +59,19 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
   const aDesActions = actions.length > 0
   const capsuleTitre = Boolean(titre) && !titreVisible
 
+  // Largeur du plus large des deux côtés : la capsule du titre, centrée sur l'écran,
+  // garde le même écart des deux côtés.
+  const refGauche = useRef(null)
+  const refDroite = useRef(null)
+  const [cote, setCote] = useState(44)
+  useLayoutEffect(() => {
+    const mesurer = () => setCote(Math.max(refGauche.current?.offsetWidth ?? 0, refDroite.current?.offsetWidth ?? 0))
+    const observateur = new ResizeObserver(mesurer)
+    if (refGauche.current) observateur.observe(refGauche.current)
+    if (refDroite.current) observateur.observe(refDroite.current)
+    return () => observateur.disconnect()
+  }, [])
+
   return (
     <Box sx={{
       position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8],
@@ -54,7 +79,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
       pointerEvents: 'none',
       ...sx,
     }}>
-      <Box sx={{ display: 'flex', flexShrink: 0, minWidth: '44px' }}>
+      <Box ref={refGauche} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px' }}>
         {onBack && (
           <BoutonIcone label="Retour" onClick={onBack} sx={CAPSULE}>
             <ChevronRetour taille={22} />
@@ -62,26 +87,26 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
         )}
       </Box>
 
-      {/* Titre en capsule, centré sur l'écran tant qu'il tient entre les boutons. */}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-        {titre && (
-          <Box
-            aria-hidden={!capsuleTitre}
-            sx={{
-              ...CAPSULE, ...ANIM,
-              pointerEvents: 'none',
-              height: '44px', px: space[16], maxWidth: '100%', minWidth: 0,
-              display: 'flex', alignItems: 'center',
-              opacity: capsuleTitre ? 1 : 0,
-              transform: capsuleTitre ? 'none' : 'translateY(-4px)',
-            }}
-          >
-            <Typography variant="titre-barre" component="span" noWrap>{titre}</Typography>
-          </Box>
-        )}
-      </Box>
+      {/* Titre en capsule, centré sur l'écran, coupé avant le plus large des côtés. */}
+      {titre && (
+        <Box
+          aria-hidden={!capsuleTitre}
+          sx={{
+            ...CAPSULE, ...ANIM,
+            pointerEvents: 'none',
+            position: 'absolute', bottom: 0, left: '50%',
+            height: '44px', px: space[16], minWidth: 0, boxSizing: 'border-box',
+            maxWidth: `calc(100% - 2 * (${space[16]} + ${cote}px + ${space[8]}))`,
+            display: 'flex', alignItems: 'center',
+            opacity: capsuleTitre ? 1 : 0,
+            transform: capsuleTitre ? 'translateX(-50%)' : 'translateX(-50%) translateY(-4px)',
+          }}
+        >
+          <Typography variant="titre-barre" component="span" noWrap>{titre}</Typography>
+        </Box>
+      )}
 
-      <Box sx={{ display: 'flex', flexShrink: 0, minWidth: '44px', justifyContent: 'flex-end' }}>
+      <Box ref={refDroite} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px', justifyContent: 'flex-end' }}>
         {(aDesActions || pastille || compte) && (
           <Box sx={{ ...CAPSULE, display: 'flex', alignItems: 'center', height: '44px', pl: pastille ? space[4] : 0 }}>
             {pastille && <Pastille variante="contour">{pastille}</Pastille>}
@@ -92,7 +117,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
             )}
             {compte && (
               <BoutonIcone compte label="Mon compte" onClick={compte.onClick} sx={{ bgcolor: 'transparent' }}>
-                <Box component="span" sx={{ width: '36px', height: '36px', borderRadius: radius.pill, bgcolor: 'chip', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Box component="span" sx={{ width: '36px', height: '36px', borderRadius: radius.pill, bgcolor: DISQUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {compte.initiale}
                 </Box>
               </BoutonIcone>

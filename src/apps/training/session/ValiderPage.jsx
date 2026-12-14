@@ -28,6 +28,7 @@ import {
   apresRecherche, selectionVide, toucherActivite, toucherSans, activitesAEnvoyer,
 } from './selectionActivites'
 import BlocActivite from './BlocActivite'
+import GrandTitre from '../../../ui/GrandTitre'
 
 const VALIDABLE = ['planned', 'adapted']
 
@@ -152,6 +153,7 @@ const ValiderPage = () => {
   if (chargement.status === 'error') {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+        <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger la séance"
           phrase="Les données n'ont pas pu être chargées."

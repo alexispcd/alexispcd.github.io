@@ -18,6 +18,7 @@ import { completeSession, getBands, getSession } from '../../../lib/renfo'
 import { cles, deposer, reprendre } from '../../../lib/passage'
 import { space } from '../../../styles/tokens'
 import { effacerPosition } from '../player/position'
+import GrandTitre from '../../../ui/GrandTitre'
 
 // Séance déposée par sa page ({ session, bands }), encore à faire : affichée sans
 // lecture ni barre.
@@ -95,6 +96,7 @@ const ValiderPage = () => {
   if (chargement.status === 'error') {
     return (
       <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+        <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger la séance"
           phrase="Les données n'ont pas pu être chargées."
