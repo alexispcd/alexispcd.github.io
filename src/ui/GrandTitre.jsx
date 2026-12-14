@@ -4,10 +4,12 @@ import { space } from '../styles/tokens'
 import { MARGE_BARRE_HAUT } from './barreHaut'
 import { useTitrePage } from './titrePage'
 
-// Défilement sur lequel le titre fait tout son trajet jusqu'à la capsule, après un
-// court seuil (choix D du 14 décembre 2026 : le titre s'envole dans la capsule).
-const SEUIL = 10
-const TRAJET = 160
+// Le titre s'envole dans la capsule (choix D du 14 décembre 2026), déclenché par le
+// défilement et jamais arrêté à mi-chemin (demande d'Alexis) : il part passé
+// SEUIL_PART et revient sous SEUIL_REVIENT, l'écart évite les allers-retours.
+const SEUIL_PART = 24
+const SEUIL_REVIENT = 12
+const DUREE_VOL = 420
 // Taille du titre dans la capsule (titre-barre, 17 px) sur celle du grand titre (34 px).
 const ECHELLE_FIN = 0.5
 // Centre de la capsule du titre sous l'inset haut : 16 px d'écart, boutons de 44 px.
@@ -40,10 +42,11 @@ const insetHaut = () => {
  * `titre-app`, sous-ligne facultative en `secondaire` muted. Posé par `Page` ; à poser
  * à la main en tête des pages qui n'utilisent pas `Page`. Rien hors du Cairn.
  *
- * Au défilement (choix d'Alexis du 14 décembre 2026, D et C) : le titre rétrécit et
- * glisse jusqu'au centre de la barre du haut en suivant le doigt, la sous-ligne
- * s'efface ; arrivé, il laisse la place à la capsule du titre, qui apparaît avec un
- * ressort (AppHeader). En remontant, tout revient. « Réduire les animations » : le
+ * Au défilement (choix d'Alexis du 14 décembre 2026, D et C) : passé un seuil, le
+ * titre rétrécit et glisse jusqu'au centre de la barre du haut d'un seul trait, la
+ * sous-ligne s'efface ; arrivé, il laisse la place à la capsule du titre, qui apparaît
+ * avec un ressort (AppHeader). Revenu en haut, il redescend d'un trait. Jamais d'état
+ * intermédiaire. « Réduire les animations » : le
  * titre défile simplement, la capsule apparaît quand il est entièrement sorti.
  */
 const GrandTitre = ({ sx }) => {
@@ -83,19 +86,35 @@ const GrandTitre = ({ sx }) => {
     const inset = insetHaut()
     let image = 0
     let arrive = null
-    const suivre = () => {
+    let cible = 0
+    let p = 0
+    let avant = 0
+    let premier = true
+    const suivre = (maintenant) => {
       image = 0
-      const e = adoucir(borne((Math.max(0, zone.scrollTop) - SEUIL) / TRAJET))
+      const haut = Math.max(0, zone.scrollTop)
+      if (cible === 0 && haut > SEUIL_PART) cible = 1
+      else if (cible === 1 && haut < SEUIL_REVIENT) cible = 0
+      // Avance du vol au temps, pas au doigt : il va toujours au bout.
+      const dt = avant ? Math.min(64, maintenant - avant) : 0
+      avant = maintenant
+      // Défilement repris à l'arrivée sur la page : le titre est déjà à sa place.
+      if (premier) {
+        premier = false
+        p = cible
+      } else if (p !== cible) p = cible > p ? Math.min(1, p + dt / DUREE_VOL) : Math.max(0, p - dt / DUREE_VOL)
+      const e = adoucir(p)
       const k = 1 + (ECHELLE_FIN - 1) * e
-      // Place sans transformation : celle du bloc (le texte en est le premier enfant).
+      // Place sans transformation : celle du bloc (le texte en est le premier enfant),
+      // relue à chaque image pour suivre le défilement pendant le vol.
       const r = bloc.getBoundingClientRect()
       const w = texte.offsetWidth
       const h = texte.offsetHeight
       const gauche = (window.innerWidth - w * ECHELLE_FIN) / 2
-      const haut = inset + CENTRE_CAPSULE - (h * ECHELLE_FIN) / 2
+      const hautCapsule = inset + CENTRE_CAPSULE - (h * ECHELLE_FIN) / 2
       const dx = (gauche - r.left) * e
-      const dy = (haut - r.top) * e
-      const fini = e >= 1
+      const dy = (hautCapsule - r.top) * e
+      const fini = p >= 1
       texte.style.transform = e > 0 ? `translate3d(${dx}px, ${dy}px, 0) scale(${k})` : ''
       texte.style.opacity = fini ? '0' : ''
       if (refSous.current) refSous.current.style.opacity = e > 0 ? String(borne(1 - e * 2)) : ''
@@ -103,11 +122,13 @@ const GrandTitre = ({ sx }) => {
         arrive = fini
         signaler(id, !fini)
       }
+      if (p !== cible) image = requestAnimationFrame(suivre)
+      else avant = 0
     }
     const demander = () => {
       if (!image) image = requestAnimationFrame(suivre)
     }
-    suivre()
+    suivre(performance.now())
     zone.addEventListener('scroll', demander, { passive: true })
     window.addEventListener('resize', demander)
     const observateur = new ResizeObserver(demander)
