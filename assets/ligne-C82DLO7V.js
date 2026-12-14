@@ -1,1 +1,0 @@
-import{E as e,U as t,w as n}from"./MessageProvider-r7JHANVz.js";var r={display:`flex`,alignItems:`center`,gap:t[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...n,...e};export{r as t};

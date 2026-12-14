@@ -1,1 +1,0 @@
-import{On as e,_ as t,wn as n}from"./MessageProvider-r7JHANVz.js";import{j as r}from"./compteCtx-BQ995tEk.js";var i=e(n(),1),a=`Cette séance n'existe plus.`,o=`Ce plan n'existe plus.`,s=()=>{let e=r(),{afficher:n}=t();return(0,i.useCallback)((t,r)=>{n(r),e(t,{replace:!0,direction:`back`})},[e,n])};export{a as n,s as r,o as t};
