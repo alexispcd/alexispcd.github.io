@@ -1,1 +1,0 @@
-import{V as e,Y as t,gn as n}from"./MessageProvider-C-nZ29_c.js";var r=n(),i=({logo:n})=>(0,r.jsx)(t,{"aria-hidden":`true`,sx:{width:`28px`,height:`28px`,flexShrink:0,borderRadius:e.small,overflow:`hidden`,display:`flex`},children:n&&(0,r.jsx)(t,{component:`img`,src:n,alt:``,sx:{width:`100%`,height:`100%`,objectFit:`contain`}})});export{i as t};
