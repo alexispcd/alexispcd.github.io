@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { Box } from '@mui/material'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
@@ -59,7 +59,7 @@ const TrainingEntree = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

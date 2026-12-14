@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
@@ -31,7 +31,7 @@ const AdminPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" phrase="Chargement des comptes" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

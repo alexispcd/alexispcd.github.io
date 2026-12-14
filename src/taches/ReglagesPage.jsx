@@ -4,7 +4,7 @@ import { useAppNavigate } from '../hooks/useAppNavigate'
 import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
-import { HEADER_HEIGHT } from '../components/AppHeader'
+import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
@@ -93,7 +93,7 @@ const ReglagesPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         {entete}
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>

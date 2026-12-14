@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import ZoneDefilement from '../../ui/ZoneDefilement'
 import { bandeLaPlusProche } from '../../../supabase/functions/_shared/strength/compose.ts'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
+import GrandTitre from '../../ui/GrandTitre'
 import CarteSysteme from '../../components/CarteSysteme'
 import { DUREES } from '../../lib/durees'
 import { enregistrerReglages, getBands, getExerciseBases, getProfile, saveProfile } from '../../lib/renfo'
@@ -111,14 +112,14 @@ const SettingsPage = () => {
 
   if (attente.visible || chargement.status === 'loading') {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
   }
   if (chargement.status === 'error' || !brouillon) {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
+      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <CarteSysteme
           titre="Impossible de charger les réglages"
           phrase="Les données n'ont pas pu être chargées."
@@ -210,11 +211,12 @@ const SettingsPage = () => {
           flexDirection: 'column',
           gap: space[12],
           px: space[16],
-          pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`,
+          pt: `calc(${HAUT_BARRE} + ${space[16]})`,
           pb: change || enAttente ? space[24] : SPACE_BAS,
           pointerEvents: enAttente ? 'none' : undefined,
         }}
       >
+        <GrandTitre />
         <Etiquette>Objectif par semaine</Etiquette>
         <Carte>
           <ControleSegmente

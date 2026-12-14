@@ -4,7 +4,7 @@ import { Box, Chip, Typography } from '@mui/material'
 import ArticleCard from './ArticleCard'
 import { fetchRssFeeds, loadArticles } from '../../lib/rss'
 import supabase from '../../lib/supabase'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import { useAppCtx } from '../../lib/context'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
@@ -282,7 +282,7 @@ const VeillePage = () => {
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: `${HEADER_HEIGHT}px` }}>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: HAUT_BARRE }}>
 
       {/* Synchronisation en cours, en tête de page */}
       {attenteSync.visible && (

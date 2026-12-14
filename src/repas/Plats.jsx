@@ -85,7 +85,7 @@ const Plats = () => {
     <Onglet titre="Plats" hautActualiser={`calc(${HEADER_HEIGHT}px + ${size.ligne} + 2 * ${space[8]} + ${space[8]})`}>
       {/* Place de la rangée dans la page : la rangée elle-même est fixe sous la barre du
           haut, hors de la zone qui défile, pour ne pas suivre le rebond de la liste. */}
-      <Box aria-hidden sx={{ flexShrink: 0, mt: `-${space[8]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
+      <Box aria-hidden sx={{ flexShrink: 0, mt: `-${space[16]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
       <Box sx={{
         position: 'fixed', top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT}px)`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
         pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],

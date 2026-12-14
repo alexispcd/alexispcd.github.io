@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { estIntrouvable } from '../../../lib/reseau'
@@ -143,7 +143,7 @@ const ModifierPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

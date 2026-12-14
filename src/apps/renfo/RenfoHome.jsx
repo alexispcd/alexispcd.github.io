@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Box } from '@mui/material'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
@@ -62,7 +62,7 @@ const RenfoHome = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

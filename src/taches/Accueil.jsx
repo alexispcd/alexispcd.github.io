@@ -7,7 +7,7 @@ import { DOUX, DURATION, EASE, transitionDouce } from '../styles/motion'
 import { DUREES } from '../lib/durees'
 import { texteErreur } from '../lib/reseau'
 import { useAppNavigate } from '../hooks/useAppNavigate'
-import { HEADER_HEIGHT } from '../components/AppHeader'
+import { HEADER_HEIGHT, HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import BarreAttente from '../ui/BarreAttente'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
@@ -272,7 +272,7 @@ const Accueil = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         {entete}
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
@@ -321,7 +321,7 @@ const Accueil = () => {
       <Box sx={{
         // Un pixel de plus que la zone : elle rebondit toujours, le tirage se voit.
         flex: '1 0 auto', minHeight: REBOND, display: 'flex', flexDirection: 'column', gap: space[24],
-        px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: `calc(${SPACE_BAS} + 8px)`,
+        px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})`, pb: `calc(${SPACE_BAS} + 8px)`,
       }}>
         <BarreAttente place="carte" {...modification.barre} />
         <BarreAttente place="carte" {...suppression.barre} />

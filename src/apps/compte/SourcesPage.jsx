@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import { DUREES } from '../../lib/durees'
 import { deconnecterSource, getPlansDeSource, getStatutSources } from '../../lib/sources'
@@ -89,7 +89,7 @@ const SourcesPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.sources} {...attente} />
       </Box>
     )

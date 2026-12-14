@@ -25,7 +25,7 @@ import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 
 const Racine = () => (
   <Box sx={{
-    height: HAUTEUR_ECRAN, overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+    height: HAUTEUR_ECRAN, overflow: 'hidden',
     '& > *': { overscrollBehavior: 'contain' },
   }}>
     <Outlet />

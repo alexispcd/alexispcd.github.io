@@ -4,7 +4,7 @@ import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { Box, Button, Card, Divider, LinearProgress, Typography } from '@mui/material'
 import Autorenew from '@mui/icons-material/Autorenew'
 import WarningAmber from '@mui/icons-material/WarningAmber'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import { cards } from './data'
 import { buildSession, grade } from './leitner'
 import FlashCard from './FlashCard'
@@ -17,7 +17,7 @@ const PAGE_SX = { height: '100%', overflow: 'hidden', display: 'flex', flexDirec
 const INNER_SX = {
   flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
   maxWidth: 720, width: '100%', mx: 'auto', px: 2.5,
-  pt: `${HEADER_HEIGHT + 8}px`, pb: 3.5,
+  pt: `calc(${HAUT_BARRE} + 8px)`, pb: 3.5,
 }
 
 const ReviewSession = () => {
@@ -99,7 +99,7 @@ const ReviewSession = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import { DUREES } from '../../lib/durees'
 import { formatShortDayAnnee } from '../../lib/dates'
@@ -93,7 +93,7 @@ const HistoriquePlans = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

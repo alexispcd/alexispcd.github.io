@@ -7,7 +7,7 @@ import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitte
 import { useAppCtx } from '../../../lib/context'
 import { texteErreur, estIntrouvable } from '../../../lib/reseau'
 import { DUREES } from '../../../lib/durees'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { border, radius, space, textStyles } from '../../../styles/tokens'
 import { DURATION, transition } from '../../../styles/motion'
@@ -238,7 +238,7 @@ const SessionPage = () => {
   // ── États de rendu ────────────────────────────────────────────────────────
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

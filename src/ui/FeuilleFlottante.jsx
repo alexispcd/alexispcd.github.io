@@ -69,7 +69,7 @@ const FeuilleFlottante = ({
   }
 
   const enTete = Boolean(titre || children)
-  // S'arrête juste sous la barre du haut (48 px). Le voile, lui, couvre tout l'écran,
+  // S'arrête juste sous les boutons de la barre du haut (16 + 44 px). Le voile, lui, couvre tout l'écran,
   // barre d'état comprise (config C, black-translucent).
   const haut = `calc(env(safe-area-inset-top, 0px) + ${HAUTEUR_BARRE_HAUT}px)`
 

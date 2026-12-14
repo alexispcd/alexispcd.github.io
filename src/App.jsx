@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider, Outlet, useLocation, useMatches } from 'react-router-dom'
 import { useCallback, useMemo, useState, useEffect } from 'react'
+import { TitreCtx } from './ui/titrePage'
 import { ThemeProvider, CssBaseline, Box } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useApparence } from './hooks/useApparence'
@@ -10,7 +11,7 @@ import AuthGate from './components/AuthGate'
 import AccessGate from './components/AccessGate'
 import FullScreenLoader from './components/FullScreenLoader'
 import RouteError from './components/RouteError'
-import AppHeader, { HEADER_HEIGHT } from './components/AppHeader'
+import AppHeader from './components/AppHeader'
 import { initialeDe } from './lib/compteCtx'
 import UpdatePrompt from './components/UpdatePrompt'
 import MessageProvider from './ui/MessageProvider'
@@ -25,7 +26,7 @@ import { viderPassages } from './lib/passage'
 import { HAUTEUR_ECRAN } from './lib/hauteurEcran'
 
 const AppLayout = () => {
-  const { headerActions, headerTitre, headerPastille, headerTitreBarre, overlay, user } = useAppCtx()
+  const { headerActions, headerTitre, headerPastille, headerTitreBarre, headerSousTitre, overlay, user } = useAppCtx()
   const matches = useMatches()
   const lastMatch = matches.at(-1)
   const handle = lastMatch?.handle ?? {}
@@ -60,53 +61,61 @@ const AppLayout = () => {
       state: { retour: `${location.pathname}${location.search}`, retourEtat: location.state ?? undefined },
     }),
   }
-  // Accueil : ni barre ni fond, l'en-tête de la page défile avec elle.
+  // Accueil : pas de barre, l'en-tête de la page défile avec elle.
   const barre = !overlay && !handle.sansBarre
+  const titre = headerTitreBarre ?? handle.title ?? null
+
+  // Grands titres de page à l'écran (GrandTitre, par id) : la barre montre le titre en
+  // capsule quand aucun ne l'est (chaque GrandTitre se retire en se démontant).
+  const [titresVisibles, setTitresVisibles] = useState(() => new Set())
+  const signaler = useCallback((id, visible) => {
+    setTitresVisibles((avant) => {
+      if (avant.has(id) === visible) return avant
+      const apres = new Set(avant)
+      if (visible) apres.add(id)
+      else apres.delete(id)
+      return apres
+    })
+  }, [])
+  const titrePage = useMemo(
+    () => ({ titre: barre ? titre : null, sousTitre: barre ? headerSousTitre : null, signaler }),
+    [barre, titre, headerSousTitre, signaler],
+  )
 
   return (
+    <TitreCtx.Provider value={titrePage}>
     <Box sx={{ position: 'relative', height: HAUTEUR_ECRAN, overflow: 'hidden' }}>
       {/* viewport-fit=cover et black-translucent (config C, voir CLAUDE.md, section PWA
-          iOS) : la page passe sous la barre d'état (pt de l'inset haut) et va jusqu'en bas. Chaque
-          page gère sa propre marge basse et défile dans son propre conteneur en height
+          iOS) : la page va du haut de l'écran (sous l'heure, où iOS floute ce qui
+          défile) jusqu'en bas. Chaque page gère ses marges haute (HAUT_BARRE, ou l'inset
+          haut sur l'Accueil) et basse, et défile dans son propre conteneur en height
           100%, rebond gardé dans la page (overscroll-behavior contain sur l'enfant direct). */}
       <Box sx={{
         height: '100%', overflow: 'hidden',
-        pt: 'env(safe-area-inset-top, 0px)',
         '& > *': { overscrollBehavior: 'contain' },
       }}>
         <Outlet />
       </Box>
-      {/* Masqué pendant qu'un overlay plein écran (player d'un module) occupe l'écran :
-          le header flotte au-dessus de tout et son bouton retour se superpose aux
-          contrôles de l'overlay. */}
+      {/* Masquée pendant qu'un overlay plein écran (player d'un module) occupe l'écran :
+          elle flotte au-dessus de tout et son bouton retour se superposerait aux
+          contrôles de l'overlay. Aucun fond : boutons flottants (AppHeader). */}
       {barre && (
-        <>
-          {/* Fond du header : plein, en bg comme le body, sur toute la hauteur du header,
-              pour que le contenu qui défile ne passe pas sous les pastilles (et qu'aucune
-              teinte ne se pose sous la barre d'état). Derrière le header (zIndex 1200) et
-              devant le contenu. */}
-          <Box sx={{
-            position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1100,
-            height: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT}px)`,
-            pointerEvents: 'none',
-            viewTransitionName: 'app-header-fade',
-            bgcolor: 'background.default',
-          }} />
-          <AppHeader
-            titre={headerTitreBarre ?? handle.title ?? null}
-            pastille={headerPastille}
-            actions={headerActions}
-            titreActions={headerTitre}
-            onBack={handleBack}
-            compte={compte}
-            // zIndex 1200 : sous les Dialog MUI (1300) pour que le backdrop recouvre le header.
-            // pt : la barre porte l'inset haut et ne passe pas sous l'heure ; ses 48 px suivent.
-            // viewTransitionName : capturé à part, il reste immobile pendant les transitions de page.
-            sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, pt: 'env(safe-area-inset-top, 0px)', viewTransitionName: 'app-header' }}
-          />
-        </>
+        <AppHeader
+          titre={titre}
+          titreVisible={titresVisibles.size > 0}
+          pastille={headerPastille}
+          actions={headerActions}
+          titreActions={headerTitre}
+          onBack={handleBack}
+          compte={compte}
+          // zIndex 1200 : sous les Dialog MUI (1300) pour que le backdrop recouvre la barre.
+          // pt : l'inset haut, les boutons sont 16 px plus bas (hors de la bande floutée).
+          // viewTransitionName : capturée à part, elle reste immobile pendant les transitions de page.
+          sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, pt: 'env(safe-area-inset-top, 0px)', viewTransitionName: 'app-header' }}
+        />
       )}
     </Box>
+    </TitreCtx.Provider>
   )
 }
 
@@ -130,9 +139,10 @@ const App = () => {
   const { dark } = apparence
   // Actions de la barre du haut et titre facultatif de leur feuille, posés par la page.
   // Options facultatives : `pastille` (texte d'une Pastille à contour avant les trois
-  // points) et `titreBarre` (remplace handle.title). Tout est remis à zéro par
+  // points), `titreBarre` (remplace handle.title) et `sousTitre` (sous-ligne du grand
+  // titre de la page). Tout est remis à zéro par
   // setHeaderActions([]) au nettoyage de l'effet de la page.
-  const [header, setHeader] = useState({ actions: [], titre: null, pastille: null, titreBarre: null })
+  const [header, setHeader] = useState({ actions: [], titre: null, pastille: null, titreBarre: null, sousTitre: null })
   // Stable : les pages la mettent dans les dépendances de leur effet.
   const setHeaderActions = useCallback((actions, titre, options = {}) => {
     setHeader({
@@ -140,6 +150,7 @@ const App = () => {
       titre: titre ?? null,
       pastille: options.pastille ?? null,
       titreBarre: options.titreBarre ?? null,
+      sousTitre: options.sousTitre ?? null,
     })
   }, [])
   // Vrai quand un overlay plein écran est monté : le header applicatif s'efface.
@@ -218,7 +229,7 @@ const App = () => {
         <AppCtx.Provider value={{
           apparence, user, access, refreshAccess,
           headerActions: header.actions, headerTitre: header.titre,
-          headerPastille: header.pastille, headerTitreBarre: header.titreBarre, setHeaderActions,
+          headerPastille: header.pastille, headerTitreBarre: header.titreBarre, headerSousTitre: header.sousTitre, setHeaderActions,
           overlay, setOverlay,
         }}>
           <AuthGate>

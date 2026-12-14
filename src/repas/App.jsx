@@ -33,7 +33,7 @@ const Racine = () => {
   const { pathname } = useLocation()
   return (
     <Box sx={{
-      height: HAUTEUR_ECRAN, overflow: 'hidden', pt: 'env(safe-area-inset-top, 0px)',
+      height: HAUTEUR_ECRAN, overflow: 'hidden',
       '& > *': { overscrollBehavior: 'contain' },
     }}>
       <Outlet />

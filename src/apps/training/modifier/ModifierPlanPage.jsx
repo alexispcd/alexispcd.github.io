@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
 import PageEchecChargement from '../../../components/PageEchecChargement'
 import { DUREES } from '../../../lib/durees'
 import { getStatutSources } from '../../../lib/sources'
@@ -146,7 +146,7 @@ const ModifierPlanPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

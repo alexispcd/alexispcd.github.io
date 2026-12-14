@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import ZoneDefilement from '../../ui/ZoneDefilement'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
+import GrandTitre from '../../ui/GrandTitre'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
@@ -162,13 +163,13 @@ const HistoriquePage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
   }
 
-  const haut = { px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }
+  const haut = { px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }
 
   if (chargement.status === 'error') {
     return (
@@ -200,6 +201,7 @@ const HistoriquePage = () => {
   return (
     <ZoneDefilement ref={brancherPosition}>
       <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
+        <GrandTitre sx={{ mb: space[16] }} />
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
           <Box
             key={e.cle}

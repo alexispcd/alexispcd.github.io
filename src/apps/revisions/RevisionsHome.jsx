@@ -4,7 +4,7 @@ import { Box, Button, Card, Divider, Typography } from '@mui/material'
 import TaskAlt from '@mui/icons-material/TaskAlt'
 import StyleOutlined from '@mui/icons-material/StyleOutlined'
 import WarningAmber from '@mui/icons-material/WarningAmber'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import { cards } from './data'
 import { EMPTY_FILTERS, addDays, buildSession, matchesFilters, todayKey } from './leitner'
 import SessionBar, { BAR_HEIGHT } from './SessionBar'
@@ -15,7 +15,7 @@ import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
 
 const PAGE_SX = { height: '100%', overflowY: 'auto' }
-const INNER_SX = { maxWidth: 720, mx: 'auto', px: 2.5, pt: `${HEADER_HEIGHT + 16}px`, pb: 6 }
+const INNER_SX = { maxWidth: 720, mx: 'auto', px: 2.5, pt: `calc(${HAUT_BARRE} + 16px)`, pb: 6 }
 // Meme page, mais degagee sous la barre flottante : hauteur de la barre, son
 // decalage bas et une marge de respiration.
 const INNER_WITH_BAR_SX = {
@@ -125,7 +125,7 @@ const RevisionsHome = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

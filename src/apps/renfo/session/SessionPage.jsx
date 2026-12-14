@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import ZoneDefilement from '../../../ui/ZoneDefilement'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
+import GrandTitre from '../../../ui/GrandTitre'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -191,14 +192,14 @@ const SessionPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
   }
   if (chargement.status === 'error') {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
+      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <CarteSysteme
           titre="Impossible de charger la séance"
           phrase="Les données n'ont pas pu être chargées."
@@ -272,11 +273,12 @@ const SessionPage = () => {
 
   return (
     <ZoneDefilement>
-      <Box sx={{ flex: '1 0 auto', px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, pb: faite ? SPACE_BAS : space[24] }}>
+      <Box sx={{ flex: '1 0 auto', px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})`, pb: faite ? SPACE_BAS : space[24] }}>
         <BarreAttente place="carte" {...suppression.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...reinitialisation.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...fiche.action.barre} sx={CARTE_ATTENTE_SX} />
 
+        <GrandTitre sx={{ mb: space[16] }} />
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
           {/* En-tête */}
           <Carte sx={{ gap: space[12] }}>

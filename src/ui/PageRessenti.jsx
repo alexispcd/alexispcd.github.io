@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Box, InputBase, Typography } from '@mui/material'
-import { HEADER_HEIGHT } from '../components/AppHeader'
+import { HAUT_BARRE } from '../components/AppHeader'
+import GrandTitre from './GrandTitre'
 import { radius, space, textStyles } from '../styles/tokens'
 import { PAIN_CHIPS, toFeedbackPayload } from '../lib/feedback'
 import BarreEffort from './BarreEffort'
@@ -49,7 +50,7 @@ const PageRessenti = ({
   const raison = boutonsDesactives && !attente ? phraseBarre : null
 
   return (
-    <ZoneDefilement sx={{ pt: `${HEADER_HEIGHT}px` }}>
+    <ZoneDefilement sx={{ pt: HAUT_BARRE }}>
       <Box
         aria-busy={attente || undefined}
         sx={{
@@ -60,11 +61,12 @@ const PageRessenti = ({
           flexDirection: 'column',
           gap: space[16],
           px: space[16],
-          pt: space[8],
+          pt: space[16],
           pb: space[24],
           pointerEvents: attente ? 'none' : undefined,
         }}
       >
+        <GrandTitre />
         {contexte && (
           <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{contexte}</Typography>
         )}

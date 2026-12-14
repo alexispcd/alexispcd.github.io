@@ -4,7 +4,7 @@ import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { PLAN_DISPARU, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { estIntrouvable } from '../../../lib/reseau'
 import { Box } from '@mui/material'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
 import { useAppCtx } from '../../../lib/context'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
 import BarreAttente from '../../../ui/BarreAttente'
@@ -258,8 +258,9 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     }
     actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: ici } }) })
     actions.push({ label: 'Historique des plans', onClick: () => navigate('/training/historique', { direction: 'forward' }) })
-    // Plan passé : titre au nom du plan.
-    setHeaderActions(actions, plan.race_name, readOnly ? { titreBarre: plan.race_name } : undefined)
+    // Plan passé : titre au nom du plan. Plan en cours : le nom du plan en sous-ligne
+    // du grand titre « Training ».
+    setHeaderActions(actions, plan.race_name, readOnly ? { titreBarre: plan.race_name } : { sousTitre: plan.race_name })
     return () => setHeaderActions([])
   }, [plan, readOnly, dashboardVisible, navigate, setHeaderActions, planId, location.pathname, location.search])
 
@@ -388,7 +389,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // ── États de rendu ────────────────────────────────────────────────────────────
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )

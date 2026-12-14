@@ -8,7 +8,7 @@ import AutoAwesome from '@mui/icons-material/AutoAwesome'
 import { useTheme } from '@mui/material/styles'
 import FicheView from './FicheView'
 import supabase from '../../lib/supabase'
-import { HEADER_HEIGHT } from '../../components/AppHeader'
+import { HAUT_BARRE } from '../../components/AppHeader'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
@@ -86,7 +86,7 @@ const ArticleDetail = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
@@ -94,14 +94,14 @@ const ArticleDetail = () => {
 
   if (!article) {
     return (
-      <Box sx={{ px: 2, pt: `${HEADER_HEIGHT + 16}px` }}>
+      <Box sx={{ px: 2, pt: `calc(${HAUT_BARRE} + 16px)` }}>
         <Typography color="text.secondary">Article introuvable.</Typography>
       </Box>
     )
   }
 
   return (
-    <Box sx={{ height: '100%', bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: `${HEADER_HEIGHT}px` }}>
+    <Box sx={{ height: '100%', bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: HAUT_BARRE }}>
       {/* Barre source + favori */}
       <Box sx={{
         display: 'flex', alignItems: 'center', gap: 1,

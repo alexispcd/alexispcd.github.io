@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Box, Typography } from '@mui/material'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
-import { HAUTEUR_BARRE, MARGE_BARRE, OMBRE_FLOTTANTE, RAYON_BARRE } from './barreFlottante'
+import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './barreFlottante'
 import { useBarre } from './useBarre'
 import { useBarreBasMessage } from './useMessage'
 import Apparition from './Apparition'
@@ -10,16 +10,6 @@ import Apparition from './Apparition'
 // Boutons de la capsule : pilules concentriques à la capsule (30 - 6 = 24).
 const RAYON_BOUTON = `${RAYON_BARRE - MARGE_BARRE}px`
 const HAUTEUR_DEDANS = `${HAUTEUR_BARRE - 2 * MARGE_BARRE}px`
-
-// Fond flouté et ombre portée de la barre d'onglets de Repas : la capsule flotte
-// au-dessus du contenu qui défile (exception au Design System, choisie pour Repas,
-// étendue à toutes les barres du bas le 13 décembre 2026).
-const FLOTTANT = {
-  bgcolor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
-  backdropFilter: 'blur(18px)',
-  WebkitBackdropFilter: 'blur(18px)',
-  boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
-}
 
 /**
  * Barre du bas d'une page, en capsule flottante comme la barre d'onglets de Repas :

@@ -6,7 +6,7 @@ import GardeChangements from '../../../ui/GardeChangements'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
-import { HEADER_HEIGHT } from '../../../components/AppHeader'
+import { HAUT_BARRE } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import BarreAttente from '../../../ui/BarreAttente'
 import FeuilleDate from '../../../ui/FeuilleDate'
@@ -144,14 +144,14 @@ const ValiderPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: `${HEADER_HEIGHT}px` }}>
+      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Box>
     )
   }
   if (chargement.status === 'error') {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HEADER_HEIGHT}px + ${space[8]})` }}>
+      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <CarteSysteme
           titre="Impossible de charger la séance"
           phrase="Les données n'ont pas pu être chargées."

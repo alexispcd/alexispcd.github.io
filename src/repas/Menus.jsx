@@ -5,7 +5,7 @@ import Carte from '../ui/Carte'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { useMessage } from '../ui/useMessage'
 import { texteErreur } from '../lib/reseau'
-import { HEADER_HEIGHT } from '../components/AppHeader'
+import { HAUT_BARRE } from '../components/AppHeader'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
 import { Croix } from '../ui/Icones'
 import { focusContour } from '../ui/appui'
@@ -142,7 +142,7 @@ const Menus = () => {
       <EnTete titre="Menus" />
       <Box sx={{
         height: '100%', display: 'flex', flexDirection: 'column', gap: space[12], px: space[16],
-        pt: `calc(${HEADER_HEIGHT}px + ${space[8]})`, overflow: 'hidden',
+        pt: `calc(${HAUT_BARRE} + ${space[16]})`, overflow: 'hidden',
       }}>
         {placement ? (
           <Carte sx={{ bgcolor: 'ink', color: 'on-ink', gap: space[8], py: space[12], flexShrink: 0 }}>
