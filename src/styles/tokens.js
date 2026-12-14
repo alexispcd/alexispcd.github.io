@@ -62,8 +62,7 @@ const rgba = (hex, a) => {
 }
 
 /**
- * Composantes du voile par thème : jeton de couleur et opacité. Lues aussi par le
- * mélange du voile sur bg (src/lib/barreEtat.js).
+ * Composantes du voile par thème : jeton de couleur et opacité.
  */
 export const VEIL = {
   light: { token: 'ink', alpha: 0.35 },
@@ -74,7 +73,7 @@ export const VEIL = {
 export const veil = (mode) => rgba(colors[mode][VEIL[mode].token], VEIL[mode].alpha)
 
 /**
- * Zone basse de l'iPhone (34 px en config B), 16 px au moins ailleurs : marge basse
+ * Zone basse de l'iPhone (34 px), 16 px au moins ailleurs : marge basse
  * de la BarreBas des écrans, et écart entre le bas de l'écran et une feuille ou un
  * Message sans barre du bas.
  */

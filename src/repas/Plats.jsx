@@ -87,7 +87,7 @@ const Plats = () => {
           haut, hors de la zone qui défile, pour ne pas suivre le rebond de la liste. */}
       <Box aria-hidden sx={{ flexShrink: 0, mt: `-${space[8]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
       <Box sx={{
-        position: 'fixed', top: `${HEADER_HEIGHT}px`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
+        position: 'fixed', top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT}px)`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
         pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],
       }}>
         <CoinsArrondis sx={{ top: '100%', left: space[16], right: space[16] }} />

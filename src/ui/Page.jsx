@@ -34,7 +34,7 @@ const Page = ({
     {onActualiser && (
       <Indicateur
         etat={etat}
-        sx={{ position: 'fixed', zIndex: 1100, top: hautActualiser ?? (sansBarre ? space[8] : `${HEADER_HEIGHT + 8}px`) }}
+        sx={{ position: 'fixed', zIndex: 1100, top: `calc(env(safe-area-inset-top, 0px) + ${hautActualiser ?? (sansBarre ? space[8] : `${HEADER_HEIGHT + 8}px`)})` }}
       />
     )}
     <ZoneDefilement ref={brancherZone}>

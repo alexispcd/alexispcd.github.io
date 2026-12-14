@@ -60,7 +60,7 @@ export const useApparence = (user) => {
   const dark = resoudreSombre(reglages.theme, sombreSysteme)
   const { theme } = reglages
 
-  // Avant le premier affichage : body.dark (lu par src/lib/barreEtat.js) et theme-color
+  // Avant le premier affichage : body.dark et theme-color
   // sur le fond bg du thème affiché. Les deux metas media reçoivent la même valeur :
   // le thème de l'app prime sur celui du système.
   useLayoutEffect(() => {

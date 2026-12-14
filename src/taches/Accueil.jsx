@@ -317,7 +317,7 @@ const Accueil = () => {
       ...sansMouvement(),
     }}>
       {entete}
-      <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `${HEADER_HEIGHT + 8}px` }} />
+      <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT + 8}px)` }} />
       <Box sx={{
         // Un pixel de plus que la zone : elle rebondit toujours, le tirage se voit.
         flex: '1 0 auto', minHeight: REBOND, display: 'flex', flexDirection: 'column', gap: space[24],

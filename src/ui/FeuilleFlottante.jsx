@@ -1,10 +1,8 @@
-import { useEffect } from 'react'
 import { Box, ButtonBase, Modal, Slide, Typography } from '@mui/material'
 import { SPACE_BAS, border, radius, size, space, textStyles } from '../styles/tokens'
 import { COURBE_DOUCE, DOUX, DURATION } from '../styles/motion'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { useReduireAnimations } from './useReduireAnimations'
-import { fermerFeuille, ouvrirFeuille } from '../lib/barreEtat'
 import { HAUTEUR_BARRE_HAUT } from './barreHaut'
 
 const bloc = {
@@ -65,21 +63,14 @@ const FeuilleFlottante = ({
     ? { enter: DOUX.ouverture, exit: DOUX.fermeture }
     : { enter: DURATION.open, exit: DURATION.close }
 
-  // Bande de la barre d'état (src/lib/barreEtat.js) : posée à l'ouverture, retirée à la fermeture.
-  useEffect(() => {
-    if (!ouverte) return undefined
-    ouvrirFeuille()
-    return fermerFeuille
-  }, [ouverte])
-
   const toucher = (l) => {
     if (!l.sansFermer) onFermer?.()
     l.onClick?.()
   }
 
   const enTete = Boolean(titre || children)
-  // S'arrête juste sous la barre du haut (48 px), donc sous la bande de la barre
-  // d'état (src/lib/barreEtat.js, 8 px).
+  // S'arrête juste sous la barre du haut (48 px). Le voile, lui, couvre tout l'écran,
+  // barre d'état comprise (config C, black-translucent).
   const haut = `calc(env(safe-area-inset-top, 0px) + ${HAUTEUR_BARRE_HAUT}px)`
 
   return (
