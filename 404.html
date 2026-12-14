@@ -5,23 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Le Cairn</title>
-    <!-- Config B, validée sur iPhone (Safari 27, 2 novembre 2026) : viewport-fit=cover, sans
-         apple-mobile-web-app-status-bar-style. La page commence sous la barre d'état et va
-         jusqu'en bas de l'écran (zone basse de 34 px). theme-color vaut le fond bg de chaque
-         thème ; useDarkMode le recale sur le thème choisi dans l'app. Ces metas sont figées à
-         l'installation : après un changement, supprimer puis réinstaller l'icône. -->
+    <!-- Config C (14 décembre 2026, comme Pepettes) : viewport-fit=cover et black-translucent.
+         La page passe sous la barre d'état ; tout ce qui touche le haut se décale de
+         env(safe-area-inset-top), et le voile des feuilles couvre aussi la barre d'état.
+         theme-color vaut le fond bg de chaque thème ; useApparence le recale sur le thème
+         choisi dans l'app. Ces metas sont figées à l'installation : après un changement,
+         supprimer puis réinstaller l'icône. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Cairn" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#F3F4F1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1112" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="preload" href="/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <script type="module" crossorigin src="/assets/main-BcUOjxJL.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/MessageProvider-BHxqmpMb.js">
-    <link rel="modulepreload" crossorigin href="/assets/compteCtx-BcAz9hEt.js">
+    <script type="module" crossorigin src="/assets/main-Cxi2Q0hw.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/MessageProvider-BDO0p4Fu.js">
+    <link rel="modulepreload" crossorigin href="/assets/compteCtx-fedMU6UT.js">
     <link rel="stylesheet" crossorigin href="/assets/compteCtx-BNXgzLbC.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
   <body>
