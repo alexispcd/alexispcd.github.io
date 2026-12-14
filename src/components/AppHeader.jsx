@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { keyframes } from '@emotion/react'
 import { useLocation } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -29,21 +30,32 @@ const CAPSULE = {
 // Disque de l'initiale dans la capsule de droite : un cran plus foncé que la capsule.
 const DISQUE = (t) => (sombre(t) ? t.palette.bar : t.palette.chip)
 // Capsule du titre (choix C du 14 décembre 2026) : elle apparaît avec un ressort autour
-// du grand titre arrivé au centre, le texte se défloute ; elle repart sans rebond.
+// du grand titre arrivé au centre, le texte apparaît en fondu ; elle repart sans rebond.
 const RESSORT_CAPSULE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+// Changement de titre avec la capsule à l'écran (onglets de Repas) : l'ancien part
+// d'un côté, le nouveau arrive de l'autre, et la capsule prend sa nouvelle largeur.
+const DUREE_TITRE = 280
+const arrive = (sens) => keyframes({
+  from: { opacity: 0, transform: `translateX(${14 * sens}px)` },
+  to: { opacity: 1, transform: 'none' },
+})
+const part = (sens) => keyframes({
+  from: { opacity: 1, transform: 'none' },
+  to: { opacity: 0, transform: `translateX(${-14 * sens}px)` },
+})
 const SANS_ANIM = { '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }
 const animCapsule = (visible) => ({
   opacity: visible ? 1 : 0,
   transform: visible ? 'translateX(-50%) scale(1)' : 'translateX(-50%) scale(0.6)',
   transition: visible
-    ? `transform 520ms ${RESSORT_CAPSULE}, opacity 180ms linear`
+    ? `transform 440ms ${RESSORT_CAPSULE}, opacity 160ms linear`
     : `transform 220ms ${EASE}, opacity 160ms linear`,
   ...SANS_ANIM,
 })
+// Fondu seul : un flou animé coûte cher sur iPhone.
 const animTexte = (visible) => ({
   opacity: visible ? 1 : 0,
-  filter: visible ? 'blur(0)' : 'blur(6px)',
-  transition: `opacity 260ms ${EASE} ${visible ? 90 : 0}ms, filter 260ms ${EASE} ${visible ? 90 : 0}ms`,
+  transition: `opacity 220ms ${EASE} ${visible ? 70 : 0}ms`,
   ...SANS_ANIM,
 })
 // Trois points de la capsule de droite (choix E3) : toujours montés, ils se replient
@@ -70,9 +82,10 @@ const animPoints = (visible) => ({
  *   trois points s'il y a des actions, puis le bouton à l'initiale du compte.
  * Props : titre, actions ([{ label, onClick, disabled }] dans une FeuilleFlottante,
  * titreActions son titre), pastille, compte ({ initiale, onClick }), onBack,
- * titreVisible, feuilleDouce (Tâches). La feuille se ferme au changement de route.
+ * titreVisible, feuilleDouce (Tâches), sensTitre (1 ou -1 : côté d'où arrive un nouveau
+ * titre quand la capsule est à l'écran). La feuille se ferme au changement de route.
  */
-const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, titreVisible = false, feuilleDouce = false, sx = {} }) => {
+const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, titreVisible = false, feuilleDouce = false, sensTitre = 1, sx = {} }) => {
   const [ouverte, setOuverte] = useState(false)
 
   // AppHeader n'est jamais démonté : ajustement pendant le rendu plutôt qu'un effet,
@@ -87,17 +100,56 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
   const aDesActions = actions.length > 0
   const capsuleTitre = Boolean(titre) && !titreVisible
 
+  // Titre qui change pendant que la capsule est à l'écran : l'ancien reste le temps
+  // de partir. Ajusté au rendu, retiré par un minuteur.
+  const [titreVu, setTitreVu] = useState(titre)
+  const [sortant, setSortant] = useState(null)
+  if (titre !== titreVu) {
+    setTitreVu(titre)
+    setSortant(capsuleTitre && titreVu ? { texte: titreVu, sens: sensTitre, cle: `${titreVu}>${titre}` } : null)
+  }
+  useEffect(() => {
+    if (!sortant) return undefined
+    const t = setTimeout(() => setSortant(null), DUREE_TITRE)
+    return () => clearTimeout(t)
+  }, [sortant])
+
+  // Largeur du texte, mesurée sur une copie invisible : la capsule glisse d'une
+  // largeur à l'autre.
+  const refMesure = useRef(null)
+  const [largeurTitre, setLargeurTitre] = useState(null)
+  useLayoutEffect(() => {
+    const el = refMesure.current
+    if (!el) return undefined
+    const mesurer = () => setLargeurTitre(el.offsetWidth)
+    mesurer()
+    const observateur = new ResizeObserver(mesurer)
+    observateur.observe(el)
+    return () => observateur.disconnect()
+  }, [titre])
+
   // Largeur du plus large des deux côtés : la capsule du titre, centrée sur l'écran,
   // garde le même écart des deux côtés.
   const refGauche = useRef(null)
   const refDroite = useRef(null)
   const [cote, setCote] = useState(44)
   useLayoutEffect(() => {
+    // Lue une fois la taille posée : pendant que les trois points se replient, la
+    // capsule change de largeur à chaque image, et un rendu par image saccadait.
+    let minuteur = 0
     const mesurer = () => setCote(Math.max(refGauche.current?.offsetWidth ?? 0, refDroite.current?.offsetWidth ?? 0))
-    const observateur = new ResizeObserver(mesurer)
+    const plusTard = () => {
+      clearTimeout(minuteur)
+      minuteur = setTimeout(mesurer, 360)
+    }
+    mesurer()
+    const observateur = new ResizeObserver(plusTard)
     if (refGauche.current) observateur.observe(refGauche.current)
     if (refDroite.current) observateur.observe(refDroite.current)
-    return () => observateur.disconnect()
+    return () => {
+      clearTimeout(minuteur)
+      observateur.disconnect()
+    }
   }, [])
 
   return (
@@ -105,6 +157,8 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
       position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8],
       height: '44px', mt: `${MARGE_BARRE_HAUT}px`, px: space[16], boxSizing: 'content-box',
       pointerEvents: 'none',
+      // Les largeurs animées (trois points, capsule du titre) ne recalculent que la barre.
+      contain: 'layout',
       ...sx,
     }}>
       <Box ref={refGauche} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px' }}>
@@ -128,7 +182,43 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
             display: 'flex', alignItems: 'center',
           }}
         >
-          <Typography variant="titre-barre" component="span" noWrap sx={animTexte(capsuleTitre)}>{titre}</Typography>
+          <Box sx={{
+            ...animTexte(capsuleTitre),
+            position: 'relative', height: '100%', display: 'flex', alignItems: 'center',
+            width: largeurTitre == null ? 'auto' : `${largeurTitre}px`, maxWidth: '100%',
+            transition: `${animTexte(capsuleTitre).transition}, width ${DUREE_TITRE}ms ${EASE}`,
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          }}>
+            <Typography
+              key={titre}
+              variant="titre-barre" component="span" noWrap
+              sx={{
+                display: 'block', minWidth: 0,
+                // Pendant que la capsule s'élargit, le texte est coupé net, pas de « … ».
+                ...(sortant && { textOverflow: 'clip', animation: `${arrive(sortant.sens)} ${DUREE_TITRE}ms ${EASE} both` }),
+                '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+              }}
+            >
+              {titre}
+            </Typography>
+            {sortant && (
+              <Typography
+                key={sortant.cle}
+                variant="titre-barre" component="span" noWrap aria-hidden
+                sx={{
+                  position: 'absolute', left: 0, top: '50%', mt: '-0.65em', maxWidth: '100%',
+                  animation: `${part(sortant.sens)} ${DUREE_TITRE}ms ${EASE} both`,
+                  '@media (prefers-reduced-motion: reduce)': { display: 'none' },
+                }}
+              >
+                {sortant.texte}
+              </Typography>
+            )}
+            {/* Copie invisible, sans limite de largeur : la largeur naturelle du titre. */}
+            <Typography ref={refMesure} variant="titre-barre" component="span" aria-hidden sx={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', left: 0, top: 0 }}>
+              {titre}
+            </Typography>
+          </Box>
         </Box>
       )}
 

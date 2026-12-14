@@ -9,13 +9,11 @@ export const MARGE_BARRE = 6
 export const ECART_SIMPLE = 16
 // Ombre portée d'une capsule flottante (barre du bas, onglets et boutons flottants de Repas).
 export const OMBRE_FLOTTANTE = '0 8px 24px rgba(0, 0, 0, 0.14)'
-// Fond flouté et ombre portée d'une capsule qui flotte au-dessus du contenu qui défile
-// (exception au Design System, choisie pour Repas, étendue aux barres du bas le
-// 13 décembre 2026 et aux boutons de la barre du haut le 14 décembre 2026).
+// Fond plein et ombre portée d'une capsule qui flotte au-dessus du contenu qui défile
+// (ombre : exception au Design System, choisie pour Repas). Plus de flou depuis le
+// 14 décembre 2026 (choix d'Alexis) : recalculé à chaque image, il saccadait.
 export const FLOTTANT = {
-  bgcolor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
-  backdropFilter: 'blur(18px)',
-  WebkitBackdropFilter: 'blur(18px)',
+  bgcolor: 'surface',
   boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
 }
 

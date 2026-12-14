@@ -9,7 +9,7 @@ import { useTitrePage } from './titrePage'
 // SEUIL_PART et revient sous SEUIL_REVIENT, l'écart évite les allers-retours.
 const SEUIL_PART = 24
 const SEUIL_REVIENT = 12
-const DUREE_VOL = 420
+const DUREE_VOL = 280
 // Taille du titre dans la capsule (titre-barre, 17 px) sur celle du grand titre (34 px).
 const ECHELLE_FIN = 0.5
 // Centre de la capsule du titre sous l'inset haut : 16 px d'écart, boutons de 44 px.

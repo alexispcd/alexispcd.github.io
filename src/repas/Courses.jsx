@@ -61,7 +61,6 @@ const Courses = () => {
 
   return (
     <Onglet
-      titre="Courses"
       actions={[{
         label: coches ? `Vider les cochés (${coches})` : 'Vider les cochés',
         disabled: !coches,

@@ -13,12 +13,15 @@ import GrandTitre from './GrandTitre'
 // Arrivée en cascade (choix d'Alexis du 14 décembre 2026, E3) : sur une page ouverte
 // vers l'avant, le grand titre puis chaque bloc montent de 10 px en fondu, 45 ms
 // d'écart, les huit premiers ; rien au retour ni avec « Réduire les animations ».
+// Elle part à la fin du glissement de page (300 ms) : les deux animations en même
+// temps saccadaient sur iPhone.
+const DEPART = 240
 const monte = keyframes`from { opacity: 0; transform: translateY(10px); }`
 const CASCADE = {
   // Un enfant fixe (bouton flottant) porte data-sans-cascade : une transformation sur
   // lui le décrocherait de l'écran pendant l'animation.
-  '& > *:not([data-sans-cascade])': { animation: `${monte} 360ms ${EASE} backwards`, animationDelay: '420ms' },
-  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`& > *:nth-of-type(${i + 1})`, { animationDelay: `${60 + i * 45}ms` }])),
+  '& > *:not([data-sans-cascade])': { animation: `${monte} 360ms ${EASE} backwards`, animationDelay: `${DEPART + 8 * 45}ms` },
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`& > *:nth-of-type(${i + 1})`, { animationDelay: `${DEPART + i * 45}ms` }])),
   '@media (prefers-reduced-motion: reduce)': { '& > *': { animation: 'none' } },
 }
 

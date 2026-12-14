@@ -1,6 +1,6 @@
 // Avant le router : son écouteur popstate doit passer après celui des transitions de page.
 import '../lib/viewTransition'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
@@ -14,6 +14,8 @@ import AuthGate from '../components/AuthGate'
 import ChargementRepas from './ChargementRepas'
 import EcranSysteme from '../components/EcranSysteme'
 import BarreOnglets from './BarreOnglets'
+import EnTete from './EnTete'
+import { abonnerActions, lireActions } from './actionsOnglet'
 import Menus from './Menus'
 import Courses from './Courses'
 import Plats from './Plats'
@@ -28,16 +30,27 @@ import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
 // rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
 
-// Barre d'onglets sur les onglets seulement (pas sur la page Compte).
+// Barre d'onglets et barre du haut sur les onglets seulement (pas sur la page Compte).
+// La barre du haut reste montée d'un onglet à l'autre : son titre glisse dans le sens
+// de l'onglet choisi et ses trois points se replient ou se déplient.
 const Racine = () => {
   const { pathname } = useLocation()
+  const index = ONGLETS.findIndex((o) => o.chemin === pathname)
+  const actions = useSyncExternalStore(abonnerActions, lireActions)
+  const [sens, setSens] = useState(1)
+  const [indexVu, setIndexVu] = useState(index)
+  if (index !== indexVu) {
+    setIndexVu(index)
+    if (index >= 0 && indexVu >= 0) setSens(index > indexVu ? 1 : -1)
+  }
   return (
     <Box sx={{
       height: HAUTEUR_ECRAN, overflow: 'hidden',
       '& > *': { overscrollBehavior: 'contain' },
     }}>
+      {index >= 0 && <EnTete titre={ONGLETS[index].libelle} actions={actions} sensTitre={sens} />}
       <Outlet />
-      {ONGLETS.some((o) => o.chemin === pathname) && <BarreOnglets />}
+      {index >= 0 && <BarreOnglets />}
     </Box>
   )
 }

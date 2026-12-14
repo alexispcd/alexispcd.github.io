@@ -10,7 +10,6 @@ import { SPACE_BAS, radius, space } from '../styles/tokens'
 import { Croix } from '../ui/Icones'
 import { focusContour } from '../ui/appui'
 import { DURATION } from '../styles/motion'
-import EnTete from './EnTete'
 import { HAUTEUR_CASE } from './CaseRepas'
 import GrilleMenus from './GrilleMenus'
 import CoinsArrondis from './CoinsArrondis'
@@ -139,7 +138,6 @@ const Menus = () => {
 
   return (
     <>
-      <EnTete titre="Menus" />
       <Box sx={{
         height: '100%', display: 'flex', flexDirection: 'column', gap: space[12], px: space[16],
         pt: `calc(${HAUT_BARRE} + ${space[16]})`, overflow: 'hidden',

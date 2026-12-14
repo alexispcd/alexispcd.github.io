@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { focusContourInterieur } from '../ui/appui'
 import { SPACE_BAS, textStyles } from '../styles/tokens'
 import { EASE, avecRetour } from '../styles/motion'
-import { HAUTEUR_BARRE, MARGE_BARRE, OMBRE_FLOTTANTE, RAYON_BARRE } from '../ui/barreFlottante'
+import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from '../ui/barreFlottante'
 import { useBarre } from '../ui/useBarre'
 import { ONGLETS } from './onglets'
 
@@ -29,11 +29,9 @@ const BarreOnglets = () => {
         bottom: bas == null ? SPACE_BAS : `${bas}px`,
         height: HAUTEUR_BARRE, p: `${MARGE_BARRE}px`, boxSizing: 'border-box',
         borderRadius: `${RAYON_BARRE}px`, display: 'flex',
-        // Exception au Design System, choisie pour Repas (maquette validée) : flou et
-        // ombre portée, pour que la barre flotte au-dessus du contenu qui défile.
-        bgcolor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
-        backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
-        boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
+        // Exception au Design System, choisie pour Repas : ombre portée, pour que la
+        // barre flotte au-dessus du contenu. Fond plein, sans flou (14 décembre 2026).
+        ...FLOTTANT,
       }}
     >
       <Box sx={{ position: 'relative', display: 'flex', flex: 1 }}>
