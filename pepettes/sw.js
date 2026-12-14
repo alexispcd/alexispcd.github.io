@@ -1,10 +1,16 @@
 // Service worker de Pepettes, limite a /pepettes/.
-// Changer VERSION a chaque modification des fichiers pour renouveler le cache.
-const VERSION = 'pepettes-v20'
+// Changer VERSION a chaque modification des fichiers de public/pepettes pour renouveler le cache.
+// La page vient du build (pepettes/index.html) : elle est gardee sous /pepettes/ a chaque
+// ouverture en ligne, et ses fichiers de build (/assets/, noms haches) et la police du
+// Cairn (/fonts/) sont gardes a part, d'une version a l'autre. Rien de Supabase.
+const VERSION = 'pepettes-v21'
 const FONTS = 'pepettes-fonts'
+const PAGES = 'pepettes-pages'
+const FICHIERS = 'pepettes-fichiers'
+const GARDES = [VERSION, FONTS, PAGES, FICHIERS]
 const PRECACHE = [
-  './', 'index.html', 'manifest.webmanifest',
-  'lib/maplibre-gl.js', 'lib/pmtiles.js', 'lib/basemaps.js', 'lib/maplibre-gl.css',
+  'manifest.webmanifest',
+  'lib/maplibre-gl.js', 'lib/pmtiles.js', 'lib/basemaps.js', 'lib/maplibre-gl.css', 'lib/carte.js',
   'fonts.json', 'map-0.json', 'map-1.json', 'map-2.json',
   'sprites/light.json', 'sprites/light.png', 'sprites/light@2x.json', 'sprites/light@2x.png',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -17,7 +23,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('pepettes-') && k !== VERSION && k !== FONTS).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('pepettes-') && !GARDES.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
@@ -29,6 +35,23 @@ const fromNetwork = async (request, cacheName) => {
     cache.put(request, response.clone())
   }
   return response
+}
+
+const cacheFirst = (request, cacheName) =>
+  caches.match(request).then((cached) => cached || fromNetwork(request, cacheName))
+
+// Page : reseau d'abord pour recevoir les mises a jour, derniere copie hors ligne.
+const page = async (request) => {
+  const cache = await caches.open(PAGES)
+  try {
+    const response = await fetch(request)
+    if (response.ok) cache.put('/pepettes/', response.clone())
+    return response
+  } catch {
+    const copie = await cache.match('/pepettes/')
+    if (copie) return copie
+    throw new Error('hors ligne')
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -47,14 +70,18 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (url.origin !== self.location.origin || !url.pathname.startsWith('/pepettes/')) return
+  if (url.origin !== self.location.origin) return
 
-  // Page : reseau d'abord pour recevoir les mises a jour, cache hors ligne.
   if (request.mode === 'navigate') {
-    event.respondWith(fromNetwork(request, VERSION).catch(() => caches.match('index.html')))
+    if (url.pathname.startsWith('/pepettes/')) event.respondWith(page(request))
     return
   }
 
-  // Le reste : cache d'abord.
-  event.respondWith(caches.match(request).then((cached) => cached || fromNetwork(request, VERSION)))
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/')) {
+    event.respondWith(cacheFirst(request, FICHIERS))
+    return
+  }
+
+  // Le reste de /pepettes/ : cache d'abord.
+  if (url.pathname.startsWith('/pepettes/')) event.respondWith(cacheFirst(request, VERSION))
 })
