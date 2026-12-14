@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, Switch, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import Carte from '../ui/Carte'
@@ -8,6 +7,9 @@ import BarreAttente from '../ui/BarreAttente'
 import { useAction } from '../ui/useAction'
 import { activerRappels, desactiverRappels, etatRappels } from './notifications'
 import { testerNotification } from './donnees'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
+import Interrupteur from '../ui/Interrupteur'
 
 const PHRASES = {
   installer: "Ajoute Tâches à l'écran d'accueil (Partager, puis Sur l'écran d'accueil) et ouvre-la de là pour recevoir les rappels.",
@@ -64,7 +66,7 @@ const BlocRappels = () => {
   if (PHRASES[etat]) {
     return (
       <Carte>
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>{PHRASES[etat]}</Typography>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>{PHRASES[etat]}</Texte>
       </Carte>
     )
   }
@@ -72,18 +74,18 @@ const BlocRappels = () => {
   return (
     <>
       <Carte sansMarge>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: '64px', px: space[16] }}>
-          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <Typography variant="corps" component="label" htmlFor="rappels-interrupteur">Rappels sur cet appareil</Typography>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>18h en semaine, 9h le week-end, s&apos;il reste des tâches</Typography>
-          </Box>
-          <Switch
+        <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: '64px', px: space[16] }}>
+          <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <Texte variant="corps" component="label" htmlFor="rappels-interrupteur">Rappels sur cet appareil</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>18h en semaine, 9h le week-end, s&apos;il reste des tâches</Texte>
+          </Boite>
+          <Interrupteur
             id="rappels-interrupteur"
             checked={etat === 'actifs'}
             onChange={basculer}
             disabled={bascule.enCours}
           />
-        </Box>
+        </Boite>
         {etat === 'actifs' && (
           <LigneSaisie type="action" libelle="Envoyer un rappel de test" onClick={() => test.lancer(testerNotification)} />
         )}

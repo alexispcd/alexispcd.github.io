@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { radius, space, border } from '../../../styles/tokens'
 import Carte from '../../../ui/Carte'
 import ControleSegmente from '../../../ui/ControleSegmente'
 import { GRAPHE, etapesGraphe, etapesKm, graphe, ligneKm, zoneSeance } from './vueSeance'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 // Fond du km touché : une sélection, pas un appui. Garde 6 % et ne suit pas calque-ligne.
 const OPACITE_KM = 0.06
@@ -43,8 +44,8 @@ const PaceChart = ({ session }) => {
 
   return (
     <Carte sx={{ gap: space[12] }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8], minHeight: '52px' }}>
-        <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Allure</Typography>
+      <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8], minHeight: '52px' }}>
+        <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Allure</Texte>
         {kmDispo && (
           <ControleSegmente
             options={VUES}
@@ -54,9 +55,9 @@ const PaceChart = ({ session }) => {
             sx={{ width: '200px', flexShrink: 0 }}
           />
         )}
-      </Box>
+      </Boite>
 
-      <Box
+      <Boite
         component="svg"
         viewBox={`0 0 ${GRAPHE.largeur} ${GRAPHE.hauteur}`}
         role="img"
@@ -128,34 +129,34 @@ const PaceChart = ({ session }) => {
             style={{ fill: 'transparent', cursor: 'pointer' }}
           />
         ))}
-      </Box>
+      </Boite>
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[12] }}>
+      <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[12] }}>
         <Legende>
-          <Box sx={{ width: '14px', height: '8px', borderRadius: radius.segment, bgcolor: 'track', borderTop: `${border.contour} solid`, borderColor: 'muted', boxSizing: 'border-box' }} />
+          <Boite sx={{ width: '14px', height: '8px', borderRadius: radius.segment, bgcolor: 'track', borderTop: `${border.contour} solid`, borderColor: 'muted', boxSizing: 'border-box' }} />
           Cible
         </Legende>
         {g.reel.length > 0 && (
           <Legende>
-            <Box sx={{ width: '14px', height: border.contour, bgcolor: 'ink' }} />
+            <Boite sx={{ width: '14px', height: border.contour, bgcolor: 'ink' }} />
             Réalisé
           </Legende>
         )}
-      </Box>
+      </Boite>
 
       {parKm && (
-        <Typography variant="secondaire" aria-live="polite" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+        <Texte variant="secondaire" aria-live="polite" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
           {sel == null ? 'Touche un km pour le lire.' : ligneKm(etapes[sel], sel)}
-        </Typography>
+        </Texte>
       )}
     </Carte>
   )
 }
 
 const Legende = ({ children }) => (
-  <Typography variant="legende" component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[4], color: 'muted' }}>
+  <Texte variant="legende" component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[4], color: 'muted' }}>
     {children}
-  </Typography>
+  </Texte>
 )
 
 export default PaceChart

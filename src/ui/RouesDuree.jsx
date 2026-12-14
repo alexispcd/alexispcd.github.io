@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Box, Typography } from '@mui/material'
 import { border, radius, space, textStyles } from '../styles/tokens'
+import Boite from './Boite'
+import Texte from './Texte'
 
 // Roues sur le défilement natif avec arrêt au centre (scroll-snap) : inertie d'iOS,
 // aucune animation ajoutée. La valeur retenue est celle qui s'immobilise sur la bande.
@@ -63,8 +64,8 @@ const Roue = ({ valeurs, valeur, onChange, nom, unite, uniteLongue }) => {
   }
 
   return (
-    <Box sx={{ position: 'relative', flex: '1 1 0', minWidth: 0 }}>
-      <Box
+    <Boite sx={{ position: 'relative', flex: '1 1 0', minWidth: 0 }}>
+      <Boite
         ref={ref}
         role="spinbutton"
         tabIndex={0}
@@ -92,7 +93,7 @@ const Roue = ({ valeurs, valeur, onChange, nom, unite, uniteLongue }) => {
         {valeurs.map((n) => {
           const choisie = n === valeur
           return (
-            <Box
+            <Boite
               key={n}
               aria-hidden
               onClick={() => choisir(n)}
@@ -107,19 +108,19 @@ const Roue = ({ valeurs, valeur, onChange, nom, unite, uniteLongue }) => {
                 userSelect: 'none',
               }}
             >
-              <Typography
+              <Texte
                 component="span"
                 sx={choisie
                   ? { ...textStyles.chiffre, fontVariantNumeric: 'tabular-nums', color: 'ink' }
                   : { ...textStyles['titre-barre'], fontVariantNumeric: 'tabular-nums', color: 'muted' }}
               >
                 {deux(n)}
-              </Typography>
-            </Box>
+              </Texte>
+            </Boite>
           )
         })}
-      </Box>
-      <Typography
+      </Boite>
+      <Texte
         component="span"
         aria-hidden
         sx={{
@@ -136,8 +137,8 @@ const Roue = ({ valeurs, valeur, onChange, nom, unite, uniteLongue }) => {
         }}
       >
         {unite}
-      </Typography>
-    </Box>
+      </Texte>
+    </Boite>
   )
 }
 
@@ -158,7 +159,7 @@ const RouesDuree = ({ secondes, onChange, sansCarte = false, libelle = 'Temps vi
   const regler = (nh, nm, ns) => onChange?.(nh * 3600 + nm * 60 + ns)
 
   return (
-    <Box
+    <Boite
       role="group"
       aria-label={`${libelle} : ${texteDuree(h, m, s)}`}
       sx={{
@@ -170,7 +171,7 @@ const RouesDuree = ({ secondes, onChange, sansCarte = false, libelle = 'Temps vi
       }}
     >
       {/* Bande de sélection : à 14 px des bords, radius-inner (24 = 14 + 10). */}
-      <Box
+      <Boite
         aria-hidden
         sx={{
           position: 'absolute',
@@ -183,12 +184,12 @@ const RouesDuree = ({ secondes, onChange, sansCarte = false, libelle = 'Temps vi
           pointerEvents: 'none',
         }}
       />
-      <Box sx={{ display: 'flex', position: 'relative' }}>
+      <Boite sx={{ display: 'flex', position: 'relative' }}>
         <Roue valeurs={HEURES} valeur={h} onChange={(x) => regler(x, m, s)} nom="Heures" unite="h" uniteLongue="heures" />
         <Roue valeurs={SOIXANTE} valeur={m} onChange={(x) => regler(h, x, s)} nom="Minutes" unite="min" uniteLongue="minutes" />
         <Roue valeurs={SOIXANTE} valeur={s} onChange={(x) => regler(h, m, x)} nom="Secondes" unite="s" uniteLongue="secondes" />
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

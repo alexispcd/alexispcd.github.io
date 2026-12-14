@@ -1,5 +1,5 @@
-import { Box } from '@mui/material'
-import { keyframes } from '@mui/material/styles'
+import { keyframes } from '@emotion/react'
+import Boite from '../ui/Boite'
 
 // Tuile et cloche de l'écran de démarrage de Repas (variante « menu » du prototype).
 // La cloche se lève sur un plat qui fume, se repose avec un petit tassement, et le plat change à chaque levée (mijoté, poisson, part de gâteau).
@@ -58,11 +58,11 @@ const styleSvg = {
  * la taille, dans les proportions de l'icône.
  */
 const TuileCloche = ({ taille = 96, sx }) => (
-  <Box sx={{
+  <Boite sx={{
     width: taille, height: taille, borderRadius: `${Math.round(taille * 22 / 96)}px`, bgcolor: 'ink',
     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...sx,
   }}>
-    <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={{ ...styleSvg, width: taille * 0.625, height: taille * 0.625 }}>
+    <Boite component="svg" viewBox="0 0 24 24" aria-hidden sx={{ ...styleSvg, width: taille * 0.625, height: taille * 0.625 }}>
       <g className="tout">
         <path className="plat p0" d="M7.5 17c.4-2.2 2.2-3.2 4.5-3.2s4.1 1 4.5 3.2" />
         <g className="plat p1">
@@ -82,8 +82,8 @@ const TuileCloche = ({ taille = 96, sx }) => (
           <path d="M12 9V7.5M10.5 7.5h3" />
         </g>
       </g>
-    </Box>
-  </Box>
+    </Boite>
+  </Boite>
 )
 
 export default TuileCloche

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Portal } from '@mui/material'
 import { SPACE_BAS, space } from '../styles/tokens'
 import { DURATION } from '../styles/motion'
 import { MessageCtx } from './useMessage'
 import { useReduireAnimations } from './useReduireAnimations'
 import Message from './Message'
+import Boite from './Boite'
+import Portail from './Portail'
 
 const DUREE_MESSAGE = 4000
 
@@ -94,8 +95,8 @@ const MessageProvider = ({ children }) => {
   return (
     <MessageCtx.Provider value={valeur}>
       {children}
-      <Portal>
-        <Box
+      <Portail>
+        <Boite
           role="status"
           sx={{
             position: 'fixed',
@@ -115,8 +116,8 @@ const MessageProvider = ({ children }) => {
               sortant={sortant}
             />
           )}
-        </Box>
-      </Portal>
+        </Boite>
+      </Portail>
     </MessageCtx.Provider>
   )
 }

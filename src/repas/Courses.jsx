@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
 import { Liste, Plus } from '../ui/Icones'
@@ -15,6 +14,8 @@ import { HAUTEUR_BARRE } from '../ui/barreFlottante'
 import { useBarre } from '../ui/useBarre'
 import { parRayon } from './courses'
 import { ajouterArticle, cocherArticle, modifierArticle, supprimerArticle, useMagasin, viderCoches } from './magasin'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 /**
  * Onglet Courses : une carte par rayon qui a des articles, dans l'ordre des rayons.
@@ -70,7 +71,7 @@ const Courses = () => {
     >
       {groupes.map(({ rayon, articles: liste }) => (
         <Carte key={rayon.id} sansMarge sx={{ pt: space[12] }}>
-          <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[14], pb: space[8] }}>{rayon.name}</Typography>
+          <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[14], pb: space[8] }}>{rayon.name}</Texte>
           {liste.map((a) => (
             <LigneArticle
               key={a.id}
@@ -90,18 +91,18 @@ const Courses = () => {
         </Carte>
       ))}
       {!groupes.length && (
-        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: space[12], p: space[24], color: 'muted' }}>
+        <Boite sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: space[12], p: space[24], color: 'muted' }}>
           <Liste taille={40} />
-          <Typography variant="corps-fort" sx={{ color: 'muted' }}>La liste est vide.</Typography>
-        </Box>
+          <Texte variant="corps-fort" sx={{ color: 'muted' }}>La liste est vide.</Texte>
+        </Boite>
       )}
 
-      <Box sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton }}>
+      <Boite sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton }}>
         <Bouton pleineLargeur niveau="page" onClick={() => ouvrir()} sx={{ gap: space[8] }}>
           <Plus taille={20} />
           Ajouter un article
         </Bouton>
-      </Box>
+      </Boite>
 
       {feuille > 0 && (
         <FeuilleArticle

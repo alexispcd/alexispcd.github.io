@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space, textStyles } from '../../../styles/tokens'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
 import RouesDuree from '../../../ui/RouesDuree'
@@ -8,6 +7,8 @@ import { DUREES } from '../../../lib/durees'
 import { activitesDuJourDeCourse } from '../../../lib/training'
 import { todayISO } from '../constants'
 import { chercherDansSource, sousTitreTemps, tempsPropose } from './tempsCourse'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 /**
  * « Saisir mon temps » (lot T4) : FeuilleFlottante usage réglage, « Mon temps », la
@@ -60,11 +61,11 @@ const FeuilleTemps = ({ ouverte, plan, onFermer, onEnregistrer }) => {
         onClick: () => onEnregistrer(etat.secondes),
       }]}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
-          <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Mon temps</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousTitreTemps(plan)}</Typography>
-        </Box>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
+          <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Mon temps</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousTitreTemps(plan)}</Texte>
+        </Boite>
         {etat.recherche
           ? (
             <BarreAttente
@@ -83,11 +84,11 @@ const FeuilleTemps = ({ ouverte, plan, onFermer, onEnregistrer }) => {
                 onChange={(secondes) => setEtat((e) => ({ ...e, secondes }))}
               />
               {etat.legende && (
-                <Typography variant="legende" sx={{ color: 'muted' }}>{etat.legende}</Typography>
+                <Texte variant="legende" sx={{ color: 'muted' }}>{etat.legende}</Texte>
               )}
             </>
           )}
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

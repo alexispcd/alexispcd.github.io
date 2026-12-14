@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Box } from '@mui/material'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppCtx } from '../../lib/context'
@@ -20,6 +19,7 @@ import SemaineCarte from './home/SemaineCarte'
 import { suggestionDe } from './suggestion'
 import { useAuRetour } from '../../ui/useAuRetour'
 import { usePositionDefilement } from '../../ui/usePositionDefilement'
+import Boite from '../../ui/Boite'
 
 /** Accueil Renfo : la semaine en cours et la prochaine séance. */
 const RenfoHome = () => {
@@ -62,9 +62,9 @@ const RenfoHome = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 

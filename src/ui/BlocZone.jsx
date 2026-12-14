@@ -1,9 +1,11 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
 import { Coche } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 // Intensité (A facile, B qualité, C longue) → couleur pleine et teinte du thème.
 const COULEURS = {
@@ -25,7 +27,7 @@ const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 const BlocZone = ({ intensite = 'A', libelle, titre, statut, coche = false, colonne, onClick, sx }) => {
   const c = COULEURS[intensite] ?? COULEURS.A
   return (
-    <ButtonBase
+    <Appuyable
       onClick={onClick}
       sx={{
         gridColumn: colonne, minWidth: 0,
@@ -37,9 +39,9 @@ const BlocZone = ({ intensite = 'A', libelle, titre, statut, coche = false, colo
         ...sx,
       }}
     >
-      <Typography component="span" sx={{ ...textStyles.etiquette, overflowWrap: 'anywhere' }}>{libelle}</Typography>
-      <Typography component="span" variant="corps-fort" sx={{ color: 'ink', overflowWrap: 'anywhere' }}>{titre}</Typography>
-      <Box
+      <Texte component="span" sx={{ ...textStyles.etiquette, overflowWrap: 'anywhere' }}>{libelle}</Texte>
+      <Texte component="span" variant="corps-fort" sx={{ color: 'ink', overflowWrap: 'anywhere' }}>{titre}</Texte>
+      <Boite
         component="span"
         key={statut}
         sx={{
@@ -51,8 +53,8 @@ const BlocZone = ({ intensite = 'A', libelle, titre, statut, coche = false, colo
       >
         {coche && <Coche taille={12} strokeWidth="3" style={{ flexShrink: 0 }} />}
         <span>{statut}</span>
-      </Box>
-    </ButtonBase>
+      </Boite>
+    </Appuyable>
   )
 }
 

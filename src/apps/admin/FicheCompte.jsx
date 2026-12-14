@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material'
 import { border, space, textStyles } from '../../styles/tokens'
 import FeuilleFlottante from '../../ui/FeuilleFlottante'
 import LigneSaisie from '../../ui/LigneSaisie'
@@ -9,6 +8,8 @@ import { assignableModules } from '../registry'
 import {
   nombreChangements, pastillesFiche, phraseChangements, phraseDates, phraseDesactivation,
 } from './comptes'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 const filetHaut = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 
@@ -41,25 +42,25 @@ const FicheCompte = ({
 
   return (
     <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={compte.email} lignes={lignes}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], p: space[16], textAlign: 'left' }}>
-        <Typography component="h2" noWrap sx={{ ...textStyles['titre-barre'], fontWeight: 700, minWidth: 0 }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], p: space[16], textAlign: 'left' }}>
+        <Texte component="h2" noWrap sx={{ ...textStyles['titre-barre'], fontWeight: 700, minWidth: 0 }}>
           {compte.email}
-        </Typography>
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>{phraseDates(compte)}</Typography>
-          {desactivation && <Typography variant="secondaire" sx={{ color: 'muted' }}>{desactivation}</Typography>}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+        </Texte>
+        <Boite sx={{ display: 'flex', flexDirection: 'column' }}>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>{phraseDates(compte)}</Texte>
+          {desactivation && <Texte variant="secondaire" sx={{ color: 'muted' }}>{desactivation}</Texte>}
+        </Boite>
+        <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
           {pastillesFiche(compte, moi).map((p) => (
             <Pastille key={p.texte} variante={p.pleine ? 'pleine' : 'contour'}>{p.texte}</Pastille>
           ))}
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
 
-      <Box sx={{ ...filetHaut, flexShrink: 0 }}>
-        <Typography variant="etiquette" component="h3" sx={{ display: 'block', color: 'muted', px: space[16], pt: space[12], pb: space[4] }}>
+      <Boite sx={{ ...filetHaut, flexShrink: 0 }}>
+        <Texte variant="etiquette" component="h3" sx={{ display: 'block', color: 'muted', px: space[16], pt: space[12], pb: space[4] }}>
           Modules
-        </Typography>
+        </Texte>
         {assignableModules().map((m) => (
           <LigneSaisie
             key={m.id}
@@ -71,18 +72,18 @@ const FicheCompte = ({
         ))}
         <Apparition ouvert={changements > 0}>
           {changements > 0 && (
-            <Box sx={{ ...filetHaut, display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8] }}>
-              <Typography variant="secondaire" sx={{ flex: '1 1 0', color: 'muted' }}>{phraseChangements(changements)}</Typography>
+            <Boite sx={{ ...filetHaut, display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8] }}>
+              <Texte variant="secondaire" sx={{ flex: '1 1 0', color: 'muted' }}>{phraseChangements(changements)}</Texte>
               <Bouton petit onClick={onEnregistrer}>Enregistrer</Bouton>
-            </Box>
+            </Boite>
           )}
         </Apparition>
-      </Box>
+      </Boite>
 
       {estAdmin && (
-        <Typography variant="secondaire" sx={{ ...filetHaut, color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>
+        <Texte variant="secondaire" sx={{ ...filetHaut, color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>
           Compte administrateur : ni désactivation ni suppression.
-        </Typography>
+        </Texte>
       )}
     </FeuilleFlottante>
   )

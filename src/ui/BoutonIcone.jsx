@@ -1,6 +1,6 @@
-import { ButtonBase } from '@mui/material'
 import { radius, size, textStyles } from '../styles/tokens'
 import { focusContour } from './appui'
+import Appuyable from './Appuyable'
 
 /**
  * Bouton carré de 44 px qui ne porte qu'une icône (22 px, 20 pour la croix), ou
@@ -9,7 +9,7 @@ import { focusContour } from './appui'
  * Le calque d'appui du thème se pose sur la zone ronde de 44 px.
  */
 const BoutonIcone = ({ label, compte = false, children, sx, ...rest }) => (
-  <ButtonBase
+  <Appuyable
     aria-label={label}
     sx={{
       width: size.cible,
@@ -25,7 +25,7 @@ const BoutonIcone = ({ label, compte = false, children, sx, ...rest }) => (
     {...rest}
   >
     {children}
-  </ButtonBase>
+  </Appuyable>
 )
 
 export default BoutonIcone

@@ -1,6 +1,6 @@
-import { Box } from '@mui/material'
-import FitnessCenter from '@mui/icons-material/FitnessCenter'
 import { photoUrl } from '../content'
+import Boite from '../../../ui/Boite'
+import { Haltere } from '../../../ui/Icones'
 
 // Vignette d'un exercice : photo de départ (ou d'arrivée) sur fond blanc, comme les
 // photos, sinon une icône neutre. radius : px en nombre, ou une chaîne (jeton) ;
@@ -8,7 +8,7 @@ import { photoUrl } from '../content'
 const ExerciseThumb = ({ slug, frame = 0, size = 48, radius = 12, sansContour = false, sx }) => {
   const src = photoUrl(slug, frame)
   return (
-    <Box
+    <Boite
       sx={{
         width: size, height: size, borderRadius: typeof radius === 'number' ? `${radius}px` : radius,
         flexShrink: 0, overflow: 'hidden',
@@ -18,9 +18,9 @@ const ExerciseThumb = ({ slug, frame = 0, size = 48, radius = 12, sansContour = 
       }}
     >
       {src
-        ? <Box component="img" src={src} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        : <FitnessCenter sx={{ fontSize: size * 0.45 }} />}
-    </Box>
+        ? <Boite component="img" src={src} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        : <Haltere taille={Math.round(size * 0.45)} />}
+    </Boite>
   )
 }
 

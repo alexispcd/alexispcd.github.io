@@ -1,7 +1,8 @@
-import { Box, Typography } from '@mui/material'
 import { space, textStyles } from '../styles/tokens'
 import FeuilleFlottante from './FeuilleFlottante'
 import Calendrier from './Calendrier'
+import Boite from './Boite'
+import Texte from './Texte'
 
 /**
  * FeuilleFlottante usage Date : titre en 17 px gras et ce que la date concerne en
@@ -41,11 +42,11 @@ const FeuilleDate = ({
       lignes={ligne ? [ligne] : []}
       fermerLibelle="Annuler"
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[16], px: space[16], pb: space[4] }}>
-        <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{titre}</Typography>
-        {sousTitre && <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Typography>}
-      </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'column', px: space[12], pb: space[12] }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[16], px: space[16], pb: space[4] }}>
+        <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{titre}</Texte>
+        {sousTitre && <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Texte>}
+      </Boite>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', px: space[12], pb: space[12] }}>
         <Calendrier
           mois={mois}
           onMois={onMois}
@@ -57,13 +58,13 @@ const FeuilleDate = ({
           onChoisir={onChoisir}
         />
         {textes.length > 0 && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', pt: space[8], px: space[8] }}>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', pt: space[8], px: space[8] }}>
             {textes.map((t) => (
-              <Typography key={t} variant="legende" sx={{ color: 'muted' }}>{t}</Typography>
+              <Texte key={t} variant="legende" sx={{ color: 'muted' }}>{t}</Texte>
             ))}
-          </Box>
+          </Boite>
         )}
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

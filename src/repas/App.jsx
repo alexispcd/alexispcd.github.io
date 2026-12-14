@@ -1,10 +1,9 @@
 // Avant le router : son écouteur popstate doit passer après celui des transitions de page.
 import '../lib/viewTransition'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
-import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
+import { Global } from '@emotion/react'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import createTheme from '../styles/theme'
 import { useApparence } from '../hooks/useApparence'
 import supabase from '../lib/supabase'
 import { fetchAccess, hasModule } from '../lib/access'
@@ -26,6 +25,9 @@ import { getFoyer } from './donnees'
 import { lireCopie, ouvrir, ouvrirHorsLigne, suivre } from './magasin'
 import { useClavier } from './useClavier'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
+import StylesGlobaux from '../ui/StylesGlobaux'
+import { THEMES, ThemeCairn } from '../ui/themeCairn'
+import Boite from '../ui/Boite'
 
 // PWA Repas, servie sur /repas/ : onglets dans le fragment (#/courses) pour qu'un
 // rechargement retombe toujours sur /repas/, que GitHub Pages sert tel quel.
@@ -44,14 +46,14 @@ const Racine = () => {
     if (index >= 0 && indexVu >= 0) setSens(index > indexVu ? 1 : -1)
   }
   return (
-    <Box sx={{
+    <Boite sx={{
       height: HAUTEUR_ECRAN, overflow: 'hidden',
       '& > *': { overscrollBehavior: 'contain' },
     }}>
       {index >= 0 && <EnTete titre={ONGLETS[index].libelle} actions={actions} sensTitre={sens} />}
       <Outlet />
       {index >= 0 && <BarreOnglets />}
-    </Box>
+    </Boite>
   )
 }
 
@@ -62,7 +64,7 @@ const Racine = () => {
 const sansSelection = {
   body: { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' },
   'input, textarea': { userSelect: 'text', WebkitUserSelect: 'text', WebkitTouchCallout: 'default' },
-  '.MuiButtonBase-root:active::after': { opacity: '0 !important' },
+  '.appuyable:active::after': { opacity: '0 !important' },
 }
 
 const Erreur = () => (
@@ -164,7 +166,6 @@ const App = () => {
   useClavier()
   const apparence = useApparence(user)
   const { dark } = apparence
-  const theme = useMemo(() => createTheme(dark), [dark])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data, error }) => {
@@ -178,9 +179,9 @@ const App = () => {
   }, [])
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <GlobalStyles styles={sansSelection} />
+    <ThemeCairn value={THEMES[dark ? 'dark' : 'light']}>
+      <StylesGlobaux dark={dark} />
+      <Global styles={sansSelection} />
       <MessageProvider>
         <AuthGate chargement={<ChargementRepas />}>
           {user ? (
@@ -190,7 +191,7 @@ const App = () => {
           ) : <ChargementRepas />}
         </AuthGate>
       </MessageProvider>
-    </ThemeProvider>
+    </ThemeCairn>
   )
 }
 

@@ -1,5 +1,5 @@
-import { Box } from '@mui/material'
 import { radius } from '../../styles/tokens'
+import Boite from '../../ui/Boite'
 
 /**
  * Logo d'une source de données : le fichier officiel de la marque, dans ses
@@ -7,12 +7,12 @@ import { radius } from '../../styles/tokens'
  * - logo : chemin public du fichier (catalogue) ; sans fichier, l'emplacement reste vide.
  */
 const LogoSource = ({ logo }) => (
-  <Box
+  <Boite
     aria-hidden="true"
     sx={{ width: '28px', height: '28px', flexShrink: 0, borderRadius: radius.small, overflow: 'hidden', display: 'flex' }}
   >
-    {logo && <Box component="img" src={logo} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
-  </Box>
+    {logo && <Boite component="img" src={logo} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
+  </Boite>
 )
 
 export default LogoSource

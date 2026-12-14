@@ -1,11 +1,19 @@
 import { useState } from 'react'
-import { Box, Typography, IconButton } from '@mui/material'
-import ChevronLeft from '@mui/icons-material/ChevronLeft'
-import ChevronRight from '@mui/icons-material/ChevronRight'
-import ArrowUpward from '@mui/icons-material/ArrowUpward'
-import SwapHoriz from '@mui/icons-material/SwapHoriz'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { slopeColor } from './utils'
+import Boite from '../../ui/Boite'
+import BoutonIcone from '../../ui/BoutonIcone'
+import Texte from '../../ui/Texte'
+import { ChevronDroit, ChevronRetour } from '../../ui/Icones'
+import { SPACE_BAS, radius, space } from '../../styles/tokens'
+
+// Un chiffre de la côte : étiquette muted au-dessus, valeur dessous.
+const Chiffre = ({ etiquette, children }) => (
+  <Boite sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[2] }}>
+    <Texte variant="etiquette" sx={{ color: 'muted' }}>{etiquette}</Texte>
+    <Texte variant="corps-fort" sx={{ display: 'flex', alignItems: 'center', gap: space[4], fontVariantNumeric: 'tabular-nums' }}>{children}</Texte>
+  </Boite>
+)
 
 const ResultCard = ({ results, activeIdx, setActiveIdx }) => {
   const r = results[activeIdx]
@@ -33,91 +41,64 @@ const ResultCard = ({ results, activeIdx, setActiveIdx }) => {
   // reducedMotion="user" : Framer suit le réglage « Réduire les animations ».
   return (
     <MotionConfig reducedMotion="user">
-      <Box sx={{
-        position: 'absolute',
-        left: 8, right: 8,
-        // Carte absolue dans le conteneur Cotes, deja raccourci de l'inset bas par le
-        // padding de contenu (App.jsx). L'inset est donc gere en amont, pas ici.
-        bottom: '116px',
+      <Boite sx={{
+        position: 'fixed',
+        left: space[16],
+        right: space[16],
+        // Au-dessus de la barre du bas (60 px), à 12 px d'elle.
+        bottom: `calc(${SPACE_BAS} + 72px)`,
         zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
+        bgcolor: 'surface',
+        borderRadius: radius.card,
+        overflow: 'hidden',
       }}>
-        <IconButton
-          onClick={prev}
-          disabled={activeIdx === 0}
-          size="small"
-          sx={{ color: 'text.secondary', opacity: activeIdx === 0 ? 0.2 : 1 }}
-        >
-          <ChevronLeft />
-        </IconButton>
-
-        <Box sx={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-          <AnimatePresence mode="popLayout" custom={direction}>
-            <motion.div
-              key={activeIdx}
-              custom={direction}
-              variants={variants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.2}
-              onDragEnd={(_, info) => {
-                if (info.offset.x < -60) next()
-                else if (info.offset.x > 60) prev()
-              }}
-              style={{ cursor: 'grab', width: '100%' }}
-              whileTap={{ cursor: 'grabbing' }}
-            >
-
-              <Box sx={{
-                bgcolor: 'surface', boxShadow: 'none', border: 'none',
-                borderRadius: 3, // 24px, rond comme les boutons
-                overflow: 'hidden',
-                px: 1.5, py: 1.25,
-              }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Typography variant="body2" fontWeight={500} noWrap sx={{ flex: 1, mr: 1 }}>
-                    {r.name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontSize: '0.65rem' }}>
-                    {activeIdx + 1} / {total}
-                  </Typography>
-                </Box>
-
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="caption" fontWeight={600} sx={{ color: slopeColor(parseFloat(r.slope)), flexShrink: 0 }}>
-                    ▲ {r.slope}%
-                  </Typography>
-                  <Box sx={{ width: '1px', height: 12, bgcolor: 'divider' }} />
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                    <ArrowUpward sx={{ fontSize: 12, color: 'text.secondary' }} />
-                    <Typography variant="caption" color="text.secondary">{r.gain}m</Typography>
-                  </Box>
-                  <Box sx={{ width: '1px', height: 12, bgcolor: 'divider' }} />
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                    <SwapHoriz sx={{ fontSize: 12, color: 'text.secondary' }} />
-                    <Typography variant="caption" color="text.secondary">{r.len}m</Typography>
-                  </Box>
-                </Box>
-              </Box>
-            </motion.div>
-          </AnimatePresence>
-        </Box>
-
-        <IconButton
-          onClick={next}
-          disabled={activeIdx === total - 1}
-          size="small"
-          sx={{ color: 'text.secondary', opacity: activeIdx === total - 1 ? 0.2 : 1 }}
-        >
-          <ChevronRight />
-        </IconButton>
-      </Box>
+        <AnimatePresence mode="popLayout" custom={direction}>
+          <motion.div
+            key={activeIdx}
+            custom={direction}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -60) next()
+              else if (info.offset.x > 60) prev()
+            }}
+            style={{ cursor: 'grab', width: '100%' }}
+            whileTap={{ cursor: 'grabbing' }}
+          >
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], p: space[14] }}>
+              <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+                <Texte variant="corps-fort" noWrap sx={{ flex: '1 1 0', minWidth: 0 }}>{r.name}</Texte>
+                <Texte variant="legende" sx={{ color: 'muted', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                  {activeIdx + 1} / {total}
+                </Texte>
+              </Boite>
+              <Boite sx={{ display: 'flex', alignItems: 'flex-end', gap: space[12] }}>
+                <Chiffre etiquette="Pente">
+                  {/* Vraie couleur de la pente, comme sur la carte. */}
+                  <Boite component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, flexShrink: 0, bgcolor: slopeColor(parseFloat(r.slope)) }} />
+                  {r.slope} %
+                </Chiffre>
+                <Chiffre etiquette="Dénivelé">{r.gain} m</Chiffre>
+                <Chiffre etiquette="Longueur">{r.len} m</Chiffre>
+                <Boite sx={{ display: 'flex', flexShrink: 0, mr: `-${space[8]}`, mb: `-${space[8]}` }}>
+                  <BoutonIcone label="Côte précédente" disabled={activeIdx === 0} onClick={prev} sx={{ color: activeIdx === 0 ? 'track' : 'ink' }}>
+                    <ChevronRetour taille={20} />
+                  </BoutonIcone>
+                  <BoutonIcone label="Côte suivante" disabled={activeIdx === total - 1} onClick={next} sx={{ color: activeIdx === total - 1 ? 'track' : 'ink' }}>
+                    <ChevronDroit taille={20} />
+                  </BoutonIcone>
+                </Boite>
+              </Boite>
+            </Boite>
+          </motion.div>
+        </AnimatePresence>
+      </Boite>
     </MotionConfig>
   )
 }

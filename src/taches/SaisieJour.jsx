@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, InputBase } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DOUX, DURATION, avecRetour, transition, transitionDouce } from '../styles/motion'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -7,6 +6,8 @@ import BarreAttente from '../ui/BarreAttente'
 import { Envoyer, Epingle } from '../ui/Icones'
 import { useAction } from '../ui/useAction'
 import { ajouterTache } from './donnees'
+import Boite from '../ui/Boite'
+import Champ from '../ui/Champ'
 
 // Ajout : l'IA lit la phrase (jour, heure, priorité, effort) avant la réponse, 15 s au plus.
 const DUREE_AJOUT = 3500
@@ -40,15 +41,15 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
 
   const options = actif || !vide
   return (
-    <Box data-flip={`saisie-${jour}`} sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
+    <Boite data-flip={`saisie-${jour}`} sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
       {/* Au repos, une ligne basse ; à la saisie elle s'agrandit et les boutons s'ouvrent. */}
-      <Box sx={{
+      <Boite sx={{
         display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px',
         pl: space[16], pr: space[4], gap: space[4],
         transition: transitionDouce('min-height', options ? DOUX.ouverture : DOUX.fermeture),
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}>
-        <InputBase
+        <Champ
           value={texte}
           onChange={(e) => setTexte(e.target.value.slice(0, 500))}
           onFocus={() => setActif(true)}
@@ -65,7 +66,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
           sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0 }}
         />
         {/* Toujours montés : largeur, hauteur et opacité glissent ; inertes une fois repliés. */}
-        <Box
+        <Boite
           inert={!options}
           aria-hidden={!options}
           sx={{
@@ -93,7 +94,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
             onClick={envoyer}
             disabled={vide || ajout.enCours}
           >
-            <Box component="span" sx={{
+            <Boite component="span" sx={{
               width: '32px', height: '32px', borderRadius: radius.pill,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               bgcolor: vide ? 'chip' : 'ink', color: vide ? 'muted' : 'on-ink',
@@ -101,12 +102,12 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
               '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             }}>
               <Envoyer taille={18} />
-            </Box>
+            </Boite>
           </BoutonIcone>
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
       <BarreAttente place="section" {...ajout.barre} sx={{ mx: space[16], mb: ajout.barre.visible ? space[8] : 0 }} />
-    </Box>
+    </Boite>
   )
 }
 

@@ -1,8 +1,9 @@
-import { Box, ButtonBase } from '@mui/material'
 import { Flocon, Plus } from '../ui/Icones'
 import { focusContour } from '../ui/appui'
 import { radius, space } from '../styles/tokens'
 import { DURATION, EASE, avecRetour } from '../styles/motion'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
 
 export const HAUTEUR_CASE = 52
 
@@ -12,15 +13,15 @@ const pointilles = { boxShadow: 'none', outline: '2px dashed var(--ink)', outlin
 /** Lignes d'un repas : nom, flocon pour une part du congélateur, parts. */
 export const LignesRepas = ({ lignes, dehors }) => (
   <>
-    {dehors && !lignes.length && <Box component="span" sx={nom}>Dehors</Box>}
+    {dehors && !lignes.length && <Boite component="span" sx={nom}>Dehors</Boite>}
     {lignes.slice(0, 2).map((l) => (
-      <Box component="span" key={l.id} sx={nom}>
-        <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <Boite component="span" key={l.id} sx={nom}>
+        <Boite component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {l.nom}
-        </Box>
-        {l.congele && <Box component="span" sx={{ display: 'flex', alignItems: 'center', color: 'muted' }}><Flocon taille={12} /></Box>}
-        <Box component="span" sx={{ color: 'muted', fontWeight: 400 }}>{`x${l.portions}`}</Box>
-      </Box>
+        </Boite>
+        {l.congele && <Boite component="span" sx={{ display: 'flex', alignItems: 'center', color: 'muted' }}><Flocon taille={12} /></Boite>}
+        <Boite component="span" sx={{ color: 'muted', fontWeight: 400 }}>{`x${l.portions}`}</Boite>
+      </Boite>
     ))}
   </>
 )
@@ -45,7 +46,7 @@ const CaseRepas = ({ libelle, lignes, dehors, cible, source, survol, eclair, onC
   if (eclair) fond = { ...fond, boxShadow: 'inset 0 0 0 2px var(--ink)' }
 
   return (
-    <ButtonBase
+    <Appuyable
       ref={refCase}
       aria-label={libelle}
       onClick={onClick}
@@ -63,19 +64,19 @@ const CaseRepas = ({ libelle, lignes, dehors, cible, source, survol, eclair, onC
     >
       {vide && survol !== 'deplacer' && <Plus taille={20} />}
       {survol === 'deplacer' && (
-        <Box component="span" sx={{ alignSelf: 'center', fontSize: 12, fontWeight: 700, color: 'ink' }}>Déplacer ici</Box>
+        <Boite component="span" sx={{ alignSelf: 'center', fontSize: 12, fontWeight: 700, color: 'ink' }}>Déplacer ici</Boite>
       )}
       <LignesRepas lignes={lignes} dehors={dehors} />
       {survol === 'echanger' && (
-        <Box component="span" aria-hidden="true" sx={{
+        <Boite component="span" aria-hidden="true" sx={{
           position: 'absolute', top: -8, right: -6, height: 22, px: '7px', borderRadius: radius.pill,
           bgcolor: 'ink', color: 'on-ink', display: 'flex', alignItems: 'center', fontSize: 11, fontWeight: 700,
           pointerEvents: 'none',
         }}>
           Échanger
-        </Box>
+        </Boite>
       )}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 

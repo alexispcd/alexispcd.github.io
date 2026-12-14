@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import ZoneDefilement from '../../../ui/ZoneDefilement'
 import { HAUT_BARRE } from '../../../components/AppHeader'
 import GrandTitre from '../../../ui/GrandTitre'
@@ -46,6 +45,9 @@ import {
   doseDeLigne, exercicesDuBloc, ligneBloc, ligneEnTete, phraseReinitialisation, phraseSuppression, prevu,
   rangSuperset, themesSeance, titreBloc,
 } from './seance'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 // Position gardée par le player (séance en cours ou finie sans être validée). Une
 // séance faite n'en a pas ; une séance changée depuis (Modifier) la perd.
@@ -72,7 +74,7 @@ const REINITIALISATION_ECHEC = "La séance n'a pas pu être remise à faire. Ré
 const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 
 // Carte d'attente en tête de page : l'écart du bas s'ouvre et se replie avec elle.
-const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const CARTE_ATTENTE_SX = { '& .repli-interieur': { pb: space[12] } }
 
 /**
  * Page d'une séance Renfo : en-tête, ressenti d'une séance faite, blocs en accordéon,
@@ -192,14 +194,14 @@ const SessionPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error') {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger la séance"
@@ -207,7 +209,7 @@ const SessionPage = () => {
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />
-      </Box>
+      </Boite>
     )
   }
   if (!session) return null
@@ -274,66 +276,66 @@ const SessionPage = () => {
 
   return (
     <ZoneDefilement>
-      <Box sx={{ flex: '1 0 auto', px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})`, pb: faite ? SPACE_BAS : space[24] }}>
+      <Boite sx={{ flex: '1 0 auto', px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})`, pb: faite ? SPACE_BAS : space[24] }}>
         <BarreAttente place="carte" {...suppression.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...reinitialisation.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...fiche.action.barre} sx={CARTE_ATTENTE_SX} />
 
         <GrandTitre sx={{ mb: space[16] }} />
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
           {/* En-tête */}
           <Carte sx={{ gap: space[12] }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8] }}>
-              <Typography variant="legende" sx={{ color: 'muted', fontWeight: 600, minWidth: 0 }}>{themes}</Typography>
+            <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8] }}>
+              <Texte variant="legende" sx={{ color: 'muted', fontWeight: 600, minWidth: 0 }}>{themes}</Texte>
               <Pastille>
-                <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: space[4] }}>
+                <Boite component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: space[4] }}>
                   <MarqueSeance etat={faite ? 'faite' : 'aFaire'} zone="ink" />
                   {faite ? 'Faite' : position ? 'En cours' : 'À faire'}
-                </Box>
+                </Boite>
               </Pastille>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
-              <Typography variant="titre-section" component="h1">{titre}</Typography>
-              <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+            </Boite>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+              <Texte variant="titre-section" component="h1">{titre}</Texte>
+              <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                 {ligneEnTete(session)}
-              </Typography>
-            </Box>
+              </Texte>
+            </Boite>
             {(materiel.length > 0 || kgs.length > 0) && (
-              <Box sx={{ ...filet, display: 'flex', flexDirection: 'column', gap: space[8], pt: space[12] }}>
-                <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Matériel</Typography>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+              <Boite sx={{ ...filet, display: 'flex', flexDirection: 'column', gap: space[8], pt: space[12] }}>
+                <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Matériel</Texte>
+                <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
                   {materiel.map((m) => <Pastille key={m} variante="materiel">{m}</Pastille>)}
                   {kgs.map((kg) => (
                     <Pastille key={kg} variante="bande" couleur={bandColorFor(bands, kg)}>{`${formatKg(kg)} kg`}</Pastille>
                   ))}
-                </Box>
-              </Box>
+                </Boite>
+              </Boite>
             )}
           </Carte>
 
           {/* Ressenti d'une séance faite */}
           {ressenti && (
             <Carte sx={{ gap: space[8] }}>
-              <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Ressenti</Typography>
+              <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Ressenti</Texte>
               {session.rpe != null && (
                 <>
-                  <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                    <Typography variant="corps-fort">Effort</Typography>
-                    <Typography component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                      <Box component="span" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{session.rpe}</Box>
-                      <Box component="span" sx={{ ...textStyles.secondaire, color: 'muted' }}> / 10</Box>
-                    </Typography>
-                  </Box>
+                  <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                    <Texte variant="corps-fort">Effort</Texte>
+                    <Texte component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <Boite component="span" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{session.rpe}</Boite>
+                      <Boite component="span" sx={{ ...textStyles.secondaire, color: 'muted' }}> / 10</Boite>
+                    </Texte>
+                  </Boite>
                   <BarreProgression valeur={session.rpe} max={10} widget label={`Effort ${session.rpe} sur 10`} />
                 </>
               )}
               {session.pain_areas?.length > 0 && (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8], pt: space[4] }}>
+                <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8], pt: space[4] }}>
                   {session.pain_areas.map((code) => <Pastille key={code}>{painAreaLabel(code)}</Pastille>)}
-                </Box>
+                </Boite>
               )}
               {session.feedback_note && (
-                <Typography variant="secondaire" sx={{ color: 'muted', whiteSpace: 'pre-line' }}>{session.feedback_note}</Typography>
+                <Texte variant="secondaire" sx={{ color: 'muted', whiteSpace: 'pre-line' }}>{session.feedback_note}</Texte>
               )}
             </Carte>
           )}
@@ -344,22 +346,22 @@ const SessionPage = () => {
               const deplie = ouvert === i
               const rang = rangSuperset(content, i)
               return (
-                <Box key={i} sx={i > 0 ? filet : undefined}>
-                  <ButtonBase
+                <Boite key={i} sx={i > 0 ? filet : undefined}>
+                  <Appuyable
                     aria-expanded={deplie}
                     onClick={() => setOuvert((o) => (o === i ? null : i))}
                     sx={{ ...ligneBouton, minHeight: size.ligneDouble, py: space[8] }}
                   >
-                    <Typography variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+                    <Texte variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                       {rang ?? ''}
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-                      <Typography variant="corps-fort" component="span">{titreBloc(block)}</Typography>
-                      <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+                    </Texte>
+                    <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+                      <Texte variant="corps-fort" component="span">{titreBloc(block)}</Texte>
+                      <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                         {etats?.[i] ?? ligneBloc(block)}
-                      </Typography>
-                    </Box>
-                    <Box
+                      </Texte>
+                    </Boite>
+                    <Boite
                       component="span"
                       sx={{
                         display: 'flex',
@@ -371,43 +373,43 @@ const SessionPage = () => {
                       }}
                     >
                       <ChevronBas taille={16} />
-                    </Box>
-                  </ButtonBase>
+                    </Boite>
+                  </Appuyable>
                   <Depli ouvert={deplie}>
                     {exercicesDuBloc(block).map((dose, j) => {
                       const ex = EXERCISE_INDEX[dose.slug]
                       const note = prevu(dose, session.bands_used)
                       return (
-                        <ButtonBase
+                        <Appuyable
                           key={`${dose.slug}-${j}`}
                           onClick={() => fiche.ouvrir(dose, block, i)}
                           sx={{ ...ligneBouton, ...filet, minHeight: size.ligneDouble, py: space[8], boxSizing: 'border-box' }}
                         >
                           <ExerciseThumb slug={dose.slug} size={48} radius={radius.inner} sansContour />
-                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
-                            <Typography variant="corps-fort" component="span">{ex?.name ?? dose.slug}</Typography>
-                            <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+                          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
+                            <Texte variant="corps-fort" component="span">{ex?.name ?? dose.slug}</Texte>
+                            <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                               {doseDeLigne(dose, block)}
-                            </Typography>
+                            </Texte>
                             <PastillesExercice slug={dose.slug} kg={bandOf(dose, session.bands_used)} bands={bands} sx={{ pt: space[2] }}>
                               {note && (
-                                <Typography variant="legende" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+                                <Texte variant="legende" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                                   {note}
-                                </Typography>
+                                </Texte>
                               )}
                             </PastillesExercice>
-                          </Box>
-                          <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Box>
-                        </ButtonBase>
+                          </Boite>
+                          <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+                        </Appuyable>
                       )
                     })}
                   </Depli>
-                </Box>
+                </Boite>
               )
             })}
           </Carte>
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
 
       {!faite && position?.fin && (
         <BarreBas phrase="Terminée, pas encore validée">

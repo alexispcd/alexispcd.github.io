@@ -1,9 +1,11 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import BarreProgression from './BarreProgression'
 import MarqueSeance from './MarqueSeance'
 import { useValeurAnimee } from './useValeurAnimee'
 import { WIDGET_SX } from './widget'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 // Nombre avec une décimale et virgule française : 35,2.
 const uneDecimale = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',')
@@ -19,32 +21,32 @@ const uneDecimale = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ','
 const WidgetSemaine = ({ numero, faits, prevus, part, jours, onClick, label, sx }) => {
   const anime = useValeurAnimee(faits)
   return (
-    <ButtonBase onClick={onClick} aria-label={label} sx={{ ...WIDGET_SX, ...sx }}>
-      <Typography variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>
+    <Appuyable onClick={onClick} aria-label={label} sx={{ ...WIDGET_SX, ...sx }}>
+      <Texte variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>
         {`Semaine ${numero ?? ''}`}
-      </Typography>
-      <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: space[4], mt: space[4], fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-        <Typography variant="chiffre-widget" component="span">{uneDecimale(anime)}</Typography>
-        <Typography variant="secondaire" component="span" sx={{ color: 'muted' }}>{`/ ${uneDecimale(prevus)} km`}</Typography>
-      </Box>
+      </Texte>
+      <Boite component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: space[4], mt: space[4], fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        <Texte variant="chiffre-widget" component="span">{uneDecimale(anime)}</Texte>
+        <Texte variant="secondaire" component="span" sx={{ color: 'muted' }}>{`/ ${uneDecimale(prevus)} km`}</Texte>
+      </Boite>
       <BarreProgression valeur={part * 100} max={100} widget label={`${Math.round(part * 100)} % des km prévus`} />
-      <Box component="span" sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: space[2] }}>
+      <Boite component="span" sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: space[2] }}>
         {jours.map((j) => (
-          <Box key={j.iso} component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: space[4] }}>
-            <Typography
+          <Boite key={j.iso} component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: space[4] }}>
+            <Texte
               variant="etiquette"
               component="span"
               sx={{ textTransform: 'none', letterSpacing: 0, fontWeight: j.aujourdhui ? 700 : 500, color: j.aujourdhui ? 'ink' : 'muted' }}
             >
               {j.initiale}
-            </Typography>
+            </Texte>
             {j.marque
               ? <MarqueSeance etat={j.marque.etat} zone={j.marque.zone} />
               : <MarqueSeance etat="aucune" />}
-          </Box>
+          </Boite>
         ))}
-      </Box>
-    </ButtonBase>
+      </Boite>
+    </Appuyable>
   )
 }
 

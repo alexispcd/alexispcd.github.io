@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space } from '../../../../styles/tokens'
 import Carte from '../../../../ui/Carte'
 import LigneSaisie from '../../../../ui/LigneSaisie'
@@ -13,6 +12,8 @@ import { SOURCES, getSource, nomSource } from '../../../../../supabase/functions
 import LogoSource from '../../../compte/LogoSource'
 import { donneForme } from '../draft'
 import EnTeteEtape from './EnTeteEtape'
+import Boite from '../../../../ui/Boite'
+import Texte from '../../../../ui/Texte'
 
 const PREDICTIONS = [['five_k', '5 km'], ['ten_k', '10 km'], ['half', 'Semi'], ['marathon', 'Marathon']]
 
@@ -104,18 +105,18 @@ const EtapeForme = ({ draft, patch, connectees, apresConnexion, connexion, onCon
 
       {source && !connectee && connectees != null && !connexion.barre.visible && (
         <Carte sx={{ gap: space[14] }}>
-          <Typography variant="secondaire" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
+          <Texte variant="secondaire" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
             {`Connecte ${nom} pour importer ta forme, retrouver tes activités et envoyer tes séances sur ta montre.`}
-          </Typography>
+          </Texte>
           <Bouton pleineLargeur onClick={() => onConnecter(source)}>{`Connecter ${nom}`}</Bouton>
         </Carte>
       )}
 
       {connectee && avecForme && !draft.formeImportee && !importAction.barre.visible && (apresConnexion || echecImport === source) && (
         <Carte sx={{ gap: space[14] }}>
-          <Typography variant="secondaire" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
+          <Texte variant="secondaire" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
             {`${nom} est connectée. Importe ton bilan pour remplir ta forme.`}
-          </Typography>
+          </Texte>
           <Bouton pleineLargeur onClick={importer}>Importer mon bilan</Bouton>
         </Carte>
       )}
@@ -153,22 +154,22 @@ const EtapeForme = ({ draft, patch, connectees, apresConnexion, connexion, onCon
 
       {preds && (
         <Carte sx={{ gap: space[8] }}>
-          <Typography variant="etiquette" component="h2" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
+          <Texte variant="etiquette" component="h2" sx={{ color: 'muted', pt: space[4], px: space[4] }}>
             {`Prédictions de ${nom}`}
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: space[8], px: space[4], pb: space[4] }}>
+          </Texte>
+          <Boite sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: space[8], px: space[4], pb: space[4] }}>
             {PREDICTIONS.filter(([k]) => preds[k]).map(([k, libelle]) => (
-              <Box key={k} sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <Typography variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{preds[k]}</Typography>
-                <Typography variant="legende" sx={{ color: 'muted' }}>{libelle}</Typography>
-              </Box>
+              <Boite key={k} sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <Texte variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{preds[k]}</Texte>
+                <Texte variant="legende" sx={{ color: 'muted' }}>{libelle}</Texte>
+              </Boite>
             ))}
-          </Box>
+          </Boite>
         </Carte>
       )}
 
       {pret && !source && (
-        <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{SANS_SOURCE}</Typography>
+        <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{SANS_SOURCE}</Texte>
       )}
 
       <FeuilleFlottante

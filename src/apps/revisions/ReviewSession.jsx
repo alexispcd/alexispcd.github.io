@@ -1,23 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
-import { Box, Button, Card, Divider, LinearProgress, Typography } from '@mui/material'
-import Autorenew from '@mui/icons-material/Autorenew'
-import WarningAmber from '@mui/icons-material/WarningAmber'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import { cards } from './data'
 import { buildSession, grade } from './leitner'
 import FlashCard from './FlashCard'
 import useProgress from './useProgress'
 import BarreAttente from '../../ui/BarreAttente'
+import BarreBas from '../../ui/BarreBas'
+import BarreProgression from '../../ui/BarreProgression'
+import Boite from '../../ui/Boite'
+import Bouton from '../../ui/Bouton'
+import Carte from '../../ui/Carte'
+import Page from '../../ui/Page'
+import Texte from '../../ui/Texte'
+import ZoneDefilement from '../../ui/ZoneDefilement'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import { border, space } from '../../styles/tokens'
 
-const PAGE_SX = { height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }
-const INNER_SX = {
-  flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
-  maxWidth: 720, width: '100%', mx: 'auto', px: 2.5,
-  pt: `calc(${HAUT_BARRE} + 8px)`, pb: 3.5,
+const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
+
+// Colonne de la session : ne défile pas, la carte prend la hauteur qui reste.
+const COLONNE = {
+  height: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: space[12],
+  px: space[16],
+  pt: `calc(${HAUT_BARRE} + ${space[16]})`,
 }
 
 const ReviewSession = () => {
@@ -99,88 +110,62 @@ const ReviewSession = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
+  const retour = (
+    <BarreBas>
+      <Bouton variante="ink" onClick={() => navigate('/revisions', { direction: 'back' })} sx={{ flex: '1 1 0' }}>
+        Retour aux révisions
+      </Bouton>
+    </BarreBas>
+  )
+
   if (error || writeError) {
     return (
-      <Box sx={PAGE_SX}>
-        <Box sx={INNER_SX}>
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <Box sx={{
-              width: 44, height: 44, borderRadius: 3, mb: 2,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              bgcolor: 'primary.light', color: 'primary.main',
-            }}>
-              <WarningAmber />
-            </Box>
-            <Typography variant="h6" fontWeight={600}>Session arrêtée</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.6 }}>
-              {writeError
-                ? `${writeError} Les réponses déjà enregistrées sont conservées, les cartes non enregistrées reviendront.`
-                : error}
-            </Typography>
-          </Box>
-          <Button variant="contained" fullWidth sx={{ height: 52 }} onClick={() => navigate('/revisions')}>
-            Retour aux révisions
-          </Button>
-        </Box>
-      </Box>
+      <Page bas={retour}>
+        <Carte sx={{ gap: space[4] }}>
+          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>Session arrêtée</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
+            {writeError
+              ? `${writeError} Les réponses déjà enregistrées sont gardées, les autres cartes reviendront.`
+              : 'Ta progression n\'a pas pu être chargée.'}
+          </Texte>
+        </Carte>
+      </Page>
     )
   }
 
   if (phase === 'done' || !current) {
     const total = stats.known + stats.unknown
     return (
-      <Box sx={PAGE_SX}>
-        <Box sx={INNER_SX}>
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-              <Typography
-                variant="overline"
-                sx={{ color: 'text.disabled', letterSpacing: '0.15em', fontSize: '0.6rem', whiteSpace: 'nowrap' }}
-              >
-                Session terminée
-              </Typography>
-              <Divider sx={{ flex: 1 }} />
-            </Box>
-            <Typography variant="chiffre-widget">
+      <Page bas={retour}>
+        <Carte sx={{ gap: space[12] }}>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+            <Texte variant="etiquette" sx={{ color: 'muted' }}>Session terminée</Texte>
+            <Texte variant="chiffre-widget">
               {stats.known}
-              <Box component="span" sx={{ color: 'text.secondary' }}> / {total}</Box>
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, lineHeight: 1.6 }}>
+              <Boite component="span" sx={{ color: 'muted' }}>{` / ${total}`}</Boite>
+            </Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>
               {stats.unknown > 0
                 ? `${stats.unknown} carte${stats.unknown > 1 ? 's reviennent' : ' revient'} demain en boîte 1. Les ${stats.known} autres montent d'une boîte.`
                 : 'Toutes les cartes montent d\'une boîte.'}
-            </Typography>
-            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', mt: 3, px: 2.5, py: 0.75 }}>
-              {[
-                ['Su', String(stats.known), 'primary.main'],
-                ['Pas su', String(stats.unknown), 'text.secondary'],
-                ['Durée', `${minutes} min`, 'text.secondary'],
-              ].map(([label, value, color], rowIndex) => (
-                <Box
-                  key={label}
-                  sx={{
-                    display: 'flex', alignItems: 'center', gap: 1.5, py: 1.375,
-                    borderTop: rowIndex === 0 ? 'none' : '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  <Typography variant="body2" sx={{ flex: 1 }}>{label}</Typography>
-                  <Typography variant="body2" fontWeight={600} sx={{ color }}>{value}</Typography>
-                </Box>
-              ))}
-            </Card>
-          </Box>
-          <Button variant="contained" fullWidth sx={{ height: 52 }} onClick={() => navigate('/revisions')}>
-            Retour aux révisions
-          </Button>
-        </Box>
-      </Box>
+            </Texte>
+          </Boite>
+          <Boite>
+            {[['Su', String(stats.known)], ['Pas su', String(stats.unknown)], ['Durée', `${minutes} min`]].map(([libelle, valeur]) => (
+              <Boite key={libelle} sx={{ display: 'flex', alignItems: 'center', minHeight: '44px', ...filet }}>
+                <Texte variant="corps" sx={{ flex: '1 1 0' }}>{libelle}</Texte>
+                <Texte variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{valeur}</Texte>
+              </Boite>
+            ))}
+          </Boite>
+        </Carte>
+      </Page>
     )
   }
 
@@ -188,68 +173,39 @@ const ReviewSession = () => {
   const total = second ? reinforce.length : queue.length
 
   return (
-    <Box sx={PAGE_SX}>
-      <Box sx={INNER_SX}>
+    <ZoneDefilement sx={COLONNE}>
+      {/* Avancement, distinct entre file principale et deuxième passage. */}
+      <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], flex: 'none' }}>
+        <Texte variant="etiquette" sx={{ color: 'muted', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          {second ? 'Deuxième passage · ' : ''}{index + 1} / {total}
+        </Texte>
+        <BarreProgression valeur={index + 1} max={total} label="Avancement de la session" sx={{ flex: '1 1 0' }} />
+      </Boite>
 
-        {/* Compteur de progression, distinct entre file principale et renforcement. */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-          <Typography
-            variant="overline"
-            sx={{ color: 'text.secondary', letterSpacing: '0.1em', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
-          >
-            {second ? 'Deuxième passage ' : ''}{index + 1} / {total}
-          </Typography>
-          <LinearProgress
-            variant="determinate"
-            value={((index + 1) / total) * 100}
-            sx={{ flex: 1, height: 3, borderRadius: 2 }}
-          />
-        </Box>
+      {/* Deuxième passage : dit hors de la carte, pour ne pas gêner la lecture du recto. */}
+      {second && (
+        <Carte sx={{ gap: space[2], flex: 'none' }}>
+          <Texte variant="corps-fort">Renforcement, sans évaluation</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
+            Ces cartes ne changent pas de boîte et reviendront demain, quelle que soit ta réponse.
+          </Texte>
+        </Carte>
+      )}
 
-        {/* Mention permanente du renforcement, HORS de la carte pour ne pas
-            concurrencer la lecture du recto. */}
-        {second && (
-          <Box sx={{
-            borderRadius: 3.5, px: 1.75, py: 1.5, mb: 1.75,
-            bgcolor: 'primary.light', border: '1px solid', borderColor: 'primary.main',
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.875, color: 'primary.main' }}>
-              <Autorenew sx={{ fontSize: 15 }} />
-              <Typography variant="body2" fontWeight={600} sx={{ fontSize: '0.78rem' }}>
-                Renforcement, sans évaluation
-              </Typography>
-            </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, lineHeight: 1.5 }}>
-              Ces cartes ne changent pas de boîte et reviendront demain, quelle que soit votre réponse.
-            </Typography>
-          </Box>
+      <FlashCard card={current} revealed={revealed} onReveal={() => setRevealed(true)} />
+
+      {/* Réponse seulement après le retournement, pour ne pas répondre à l'aveugle. */}
+      <BarreBas>
+        {revealed ? (
+          <>
+            <Bouton variante="chip" onClick={() => answer(false)} sx={{ flex: '1 1 0' }}>Pas su</Bouton>
+            <Bouton variante="ink" onClick={() => answer(true)} sx={{ flex: '1 1 0' }}>Su</Bouton>
+          </>
+        ) : (
+          <Bouton variante="ink" onClick={() => setRevealed(true)} sx={{ flex: '1 1 0' }}>Voir la réponse</Bouton>
         )}
-
-        <FlashCard card={current} revealed={revealed} onReveal={() => setRevealed(true)} />
-
-        {/* Les boutons n'apparaissent qu'apres la revelation, pour ne pas
-            repondre a l'aveugle. La place reste reservee pour que la carte ne
-            change pas de hauteur au moment du retournement. */}
-        <Box sx={{ display: 'flex', gap: 1.25, mt: 1.75, height: 52, flex: 'none' }}>
-          {revealed && (
-            <>
-              <Button variant="outlined" color="inherit" fullWidth sx={{ height: 52 }} onClick={() => answer(false)}>
-                Pas su
-              </Button>
-              <Button
-                variant={second ? 'outlined' : 'contained'}
-                fullWidth
-                sx={{ height: 52, ...(second ? { bgcolor: 'primary.light' } : null) }}
-                onClick={() => answer(true)}
-              >
-                Su
-              </Button>
-            </>
-          )}
-        </Box>
-
-      </Box>
-    </Box>
+      </BarreBas>
+    </ZoneDefilement>
   )
 }
 

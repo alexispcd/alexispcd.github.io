@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, size, space } from '../../../styles/tokens'
 import BarreBas from '../../../ui/BarreBas'
 import Bouton from '../../../ui/Bouton'
@@ -26,6 +25,9 @@ import {
   enleverSuperset, exercicesDe, manqueDe, manques, maxDe, retirerExercice, retirerSuperset,
 } from './modifier'
 import { ligneDose } from './seance'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 
@@ -140,16 +142,16 @@ const EditeurExercices = ({
           onDeplacer={(de, vers) => setEtat((e) => deplacerExercice(e, cle, de, vers))}
         />
         {list.length < maxDe(cle) && (
-          <ButtonBase onClick={() => onAjouter(cle)} sx={{ ...ligneBouton, ...filet, minHeight: size.ligne, color: 'muted' }}>
-            <Typography variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un exercice</Typography>
-            <Box component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
-          </ButtonBase>
+          <Appuyable onClick={() => onAjouter(cle)} sx={{ ...ligneBouton, ...filet, minHeight: size.ligne, color: 'muted' }}>
+            <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un exercice</Texte>
+            <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
+          </Appuyable>
         )}
         {manque && (
-          <Box id={idManque(cle)} sx={{ display: 'flex', alignItems: 'center', gap: space[8], pt: space[8], pb: space[8], color: 'ink' }}>
-            <Box component="span" sx={{ display: 'flex', flexShrink: 0 }}><Alerte taille={16} /></Box>
-            <Typography variant="corps-fort" component="span" sx={{ fontSize: '14px' }}>{manque}</Typography>
-          </Box>
+          <Boite id={idManque(cle)} sx={{ display: 'flex', alignItems: 'center', gap: space[8], pt: space[8], pb: space[8], color: 'ink' }}>
+            <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><Alerte taille={16} /></Boite>
+            <Texte variant="corps-fort" component="span" sx={{ fontSize: '14px' }}>{manque}</Texte>
+          </Boite>
         )}
       </>
     )
@@ -166,17 +168,17 @@ const EditeurExercices = ({
         </BarreBas>
       ) : null}
     >
-      <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+      <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
         Touche un exercice pour l'ajuster, le remplacer ou le retirer. Appui long pour le déplacer dans son bloc.
-      </Typography>
+      </Texte>
 
       {/* Une seule colonne : une carte qui se referme ne laisse pas d'écart derrière elle. */}
-      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ pb: space[12] }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column' }}>
+        <Boite sx={{ pb: space[12] }}>
           <CarteBloc titre="Échauffement" idTitre={idTitre('warmup')} decritPar={decritPar('warmup')}>
             {exercices('warmup')}
           </CarteBloc>
-        </Box>
+        </Boite>
 
         {etat.supersets.map((s) => {
           const numero = liste.indexOf(s) + 1
@@ -187,21 +189,21 @@ const EditeurExercices = ({
               appear={s.apparait}
               onExited={() => setEtat((e) => enleverSuperset(e, s.id))}
             >
-              <Box sx={{ pb: space[12] }}>
+              <Boite sx={{ pb: space[12] }}>
                 <CarteBloc
                   numero={numero > 0 ? numero : ''}
                   titre={TRISET_FOCUS_LABELS[s.focus] ?? ''}
                   idTitre={idTitre(s.id)}
                   decritPar={decritPar(s.id)}
                   droite={(
-                    <ButtonBase
+                    <Appuyable
                       aria-label={`Changer le groupe du superset ${numero}`}
                       onClick={() => ouvrirFeuille(s.id, numero)}
                       sx={{ ...ligneBouton, width: 'auto', gap: space[4], minHeight: size.cible, color: 'muted', flexShrink: 0 }}
                     >
-                      <Typography variant="secondaire" component="span">{GROUP_LABELS[groupOfFocus(s.focus)] ?? ''}</Typography>
-                      <Box component="span" sx={{ display: 'flex' }}><ChevronDroit taille={16} /></Box>
-                    </ButtonBase>
+                      <Texte variant="secondaire" component="span">{GROUP_LABELS[groupOfFocus(s.focus)] ?? ''}</Texte>
+                      <Boite component="span" sx={{ display: 'flex' }}><ChevronDroit taille={16} /></Boite>
+                    </Appuyable>
                   )}
                 >
                   <Compteur
@@ -216,40 +218,40 @@ const EditeurExercices = ({
                   />
                   {exercices(s.id)}
                   {liste.length > 1 && (
-                    <ButtonBase
+                    <Appuyable
                       onClick={() => setEtat((e) => retirerSuperset(e, s.id))}
                       sx={{ ...ligneBouton, ...filet, minHeight: size.cible, color: 'muted' }}
                     >
-                      <Typography variant="corps" component="span">Retirer ce superset</Typography>
-                    </ButtonBase>
+                      <Texte variant="corps" component="span">Retirer ce superset</Texte>
+                    </Appuyable>
                   )}
                 </CarteBloc>
-              </Box>
+              </Boite>
             </Depli>
           )
         })}
 
         <Depli ouvert={liste.length < SUPERSETS_MAX}>
-          <Box sx={{ pb: space[12] }}>
+          <Boite sx={{ pb: space[12] }}>
             <Carte sansMarge>
-              <ButtonBase
+              <Appuyable
                 onClick={() => ouvrirFeuille('ajout', liste.length + 1)}
                 sx={{ ...ligneBouton, minHeight: size.ligne, px: space[14], color: 'muted' }}
               >
-                <Typography variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                <Texte variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                   {liste.length + 1}
-                </Typography>
-                <Typography variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Typography>
-                <Box component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
-              </ButtonBase>
+                </Texte>
+                <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Texte>
+                <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
+              </Appuyable>
             </Carte>
-          </Box>
+          </Boite>
         </Depli>
 
         <CarteBloc titre="Retour au calme" idTitre={idTitre('cooldown')} decritPar={decritPar('cooldown')}>
           {exercices('cooldown')}
         </CarteBloc>
-      </Box>
+      </Boite>
 
       <FeuilleFlottante
         ouverte={feuilleOuverte}

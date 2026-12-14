@@ -1,9 +1,10 @@
-import { Box, Typography } from '@mui/material'
 import { space } from '../../../styles/tokens'
 import Carte from '../../../ui/Carte'
 import Pastille from '../../../ui/Pastille'
 import { TRISET_FOCUS_LABELS } from '../../../../supabase/functions/_shared/strength/rules.ts'
 import { resumeComposition } from '../accueil'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 const themesDe = (composition) => composition.supersets
   .map((s) => TRISET_FOCUS_LABELS[s.focus])
@@ -11,24 +12,24 @@ const themesDe = (composition) => composition.supersets
 
 /** Carte « Prochaine séance » : la suggestion, ou la séance déjà créée et pas encore faite. */
 const ProchaineSeance = ({ phrase, titre, composition, children }) => (
-  <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
-    <Typography variant="titre-barre" component="h2">Prochaine séance</Typography>
+  <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+    <Texte variant="titre-barre" component="h2">Prochaine séance</Texte>
     <Carte sx={{ gap: space[12] }}>
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>{phrase}</Typography>
-      <Typography variant="titre-section" component="p">{titre}</Typography>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>{phrase}</Texte>
+      <Texte variant="titre-section" component="p">{titre}</Texte>
       {composition.supersets.length > 0 && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+        <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
           {themesDe(composition).map((t, i) => <Pastille key={`${t}-${i}`}>{t}</Pastille>)}
-        </Box>
+        </Boite>
       )}
-      <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+      <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
         {resumeComposition(composition.intensity, composition.supersets.length)}
-      </Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4] }}>
+      </Texte>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4] }}>
         {children}
-      </Box>
+      </Boite>
     </Carte>
-  </Box>
+  </Boite>
 )
 
 export default ProchaineSeance

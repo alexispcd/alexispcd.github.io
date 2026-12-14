@@ -1,10 +1,12 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { avecRetour, DURATION, transition } from '../../../styles/motion'
 import { border, radius, size, space, textStyles } from '../../../styles/tokens'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
 import LigneSaisie from '../../../ui/LigneSaisie'
 import { focusContour, sansMouvement } from '../../../ui/appui'
 import { BAND_PALETTE } from '../bandColor'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const couleurSx = (hex, choisie) => ({
   height: size.cible,
@@ -37,10 +39,10 @@ const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEn
     lignes={[{ libelle: 'Enregistrer', onClick: onEnregistrer, disabled: !valide, sansFermer: true }]}
   >
     {valeur && (
-      <Box sx={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-        <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700, px: space[16], pt: space[16], pb: space[8] }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+        <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700, px: space[16], pt: space[16], pb: space[8] }}>
           {titre}
-        </Typography>
+        </Texte>
         <LigneSaisie
           type="nombre"
           libelle="Résistance"
@@ -50,8 +52,8 @@ const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEn
           placeholder="kg"
           sx={{ borderTop: `${border.filet} solid`, borderColor: 'line' }}
         />
-        <Typography variant="etiquette" component="h3" sx={{ color: 'muted', px: space[16], py: space[8] }}>Couleur</Typography>
-        <Box
+        <Texte variant="etiquette" component="h3" sx={{ color: 'muted', px: space[16], py: space[8] }}>Couleur</Texte>
+        <Boite
           role="group"
           aria-label="Couleur"
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: space[12], px: space[16], pb: space[16] }}
@@ -59,7 +61,7 @@ const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEn
           {BAND_PALETTE.map((p) => {
             const choisie = valeur.color?.toUpperCase() === p.hex.toUpperCase()
             return (
-              <ButtonBase
+              <Appuyable
                 key={p.hex}
                 aria-label={p.name}
                 aria-pressed={choisie}
@@ -68,8 +70,8 @@ const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEn
               />
             )
           })}
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
     )}
   </FeuilleFlottante>
 )

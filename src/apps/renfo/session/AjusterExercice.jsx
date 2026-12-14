@@ -1,4 +1,3 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { EXERCISE_INDEX } from '../../../../supabase/functions/_shared/strength/catalog.ts'
 import {
   DURATION_MAX_SEC, DURATION_MIN_SEC, REPS_MAX, REPS_MIN,
@@ -9,6 +8,9 @@ import Compteur from '../../../ui/Compteur'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
 import { focusContour, sansMouvement } from '../../../ui/appui'
 import { formatKg, textOnColor } from '../bandColor'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const PAS_DUREE = 5
 
@@ -52,12 +54,12 @@ const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle 
       lignes={[{ libelle, onClick: onEnregistrer, sansFermer: true }]}
     >
       {ex && valeur && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
-            <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Ajuster</Typography>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>{ex.name}</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], borderTop: `${border.filet} solid`, borderColor: 'line', pt: space[12] }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
+            <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Ajuster</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>{ex.name}</Texte>
+          </Boite>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], borderTop: `${border.filet} solid`, borderColor: 'line', pt: space[12] }}>
             {duree ? (
               <Compteur
                 libelle="Durée"
@@ -84,18 +86,18 @@ const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle 
               />
             )}
             {avecBande && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                  <Typography variant="corps">Élastique</Typography>
+              <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+                <Boite sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Texte variant="corps">Élastique</Texte>
                   {ex.assist && (
-                    <Typography variant="legende" sx={{ color: 'muted' }}>plus il est fort, plus tu es aidé</Typography>
+                    <Texte variant="legende" sx={{ color: 'muted' }}>plus il est fort, plus tu es aidé</Texte>
                   )}
-                </Box>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+                </Boite>
+                <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
                   {bands.map((b) => {
                     const choisie = Number(b.kg) === Number(valeur.kg)
                     return (
-                      <ButtonBase
+                      <Appuyable
                         key={b.id ?? b.kg}
                         aria-label={`Élastique ${formatKg(b.kg)} kg`}
                         aria-pressed={choisie}
@@ -103,14 +105,14 @@ const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle 
                         sx={bandeSx(b.color, choisie)}
                       >
                         {`${formatKg(b.kg)} kg`}
-                      </ButtonBase>
+                      </Appuyable>
                     )
                   })}
-                </Box>
-              </Box>
+                </Boite>
+              </Boite>
             )}
-          </Box>
-        </Box>
+          </Boite>
+        </Boite>
       )}
     </FeuilleFlottante>
   )

@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { PLAN_DISPARU, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { estIntrouvable } from '../../../lib/reseau'
-import { Box } from '@mui/material'
 import { HAUT_BARRE } from '../../../components/AppHeader'
 import { useAppCtx } from '../../../lib/context'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
@@ -42,13 +41,14 @@ import { cles, reprendre } from '../../../lib/passage'
 import { revenir } from '../../../lib/retour'
 import { useAuRetour } from '../../../ui/useAuRetour'
 import { usePositionDefilement } from '../../../ui/usePositionDefilement'
+import Boite from '../../../ui/Boite'
 
 const SAUT_ECHEC = 'La séance n\'a pas pu être sautée. Réessaie.'
 const ADAPTATION_ECHEC = 'L\'adaptation n\'a pas abouti. Réessaie.'
 
 // Carte d'attente en tête de page : son écart du bas s'ouvre et se replie avec elle,
 // rien n'est ajouté entre les cartes du dashboard quand elle est repliée.
-const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const CARTE_ATTENTE_SX = { '& .repli-interieur': { pb: space[12] } }
 
 const nombreAdaptees = (n) =>
   (n > 0 ? `${n} séance${n > 1 ? 's' : ''} adaptée${n > 1 ? 's' : ''}` : 'Aucune séance à adapter')
@@ -389,9 +389,9 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // ── États de rendu ────────────────────────────────────────────────────────────
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -462,7 +462,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
         <BarreAttente place="carte" {...envoi.action.barre} sx={CARTE_ATTENTE_SX} />
         <BarreAttente place="carte" {...envoi.connexion.barre} sx={CARTE_ATTENTE_SX} />
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
           {bandeau}
 
           <HistoSemaines
@@ -489,7 +489,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
               onEnvoyer={handlePush}
             />
           )}
-        </Box>
+        </Boite>
       </Page>
 
       <SkipSheet

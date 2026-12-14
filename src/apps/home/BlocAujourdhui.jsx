@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { DUREES } from '../../lib/durees'
@@ -15,6 +14,9 @@ import BandeRenfo from './BandeRenfo'
 import { bandeRenfo, vueCourse } from './aujourdhui'
 import EnTeteAujourdhui from './EnTeteAujourdhui'
 import { aujourdhuiToutJusteLu, chargerAujourdhui, cleAujourdhui, dernieresAujourdhui } from './donneesAujourdhui'
+import Boite from '../../ui/Boite'
+import Appuyable from '../../ui/Appuyable'
+import Texte from '../../ui/Texte'
 
 /**
  * Bloc « Aujourd'hui » de l'Accueil (lot A2), chargé en différé par Home (hors du
@@ -61,11 +63,11 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0 }) => {
   let contenu
   if (attente.visible) {
     contenu = (
-      <Box sx={{ height: training ? '170px' : '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Box sx={{ width: '160px' }}>
+      <Boite sx={{ height: training ? '170px' : '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Boite sx={{ width: '160px' }}>
           <BarreAttente place="section" duree={DUREES.chargementPage} {...attente} />
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
     )
   } else if (etat.status === 'error') {
     contenu = (
@@ -80,19 +82,19 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0 }) => {
     const course = training && donnees.course ? vueCourse({ ...donnees.course, aujourdhui }) : null
     const planId = donnees.course?.plan?.id
     contenu = (
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space[12] }}>
+      <Boite sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space[12] }}>
         {course?.sansPlan && (
-          <ButtonBase onClick={ouvrir('/training')} aria-label="Aucun plan en cours, créer un plan" sx={{ ...WIDGET_SX, gridColumn: '1 / -1' }}>
-            <Typography variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>Training</Typography>
-            <Typography variant="chiffre-widget" component="span" sx={{ mt: space[4] }}>Aucun plan en cours</Typography>
-            <Typography variant="secondaire" component="span" sx={{ color: 'muted', maxWidth: '280px' }}>
+          <Appuyable onClick={ouvrir('/training')} aria-label="Aucun plan en cours, créer un plan" sx={{ ...WIDGET_SX, gridColumn: '1 / -1' }}>
+            <Texte variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>Training</Texte>
+            <Texte variant="chiffre-widget" component="span" sx={{ mt: space[4] }}>Aucun plan en cours</Texte>
+            <Texte variant="secondaire" component="span" sx={{ color: 'muted', maxWidth: '280px' }}>
               Choisis ta prochaine course, le plan se construit à partir de tes données.
-            </Typography>
-            <Typography variant="corps-fort" component="span" sx={{ mt: 'auto', display: 'flex', alignItems: 'center', gap: space[4] }}>
+            </Texte>
+            <Texte variant="corps-fort" component="span" sx={{ mt: 'auto', display: 'flex', alignItems: 'center', gap: space[4] }}>
               Créer un plan
               <ChevronDroit taille={16} />
-            </Typography>
-          </ButtonBase>
+            </Texte>
+          </Appuyable>
         )}
         {course && !course.sansPlan && (
           <>
@@ -112,17 +114,17 @@ const BlocAujourdhui = ({ userId, training, renfo, version = 0 }) => {
             onClick={ouvrir(bande.cible, bande.cible === '/renfo' ? {} : { state: { retour: '/' } })}
           />
         )}
-      </Box>
+      </Boite>
     )
   } else {
     contenu = null
   }
 
   return (
-    <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+    <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
       <EnTeteAujourdhui aujourdhui={aujourdhui} />
       {contenu}
-    </Box>
+    </Boite>
   )
 }
 

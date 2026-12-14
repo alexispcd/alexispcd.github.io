@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { Box } from '@mui/material'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import BarreAttente from '../../ui/BarreAttente'
@@ -10,6 +9,7 @@ import { getCurrentPlan } from '../../lib/training'
 import { cles, reprendre } from '../../lib/passage'
 import PlanDashboard from './dashboard/PlanDashboard'
 import TrainingHome from './TrainingHome'
+import Boite from '../../ui/Boite'
 
 // Lecture de l'entrée : le plan courant complet, ou null.
 const charger = async () => ({ plan: await getCurrentPlan() })
@@ -59,9 +59,9 @@ const TrainingEntree = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 

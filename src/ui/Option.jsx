@@ -1,8 +1,10 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, avecRetour, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
 import { ChevronDroit } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 /**
  * Choix exclusif en pleine largeur, une carte par réponse. Posée au niveau des
@@ -15,7 +17,7 @@ const Option = ({ libelle, sousLigne, valeur, repere, chevron = false, choisie =
   const avecSousLigne = Boolean(sousLigne) && !compacte
   const discret = choisie ? 'on-ink' : 'muted'
   return (
-    <ButtonBase
+    <Appuyable
       aria-pressed={choisie}
       sx={{
         width: '100%',
@@ -35,24 +37,24 @@ const Option = ({ libelle, sousLigne, valeur, repere, chevron = false, choisie =
       }}
       {...rest}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Typography variant="corps-fort" component="span">{libelle}</Typography>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Texte variant="corps-fort" component="span">{libelle}</Texte>
         {avecSousLigne && (
-          <Typography variant="secondaire" component="span" sx={{ color: discret }}>{sousLigne}</Typography>
+          <Texte variant="secondaire" component="span" sx={{ color: discret }}>{sousLigne}</Texte>
         )}
-      </Box>
+      </Boite>
       {valeur != null && (
-        <Typography component="span" sx={{ ...textStyles.chiffre, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+        <Texte component="span" sx={{ ...textStyles.chiffre, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
           {valeur}
-        </Typography>
+        </Texte>
       )}
       {valeur == null && repere != null && (
-        <Typography variant="secondaire" component="span" sx={{ color: discret, flexShrink: 0 }}>{repere}</Typography>
+        <Texte variant="secondaire" component="span" sx={{ color: discret, flexShrink: 0 }}>{repere}</Texte>
       )}
       {valeur == null && repere == null && chevron && (
-        <Box component="span" sx={{ display: 'flex', color: discret, flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
+        <Boite component="span" sx={{ display: 'flex', color: discret, flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
       )}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 

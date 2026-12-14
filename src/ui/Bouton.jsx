@@ -1,9 +1,11 @@
 import { useId } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, avecRetour, transition } from '../styles/motion'
 import Apparition from './Apparition'
 import { focusContour, sansMouvement } from './appui'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 const COULEURS = {
   ink: { bgcolor: 'ink', color: 'on-ink' },
@@ -45,7 +47,7 @@ const Bouton = ({
     : COULEURS[variante] ?? COULEURS.ink
 
   const bouton = (
-    <ButtonBase
+    <Appuyable
       disabled={disabled}
       aria-describedby={raisonAffichee ? raisonId : undefined}
       sx={{
@@ -63,19 +65,19 @@ const Bouton = ({
       {...rest}
     >
       {children}
-    </ButtonBase>
+    </Appuyable>
   )
 
   // Sans raison possible, le bouton seul. Avec une raison, le même arbre que le bouton
   // soit actif ou non (il garde son focus), et la raison s'ouvre en hauteur au-dessus.
   if (!raison || raisonDansBarre) return bouton
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: pleineLargeur ? 'stretch' : 'flex-start', width: pleineLargeur ? '100%' : 'auto' }}>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: pleineLargeur ? 'stretch' : 'flex-start', width: pleineLargeur ? '100%' : 'auto' }}>
       <Apparition ouvert={raisonAffichee} sx={{ pb: space[8] }}>
-        <Typography id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{raison}</Typography>
+        <Texte id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{raison}</Texte>
       </Apparition>
       {bouton}
-    </Box>
+    </Boite>
   )
 }
 

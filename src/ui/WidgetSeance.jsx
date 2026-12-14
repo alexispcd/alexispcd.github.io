@@ -1,7 +1,9 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import { WIDGET_SX } from './widget'
 import BarreStructure from './BarreStructure'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 const LIGNE_COUPEE = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 // Texte replié sur deux lignes au plus.
@@ -9,7 +11,7 @@ const DEUX_LIGNES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrien
 const SECONDAIRE_FORT = { ...textStyles.secondaire, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }
 
 const Point = ({ couleur }) => (
-  <Box component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, bgcolor: couleur, flexShrink: 0 }} />
+  <Boite component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, bgcolor: couleur, flexShrink: 0 }} />
 )
 
 /**
@@ -24,12 +26,12 @@ const Point = ({ couleur }) => (
 const WidgetSeance = ({ zone, repos = false, libelle, valeur, barree = false, sousLigne, bas, onClick, label, sx }) => {
   const couleur = zone ? `zone-${zone}` : 'muted'
   return (
-    <ButtonBase onClick={onClick} aria-label={label} sx={{ ...WIDGET_SX, ...sx }}>
-      <Typography variant="legende" component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[8], fontWeight: 600, color: couleur }}>
+    <Appuyable onClick={onClick} aria-label={label} sx={{ ...WIDGET_SX, ...sx }}>
+      <Texte variant="legende" component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[8], fontWeight: 600, color: couleur }}>
         {(zone || repos) && <Point couleur={zone ? couleur : 'track'} />}
         {libelle}
-      </Typography>
-      <Typography
+      </Texte>
+      <Texte
         variant="chiffre-widget"
         component="span"
         sx={{
@@ -41,42 +43,42 @@ const WidgetSeance = ({ zone, repos = false, libelle, valeur, barree = false, so
         }}
       >
         {valeur}
-      </Typography>
+      </Texte>
       {sousLigne && (
-        <Typography variant="secondaire" component="span" sx={{ ...DEUX_LIGNES, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+        <Texte variant="secondaire" component="span" sx={{ ...DEUX_LIGNES, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
           {sousLigne}
-        </Typography>
+        </Texte>
       )}
       {bas && (
-        <Box component="span" sx={{ mt: 'auto', display: 'flex', flexDirection: 'column', gap: bas.verdict ? space[2] : space[8], minWidth: 0, flexShrink: 0 }}>
+        <Boite component="span" sx={{ mt: 'auto', display: 'flex', flexDirection: 'column', gap: bas.verdict ? space[2] : space[8], minWidth: 0, flexShrink: 0 }}>
           {bas.segments && (
             <>
               <BarreStructure segments={bas.segments} zone={zone ?? 'facile'} petit label="Structure de la séance" />
-              {bas.duree && <Box component="span" sx={SECONDAIRE_FORT}>{bas.duree}</Box>}
+              {bas.duree && <Boite component="span" sx={SECONDAIRE_FORT}>{bas.duree}</Boite>}
             </>
           )}
           {bas.verdict && (
             <>
               {/* Verdict sur deux lignes : le titre de la séance reste sur une seule. */}
-              <Box component="span" sx={{ ...SECONDAIRE_FORT, ...DEUX_LIGNES }}>{bas.verdict}</Box>
-              <Typography variant="secondaire" component="span" sx={{ ...LIGNE_COUPEE, color: 'muted' }}>{bas.titre}</Typography>
+              <Boite component="span" sx={{ ...SECONDAIRE_FORT, ...DEUX_LIGNES }}>{bas.verdict}</Boite>
+              <Texte variant="secondaire" component="span" sx={{ ...LIGNE_COUPEE, color: 'muted' }}>{bas.titre}</Texte>
             </>
           )}
           {!bas.segments && !bas.verdict && (
             <>
-              <Typography variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>{bas.titre}</Typography>
-              {bas.texte && <Box component="span" sx={{ ...SECONDAIRE_FORT, ...LIGNE_COUPEE }}>{bas.texte}</Box>}
+              <Texte variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted' }}>{bas.titre}</Texte>
+              {bas.texte && <Boite component="span" sx={{ ...SECONDAIRE_FORT, ...LIGNE_COUPEE }}>{bas.texte}</Boite>}
               {bas.prochaine && (
-                <Box component="span" sx={{ ...SECONDAIRE_FORT, display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
+                <Boite component="span" sx={{ ...SECONDAIRE_FORT, display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
                   <Point couleur={`zone-${bas.prochaine.zone}`} />
-                  <Box component="span" sx={LIGNE_COUPEE}>{`${bas.prochaine.titre} ${bas.prochaine.quand}`}</Box>
-                </Box>
+                  <Boite component="span" sx={LIGNE_COUPEE}>{`${bas.prochaine.titre} ${bas.prochaine.quand}`}</Boite>
+                </Boite>
               )}
             </>
           )}
-        </Box>
+        </Boite>
       )}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 

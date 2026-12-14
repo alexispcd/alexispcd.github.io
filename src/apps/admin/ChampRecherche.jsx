@@ -1,16 +1,17 @@
-import { Box, InputBase } from '@mui/material'
 import { radius, size, space, textStyles } from '../../styles/tokens'
 import BoutonIcone from '../../ui/BoutonIcone'
 import { Croix, Loupe } from '../../ui/Icones'
+import Boite from '../../ui/Boite'
+import Champ from '../../ui/Champ'
 
 /** Champ « Rechercher un e-mail », au niveau des cartes (même dessin que la recherche de Repas). */
 const ChampRecherche = ({ valeur, onChange }) => (
-  <Box sx={{
+  <Boite sx={{
     height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0,
     pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'surface', color: 'muted',
   }}>
     <Loupe taille={20} />
-    <InputBase
+    <Champ
       value={valeur}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Rechercher un e-mail"
@@ -25,7 +26,7 @@ const ChampRecherche = ({ valeur, onChange }) => (
         <Croix taille={20} />
       </BoutonIcone>
     )}
-  </Box>
+  </Boite>
 )
 
 export default ChampRecherche

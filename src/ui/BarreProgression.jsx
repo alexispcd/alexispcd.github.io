@@ -1,8 +1,8 @@
-import { Box } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { radius } from '../styles/tokens'
 import { DURATION, EASE, transition } from '../styles/motion'
 import { sansMouvement } from './appui'
+import Boite from './Boite'
 
 // Remplissage à l'arrivée de l'écran : depuis 0 jusqu'à la largeur posée.
 const arrivee = keyframes`from { width: 0; }`
@@ -19,7 +19,7 @@ const BarreProgression = ({ valeur, max = 100, widget = false, lieeEtat = false,
   const part = max > 0 ? Math.min(1, Math.max(0, valeur / max)) : 0
   const duree = lieeEtat ? DURATION.open : DURATION.fill
   return (
-    <Box
+    <Boite
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={max}
@@ -33,7 +33,7 @@ const BarreProgression = ({ valeur, max = 100, widget = false, lieeEtat = false,
         ...sx,
       }}
     >
-      <Box
+      <Boite
         sx={{
           height: '100%',
           width: `${part * 100}%`,
@@ -44,7 +44,7 @@ const BarreProgression = ({ valeur, max = 100, widget = false, lieeEtat = false,
           ...sansMouvement(),
         }}
       />
-    </Box>
+    </Boite>
   )
 }
 

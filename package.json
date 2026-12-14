@@ -1,7 +1,7 @@
 {
   "name": "cairn",
   "private": true,
-  "version": "1.82.1",
+  "version": "1.83.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,9 +15,6 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.0.1",
-    "@mui/material": "^9.0.1",
     "@supabase/supabase-js": "^2.108.0",
     "framer-motion": "^12.39.0",
     "leaflet": "^1.9.4",

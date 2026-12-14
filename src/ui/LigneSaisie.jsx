@@ -1,8 +1,11 @@
-import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
 import { border, radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { appuiLigne, focusContourInterieur, sansMouvement } from './appui'
 import { ChevronDroit, Coche } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Champ from './Champ'
+import Texte from './Texte'
 
 // Valeur à droite : 16 px semi-gras tabulaire (16 évite le zoom d'iOS à l'entrée
 // dans un champ, même règle que le thème).
@@ -46,23 +49,23 @@ const champ = {
 }
 
 const Libelle = ({ libelle, sousLigne, avant, fort, double }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-    <Typography variant={fort || double ? 'corps-fort' : 'corps'} component="span">{libelle}</Typography>
+  <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+    <Texte variant={fort || double ? 'corps-fort' : 'corps'} component="span">{libelle}</Texte>
     {sousLigne && (
-      <Typography variant={double ? 'secondaire' : 'legende'} component="span" sx={{ color: 'muted' }}>{sousLigne}</Typography>
+      <Texte variant={double ? 'secondaire' : 'legende'} component="span" sx={{ color: 'muted' }}>{sousLigne}</Texte>
     )}
     {avant != null && (
-      <Typography variant="legende" component="span" sx={{ color: 'muted' }}>{`avant ${avant}`}</Typography>
+      <Texte variant="legende" component="span" sx={{ color: 'muted' }}>{`avant ${avant}`}</Texte>
     )}
-  </Box>
+  </Boite>
 )
 
 const Chevron = () => (
-  <Box component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
+  <Boite component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
 )
 
 const CaseRonde = ({ coche }) => (
-  <Box
+  <Boite
     component="span"
     sx={{
       width: '24px',
@@ -82,7 +85,7 @@ const CaseRonde = ({ coche }) => (
     }}
   >
     {/* La coche grossit en arrivant, rapetisse en partant (comme MarqueSeance). */}
-    <Box component="span" sx={{
+    <Boite component="span" sx={{
       display: 'flex',
       transform: coche ? 'scale(1)' : 'scale(0)',
       opacity: coche ? 1 : 0,
@@ -90,8 +93,8 @@ const CaseRonde = ({ coche }) => (
       ...sansMouvement(),
     }}>
       <Coche taille={16} />
-    </Box>
-  </Box>
+    </Boite>
+  </Boite>
 )
 
 /**
@@ -129,30 +132,30 @@ const LigneSaisie = ({
 }) => {
   if (type === 'texte' || type === 'nombre') {
     return (
-      <Box component="label" data-ligne="" sx={{ ...ligne(size.ligne), cursor: 'text', ...sx }} {...rest}>
+      <Boite component="label" data-ligne="" sx={{ ...ligne(size.ligne), cursor: 'text', ...sx }} {...rest}>
         {gauche}
         <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} />
-        <InputBase
+        <Champ
           value={valeur ?? ''}
           onChange={(e) => onChange?.(e.target.value)}
           placeholder={placeholder}
           inputProps={{ inputMode: type === 'nombre' ? 'decimal' : undefined, ...inputProps }}
           sx={champ}
         />
-      </Box>
+      </Boite>
     )
   }
 
   if (type === 'grande') {
     return (
-      <Box
+      <Boite
         component="label"
         data-ligne=""
         sx={{ ...ligne(size.ligne), flexDirection: 'column', alignItems: 'stretch', gap: space[8], py: space[16], cursor: 'text', ...sx }}
         {...rest}
       >
-        <Typography variant="etiquette" sx={{ color: 'muted' }}>{libelle}</Typography>
-        <InputBase
+        <Texte variant="etiquette" sx={{ color: 'muted' }}>{libelle}</Texte>
+        <Champ
           value={valeur ?? ''}
           onChange={(e) => onChange?.(e.target.value)}
           placeholder={placeholder}
@@ -163,7 +166,7 @@ const LigneSaisie = ({
             '& input::placeholder': { color: 'var(--muted)', opacity: 1 },
           }}
         />
-      </Box>
+      </Boite>
     )
   }
 
@@ -173,7 +176,7 @@ const LigneSaisie = ({
     : {}
 
   return (
-    <ButtonBase
+    <Appuyable
       data-ligne=""
       {...aria}
       sx={{
@@ -187,15 +190,15 @@ const LigneSaisie = ({
     >
       {gauche}
       {type === 'action'
-        ? <Typography variant="corps" component="span" sx={{ flex: '1 1 0', color: 'muted' }}>{libelle}</Typography>
+        ? <Texte variant="corps" component="span" sx={{ flex: '1 1 0', color: 'muted' }}>{libelle}</Texte>
         : <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} double={aCocher && double} />}
       {type === 'choix' && (droite ?? (valeur != null && (
-        <Typography component="span" sx={{ ...textStyles['corps-fort'], fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{valeur}</Typography>
+        <Texte component="span" sx={{ ...textStyles['corps-fort'], fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{valeur}</Texte>
       )))}
       {type === 'choix' && <Chevron />}
       {type === 'action' && <Chevron />}
       {aCocher && <CaseRonde coche={coche} />}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 

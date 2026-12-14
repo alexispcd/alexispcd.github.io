@@ -1,5 +1,5 @@
-import { Box } from '@mui/material'
 import { radius, space } from '../styles/tokens'
+import Boite from './Boite'
 
 /**
  * Carte du Design System : fond surface sur bg, radius-card, marge 14 px, sans ombre
@@ -7,7 +7,7 @@ import { radius, space } from '../styles/tokens'
  * son calque d'appui va jusqu'aux bords, coupé par les coins de la carte.
  */
 const Carte = ({ sansMarge = false, children, sx, ...rest }) => (
-  <Box
+  <Boite
     sx={{
       bgcolor: 'surface',
       borderRadius: radius.card,
@@ -20,7 +20,7 @@ const Carte = ({ sansMarge = false, children, sx, ...rest }) => (
     {...rest}
   >
     {children}
-  </Box>
+  </Boite>
 )
 
 export default Carte

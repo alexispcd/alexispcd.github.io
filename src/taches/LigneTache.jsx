@@ -1,10 +1,12 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { DOUX, transitionDouce } from '../styles/motion'
 import { focusContourInterieur, sansMouvement } from '../ui/appui'
 import { Epingle } from '../ui/Icones'
 import CaseTache from './CaseTache'
 import Points from './Points'
 import { pointsDe, sousLigne } from './jours'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Texte from '../ui/Texte'
 
 // Trait du titre barré : tiré de gauche à droite, ligne par ligne.
 const DUREE_TRAIT = 420
@@ -21,7 +23,7 @@ const LigneTache = ({ tache, faite, premiere, fantome, refLigne, style, poignees
   // ou se débarre.
   const sous = sousLigne(tache)
   return (
-    <Box ref={refLigne} style={style} data-flip={tache.id} sx={{
+    <Boite ref={refLigne} style={style} data-flip={tache.id} sx={{
       position: 'relative', display: 'flex', alignItems: 'center', minHeight: '60px',
       borderTop: premiere || fantome ? 'none' : '1px solid', borderColor: 'line',
       // Place de la tâche soulevée : pointillés, comme le repas d'origine dans Repas.
@@ -31,7 +33,7 @@ const LigneTache = ({ tache, faite, premiere, fantome, refLigne, style, poignees
       }),
     }}>
       <CaseTache faite={faite} onClick={onCocher} sx={{ ml: '2px' }} />
-      <ButtonBase
+      <Appuyable
         {...poignees}
         onClick={onOuvrir}
         sx={{
@@ -43,10 +45,10 @@ const LigneTache = ({ tache, faite, premiere, fantome, refLigne, style, poignees
           ...focusContourInterieur,
         }}
       >
-        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', py: '8px' }}>
-          <Typography variant="corps-fort" sx={{ color: faite ? 'muted' : 'ink', transition: transitionDouce('color', DOUX.fondu), ...sansMouvement() }}>
+        <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', py: '8px' }}>
+          <Texte variant="corps-fort" sx={{ color: faite ? 'muted' : 'ink', transition: transitionDouce('color', DOUX.fondu), ...sansMouvement() }}>
             {/* Trait dessiné par un fond d'une ligne de haut, qui s'allonge sur chaque ligne du titre. */}
-            <Box component="span" sx={{
+            <Boite component="span" sx={{
               backgroundImage: 'linear-gradient(currentColor, currentColor)',
               backgroundRepeat: 'no-repeat',
               backgroundPosition: '0 56%',
@@ -56,18 +58,18 @@ const LigneTache = ({ tache, faite, premiere, fantome, refLigne, style, poignees
               ...sansMouvement(),
             }}>
               {tache.title}
-            </Box>
-          </Typography>
-          {sous && <Typography variant="secondaire" sx={{ color: 'muted' }}>{sous}</Typography>}
-        </Box>
+            </Boite>
+          </Texte>
+          {sous && <Texte variant="secondaire" sx={{ color: 'muted' }}>{sous}</Texte>}
+        </Boite>
         {tache.fixed && !faite && (
-          <Box component="span" sx={{ color: 'muted', display: 'flex' }}>
+          <Boite component="span" sx={{ color: 'muted', display: 'flex' }}>
             <Epingle taille={16} titre="Jour fixe" />
-          </Box>
+          </Boite>
         )}
         <Points points={pointsDe(tache)} attenue={faite} />
-      </ButtonBase>
-    </Box>
+      </Appuyable>
+    </Boite>
   )
 }
 

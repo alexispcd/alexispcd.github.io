@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space, textStyles } from '../../../../styles/tokens'
 import Carte from '../../../../ui/Carte'
 import LigneSaisie from '../../../../ui/LigneSaisie'
@@ -10,6 +9,8 @@ import { formatDistance, formatGoalTime } from '../../constants'
 import { todayISODate } from '../draft'
 import EnTeteEtape from './EnTeteEtape'
 import ChoixDate from './ChoixDate'
+import Boite from '../../../../ui/Boite'
+import Texte from '../../../../ui/Texte'
 
 /** « 10 km · dim 12 avr 2026 ». */
 const sousLigneCourse = (r) => [formatDistance(r.distance_m), formatShortDayAnnee(r.date)].filter(Boolean).join(' · ')
@@ -70,10 +71,10 @@ const AjoutCourse = ({ course, setCourse }) => {
         lignes={[{ libelle: 'Valider', onClick: () => changer({ timeSec: temps }) }]}
         fermerLibelle="Annuler"
       >
-        <Box sx={{ display: 'flex', flexDirection: 'column', pt: space[16] }}>
-          <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700, px: space[16] }}>Ton temps</Typography>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', pt: space[16] }}>
+          <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700, px: space[16] }}>Ton temps</Texte>
           <RouesDuree sansCarte libelle="Ton temps" secondes={temps} onChange={setTemps} />
-        </Box>
+        </Boite>
       </FeuilleFlottante>
     </>
   )

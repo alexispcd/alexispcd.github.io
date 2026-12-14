@@ -1,17 +1,20 @@
 import { useState, useEffect } from 'react'
 import { useParams, useLocation } from 'react-router-dom'
-import { Box, IconButton, Typography, Button, Divider, Chip } from '@mui/material'
-import Star from '@mui/icons-material/Star'
-import StarBorder from '@mui/icons-material/StarBorder'
-import OpenInNew from '@mui/icons-material/OpenInNew'
-import AutoAwesome from '@mui/icons-material/AutoAwesome'
-import { useTheme } from '@mui/material/styles'
 import FicheView from './FicheView'
 import supabase from '../../lib/supabase'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import BarreAttente from '../../ui/BarreAttente'
+import Boite from '../../ui/Boite'
+import Bouton from '../../ui/Bouton'
+import BoutonIcone from '../../ui/BoutonIcone'
+import Carte from '../../ui/Carte'
+import Page from '../../ui/Page'
+import Pastille from '../../ui/Pastille'
+import Texte from '../../ui/Texte'
+import { Etincelles, Etoile, LienExterne } from '../../ui/Icones'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import { space } from '../../styles/tokens'
 
 const formatDate = (iso) => {
   const d = new Date(iso)
@@ -21,7 +24,6 @@ const formatDate = (iso) => {
 const ArticleDetail = () => {
   const { articleId } = useParams()
   const { state } = useLocation()
-  const theme = useTheme()
 
   const [article, setArticle] = useState(state?.article ?? null)
   const [loading, setLoading] = useState(!state?.article)
@@ -78,7 +80,7 @@ const ArticleDetail = () => {
       })
     } catch (err) {
       console.error('Summarize error:', err)
-      setSummarizeError('Erreur lors de la génération. Réessayer ?')
+      setSummarizeError('La fiche n\'a pas pu être générée. Réessaie.')
     } finally {
       setSummarizing(false)
     }
@@ -86,141 +88,70 @@ const ArticleDetail = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
   if (!article) {
     return (
-      <Box sx={{ px: 2, pt: `calc(${HAUT_BARRE} + 16px)` }}>
-        <Typography color="text.secondary">Article introuvable.</Typography>
-      </Box>
+      <Page>
+        <Carte sx={{ gap: space[4] }}>
+          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>Article introuvable</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>Cet article n&apos;existe plus.</Texte>
+        </Carte>
+      </Page>
     )
   }
 
   return (
-    <Box sx={{ height: '100%', bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: HAUT_BARRE }}>
-      {/* Barre source + favori */}
-      <Box sx={{
-        display: 'flex', alignItems: 'center', gap: 1,
-        px: 2, py: 1.5,
-        flexShrink: 0,
-        bgcolor: 'background.default',
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-      }}>
-        <Typography
-          variant="body2"
-          fontWeight={600}
-          sx={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-        >
-          {article.source}
-        </Typography>
-        <IconButton
-          size="small"
-          onClick={handleToggleFavorite}
-          sx={{ color: article.is_favorite ? 'warning.main' : 'text.disabled' }}
-        >
-          {article.is_favorite ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
-        </IconButton>
-      </Box>
-
-      {/* Content */}
-      <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 3, pb: 5 }}>
-        <Typography variant="h6" fontWeight={700} lineHeight={1.35} mb={1.5}>
-          {article.title}
-        </Typography>
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, flexWrap: 'wrap' }}>
-          <Typography variant="caption" color="text.secondary">
-            {formatDate(article.published_at)}
-          </Typography>
-          {article.tags?.map(tag => (
-            <Chip
-              key={tag}
-              label={tag}
-              size="small"
-              sx={{
-                height: 18,
-                fontSize: '0.6rem',
-                bgcolor: theme.palette.primary.light,
-                color: theme.palette.primary.main,
-                border: 'none',
-              }}
-            />
-          ))}
-        </Box>
-
-        <Button
-          variant="outlined"
-          size="small"
-          endIcon={<OpenInNew sx={{ fontSize: '14px !important' }} />}
-          href={article.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          component="a"
-          sx={{ textTransform: 'none', mb: 3, fontSize: '0.8rem' }}
-        >
-          Ouvrir l'article
-        </Button>
-
-        <Divider sx={{ mb: 3 }} />
-
-        {article.summary ? (
-          <FicheView article={article} onUpdateNote={handleUpdateNote} />
-        ) : (
-          <Box sx={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            gap: 2, py: 4, textAlign: 'center',
-          }}>
-            <Box sx={{
-              width: 48, height: 48, borderRadius: 3,
-              bgcolor: theme.palette.primary.light,
-              color: theme.palette.primary.main,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <AutoAwesome />
-            </Box>
-            <Box>
-              <Typography variant="body2" fontWeight={600} mb={0.5}>
-                Générer une fiche
-              </Typography>
-              <Typography variant="caption" color="text.secondary" display="block">
-                Résumé, points clés et thèmes suggérés par Mistral
-              </Typography>
-            </Box>
-            {summarizeError && (
-              <Typography variant="caption" color="error.main">
-                {summarizeError}
-              </Typography>
-            )}
-            {attenteResume.visible
-              ? (
-                <BarreAttente
-                  place="barre"
-                  phrase="Résumé de l'article"
-                  duree={DUREES.resumeArticle}
-                  {...attenteResume}
-                  sx={{ width: '100%' }}
-                />
-              )
-              : (
-                <Button
-                  variant="contained"
-                  size="small"
-                  onClick={handleSummarize}
-                  startIcon={<AutoAwesome sx={{ fontSize: '16px !important' }} />}
-                  sx={{ textTransform: 'none', borderRadius: 2 }}
-                >
-                  Résumer avec Mistral
-                </Button>
-              )}
-          </Box>
+    <Page gap={space[12]}>
+      {/* En-tête : source, date, titre, thèmes, favori et lien. */}
+      <Carte sx={{ gap: space[12] }}>
+        <Boite sx={{ display: 'flex', alignItems: 'flex-start', gap: space[12] }}>
+          <Boite sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
+            <Texte variant="legende" sx={{ color: 'muted' }}>{article.source} · {formatDate(article.published_at)}</Texte>
+            <Texte variant="titre-section" component="h2">{article.title}</Texte>
+          </Boite>
+          <BoutonIcone
+            label={article.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            aria-pressed={Boolean(article.is_favorite)}
+            onClick={handleToggleFavorite}
+            sx={{ flexShrink: 0, mt: `-${space[8]}`, mr: `-${space[8]}` }}
+          >
+            <Etoile pleine={article.is_favorite} taille={20} />
+          </BoutonIcone>
+        </Boite>
+        {article.tags?.length > 0 && (
+          <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+            {article.tags.map((tag) => <Pastille key={tag} variante="contour">{tag}</Pastille>)}
+          </Boite>
         )}
-      </Box>
-    </Box>
+        <Bouton variante="chip" pleineLargeur href={article.url} target="_blank" rel="noopener noreferrer" sx={{ gap: space[8] }}>
+          Ouvrir l&apos;article
+          <LienExterne taille={16} />
+        </Bouton>
+      </Carte>
+
+      {article.summary ? (
+        <FicheView article={article} onUpdateNote={handleUpdateNote} />
+      ) : (
+        <Carte sx={{ gap: space[12] }}>
+          <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+            <Etincelles taille={20} />
+            <Texte variant="corps-fort">Générer une fiche</Texte>
+          </Boite>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
+            Résumé, points clés et thèmes suggérés par Mistral.
+          </Texte>
+          {summarizeError && <Texte variant="secondaire">{summarizeError}</Texte>}
+          {attenteResume.visible
+            ? <BarreAttente place="barre" phrase="Résumé de l'article" duree={DUREES.resumeArticle} {...attenteResume} />
+            : <Bouton variante="ink" pleineLargeur onClick={handleSummarize}>Résumer avec Mistral</Bouton>}
+        </Carte>
+      )}
+    </Page>
   )
 }
 

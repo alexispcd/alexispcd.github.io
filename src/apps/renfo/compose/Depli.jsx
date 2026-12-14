@@ -1,8 +1,9 @@
-import { Box, Collapse } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { DURATION, EASE, transition } from '../../../styles/motion'
 import { sansMouvement } from '../../../ui/appui'
 import { useReduireAnimations } from '../../../ui/useReduireAnimations'
+import Repli from '../../../ui/Repli'
+import Boite from '../../../ui/Boite'
 
 // Fondu d'une ligne qui arrive (ajout) : la hauteur s'ouvre, le contenu apparaît.
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
@@ -17,15 +18,14 @@ const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 const Depli = ({ ouvert, appear = false, onExited, children }) => {
   const reduire = useReduireAnimations()
   return (
-    <Collapse
-      in={ouvert}
+    <Repli
+      ouvert={ouvert}
       appear={appear}
       timeout={reduire ? 0 : { enter: DURATION.open, exit: DURATION.close }}
       easing={EASE}
       onExited={onExited}
-      unmountOnExit
     >
-      <Box
+      <Boite
         sx={{
           opacity: ouvert ? 1 : 0,
           transition: transition('opacity', ouvert ? DURATION.open : DURATION.close),
@@ -34,8 +34,8 @@ const Depli = ({ ouvert, appear = false, onExited, children }) => {
         }}
       >
         {children}
-      </Box>
-    </Collapse>
+      </Boite>
+    </Repli>
   )
 }
 

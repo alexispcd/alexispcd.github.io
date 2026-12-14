@@ -1,7 +1,8 @@
-import { Box, ButtonBase } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, avecRetour, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
 
 /**
  * Choix exclusif entre 2 à 4 options courtes. Conteneur chip, marge 4 px,
@@ -17,7 +18,7 @@ const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
   const opts = options.map((o) => (typeof o === 'object' ? o : { valeur: o, libelle: o }))
   const index = opts.findIndex((o) => o.valeur === valeur)
   return (
-    <Box
+    <Boite
       role="group"
       aria-label={label}
       sx={{
@@ -31,7 +32,7 @@ const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
       }}
     >
       {index >= 0 && (
-        <Box
+        <Boite
           aria-hidden="true"
           sx={{
             position: 'absolute',
@@ -52,7 +53,7 @@ const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
       {opts.map((opt) => {
         const choisie = opt.valeur === valeur
         return (
-          <ButtonBase
+          <Appuyable
             key={opt.valeur}
             aria-pressed={choisie}
             onClick={() => onChange?.(opt.valeur)}
@@ -72,10 +73,10 @@ const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
             }}
           >
             {opt.libelle}
-          </ButtonBase>
+          </Appuyable>
         )
       })}
-    </Box>
+    </Boite>
   )
 }
 

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
-import { InputBase, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import Page from '../ui/Page'
@@ -15,6 +14,8 @@ import { useAction } from '../ui/useAction'
 import EnTete from './EnTete'
 import { aujourdhuiLocal, libelleRecurrence } from './jours'
 import { creerRecurrence } from './donnees'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 const champ = {
   ...textStyles.corps, fontSize: '16px', bgcolor: 'chip', borderRadius: radius.inner,
@@ -34,7 +35,7 @@ const EFFORTS = [
 ]
 
 const Etiquette = ({ children, htmlFor }) => (
-  <Typography variant="etiquette" component="label" htmlFor={htmlFor} sx={{ color: 'muted' }}>{children}</Typography>
+  <Texte variant="etiquette" component="label" htmlFor={htmlFor} sx={{ color: 'muted' }}>{children}</Texte>
 )
 
 /** Nouvelle tâche récurrente : créée à chaque échéance par le passage de la nuit. */
@@ -89,7 +90,7 @@ const RecurrencePage = () => {
       <EnTete titre="Tâche récurrente" onBack={retour} />
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="recurrence-titre">Quoi</Etiquette>
-        <InputBase
+        <Champ
           id="recurrence-titre"
           value={saisie.title}
           onChange={(e) => changer({ title: e.target.value.slice(0, 200) })}
@@ -115,7 +116,7 @@ const RecurrencePage = () => {
 
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="recurrence-debut">Première fois</Etiquette>
-        <InputBase
+        <Champ
           id="recurrence-debut"
           type="date"
           value={saisie.debut}
@@ -123,9 +124,9 @@ const RecurrencePage = () => {
           onChange={(e) => changer({ debut: e.target.value })}
           sx={champ}
         />
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>
           Chaque fois, la tâche est créée avec cette date pour échéance.
-        </Typography>
+        </Texte>
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>

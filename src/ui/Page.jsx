@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { Box } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { arriveeEnAvant } from '../lib/viewTransition'
 import { EASE } from '../styles/motion'
@@ -9,6 +8,7 @@ import { REBOND, useTirerActualiser } from './useTirerActualiser'
 import ActualiserBarre from './ActualiserBarre'
 import ZoneDefilement from './ZoneDefilement'
 import GrandTitre from './GrandTitre'
+import Boite from './Boite'
 
 // Arrivée en cascade (choix d'Alexis du 14 décembre 2026, E3) : sur une page ouverte
 // vers l'avant, le grand titre puis chaque bloc montent de 10 px en fondu, 45 ms
@@ -61,7 +61,7 @@ const Page = ({
       />
     )}
     <ZoneDefilement ref={brancherZone}>
-      <Box
+      <Boite
         sx={{
           flex: '1 0 auto',
           // Avec le tirage, un pixel de plus que la zone : elle rebondit toujours, même courte.
@@ -78,7 +78,7 @@ const Page = ({
       >
         {!sansBarre && !sansTitre && <GrandTitre sx={gap === 0 ? { mb: space[16] } : undefined} />}
         {children}
-      </Box>
+      </Boite>
       {bas}
     </ZoneDefilement>
     </>

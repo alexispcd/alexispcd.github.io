@@ -1,7 +1,8 @@
-import { Box, Typography } from '@mui/material'
 import { size, space } from '../../../styles/tokens'
 import BoutonIcone from '../../../ui/BoutonIcone'
 import { TroisPoints } from '../../../ui/Icones'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 /**
  * En-tête du player : titre de la séance, temps écoulé dessous, trois points à droite
@@ -9,20 +10,20 @@ import { TroisPoints } from '../../../ui/Icones'
  * Sans `onMenu`, pas de trois points.
  */
 const EnTetePlayer = ({ titre, temps, onMenu, children }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: space[16], minHeight: size.cible, flexShrink: 0 }}>
-    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: children ? '0 1 auto' : '1 1 auto' }}>
-      <Typography variant="corps-fort" noWrap>{titre}</Typography>
+  <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[16], minHeight: size.cible, flexShrink: 0 }}>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: children ? '0 1 auto' : '1 1 auto' }}>
+      <Texte variant="corps-fort" noWrap>{titre}</Texte>
       {temps && (
-        <Typography variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{temps}</Typography>
+        <Texte variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{temps}</Texte>
       )}
-    </Box>
-    {children && <Box sx={{ flex: '1 1 0', minWidth: 0 }}>{children}</Box>}
+    </Boite>
+    {children && <Boite sx={{ flex: '1 1 0', minWidth: 0 }}>{children}</Boite>}
     {onMenu && (
       <BoutonIcone label="Son, plan, quitter" onClick={onMenu} sx={{ mr: '-10px' }}>
         <TroisPoints taille={22} />
       </BoutonIcone>
     )}
-  </Box>
+  </Boite>
 )
 
 export default EnTetePlayer

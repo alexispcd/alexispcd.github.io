@@ -1,7 +1,7 @@
-import { Box } from '@mui/material'
 import { border, radius } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { sansMouvement } from './appui'
+import Boite from './Boite'
 
 // Toutes les formes sont superposées : on passe de l'une à l'autre par un fondu de
 // 150 ms, sauf le disque de « faite » qui grandit depuis le centre (220 ms) et se
@@ -27,14 +27,14 @@ const MarqueSeance = ({ etat = 'aFaire', zone = 'facile', label, sx }) => {
   const faite = etat === 'faite'
   const cercle = faite || etat === 'aFaire' || etat === 'sautee'
   return (
-    <Box
+    <Boite
       component="span"
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       sx={{ position: 'relative', display: 'inline-block', flexShrink: 0, width: '10px', height: '10px', ...sx }}
     >
-      <Box component="span" sx={{ ...calque(cercle), inset: 0, borderRadius: radius.pill, border: `${border.contour} solid`, borderColor: couleur }} />
-      <Box component="span" sx={{ ...calque(etat === 'adaptee'), inset: 0, borderRadius: radius.pill, border: `${border.contour} dashed`, borderColor: couleur }} />
-      <Box
+      <Boite component="span" sx={{ ...calque(cercle), inset: 0, borderRadius: radius.pill, border: `${border.contour} solid`, borderColor: couleur }} />
+      <Boite component="span" sx={{ ...calque(etat === 'adaptee'), inset: 0, borderRadius: radius.pill, border: `${border.contour} dashed`, borderColor: couleur }} />
+      <Boite
         component="span"
         sx={{
           position: 'absolute',
@@ -46,7 +46,7 @@ const MarqueSeance = ({ etat = 'aFaire', zone = 'facile', label, sx }) => {
           ...sansMouvement(),
         }}
       />
-      <Box
+      <Boite
         component="span"
         sx={{
           ...calque(etat === 'sautee'),
@@ -59,9 +59,9 @@ const MarqueSeance = ({ etat = 'aFaire', zone = 'facile', label, sx }) => {
           transform: 'rotate(-45deg)',
         }}
       />
-      <Box component="span" sx={{ ...calque(etat === 'aucune'), top: '3px', left: '3px', width: '4px', height: '4px', borderRadius: radius.pill, bgcolor: 'track' }} />
-      <Box component="span" sx={{ ...calque(etat === 'course'), top: '1px', left: '1px', width: '8px', height: '8px', bgcolor: 'ink', transform: 'rotate(45deg)' }} />
-    </Box>
+      <Boite component="span" sx={{ ...calque(etat === 'aucune'), top: '3px', left: '3px', width: '4px', height: '4px', borderRadius: radius.pill, bgcolor: 'track' }} />
+      <Boite component="span" sx={{ ...calque(etat === 'course'), top: '1px', left: '1px', width: '8px', height: '8px', bgcolor: 'ink', transform: 'rotate(45deg)' }} />
+    </Boite>
   )
 }
 

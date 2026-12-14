@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
 import Bouton from '../ui/Bouton'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { Alerte } from '../ui/Icones'
@@ -9,6 +8,10 @@ import { DURATION, avecRetour } from '../styles/motion'
 import { majuscule } from './plats'
 import { UNITES, connuDe, lireQuantite, lireSaisie, suggestions } from './courses'
 import { champ, titreFeuille } from './styles'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 const pastille = (actif) => ({
   ...textStyles['corps-fort'], fontSize: 14, minHeight: size.cible, px: space[12], borderRadius: radius.inner,
@@ -16,10 +19,10 @@ const pastille = (actif) => ({
 })
 
 const Erreur = ({ children }) => (
-  <Typography role="alert" variant="corps-fort" sx={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: '6px' }}>
+  <Texte role="alert" variant="corps-fort" sx={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: '6px' }}>
     <Alerte taille={18} />
     {children}
-  </Typography>
+  </Texte>
 )
 
 /**
@@ -82,10 +85,10 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
 
   return (
     <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler">
-      <Typography variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
-        <Box sx={{ display: 'flex', gap: '6px' }}>
-          <InputBase
+      <Texte variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Texte>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
+        <Boite sx={{ display: 'flex', gap: '6px' }}>
+          <Champ
             value={nom}
             onChange={(e) => suivreNom(e.target.value)}
             onBlur={decouper}
@@ -94,14 +97,14 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
             inputProps={{ 'aria-label': 'Article', autoCapitalize: 'sentences', enterKeyHint: 'done' }}
             sx={{ ...champ, flex: 1, width: 'auto', minWidth: 0 }}
           />
-          <InputBase
+          <Champ
             value={quantite}
             onChange={(e) => setQuantite(e.target.value)}
             placeholder="Qté"
             inputProps={{ 'aria-label': 'Quantité', inputMode: 'decimal', style: { textAlign: 'center' } }}
             sx={{ ...champ, width: 60, px: space[4], flexShrink: 0 }}
           />
-          <Box
+          <Boite
             component="select"
             value={unite}
             onChange={(e) => setUnite(e.target.value)}
@@ -112,13 +115,13 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
             }}
           >
             {UNITES.map((u) => <option key={u} value={u}>{u}</option>)}
-          </Box>
-        </Box>
+          </Boite>
+        </Boite>
         {erreur === 'nom' && !nom.trim() && <Erreur>Indique l’article.</Erreur>}
         {propositions.length > 0 && (
-          <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <Boite sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {propositions.map((c) => (
-              <ButtonBase
+              <Appuyable
                 key={c.name_key}
                 onClick={() => { setNom(c.name); setRayon(c.aisle_id); setAuto(true); setErreur(null) }}
                 sx={{
@@ -127,17 +130,17 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
                 }}
               >
                 {c.name}
-              </ButtonBase>
+              </Appuyable>
             ))}
-          </Box>
+          </Boite>
         )}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Typography variant="etiquette" sx={{ color: 'muted' }}>Rayon</Typography>
-          {auto && rayon && <Typography variant="legende" sx={{ color: 'muted' }}>Rayon habituel</Typography>}
-        </Box>
-        <Box role="radiogroup" aria-label="Rayon" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+        <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Texte variant="etiquette" sx={{ color: 'muted' }}>Rayon</Texte>
+          {auto && rayon && <Texte variant="legende" sx={{ color: 'muted' }}>Rayon habituel</Texte>}
+        </Boite>
+        <Boite role="radiogroup" aria-label="Rayon" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
           {rayons.map((r) => (
-            <ButtonBase
+            <Appuyable
               key={r.id}
               role="radio"
               aria-checked={rayon === r.id}
@@ -145,9 +148,9 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
               sx={{ ...pastille(rayon === r.id), transition: avecRetour(`background-color ${DURATION.fade}ms, color ${DURATION.fade}ms`) }}
             >
               {r.name}
-            </ButtonBase>
+            </Appuyable>
           ))}
-        </Box>
+        </Boite>
         {erreur === 'rayon' && !rayon && <Erreur>Choisis un rayon.</Erreur>}
         <Bouton
           pleineLargeur
@@ -162,7 +165,7 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
             Supprimer l’article
           </Bouton>
         )}
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

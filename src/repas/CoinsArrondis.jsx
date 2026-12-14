@@ -1,5 +1,5 @@
-import { Box } from '@mui/material'
 import { radius } from '../styles/tokens'
+import Boite from '../ui/Boite'
 
 const coin = (cote) => ({
   position: 'absolute', top: 0, [cote]: 0, width: radius.card, height: radius.card,
@@ -14,10 +14,10 @@ const coin = (cote) => ({
  * Le parent est positionné ; `sx` place la bande (haut, marges des côtés).
  */
 const CoinsArrondis = ({ sx }) => (
-  <Box aria-hidden sx={{ position: 'absolute', left: 0, right: 0, height: radius.card, pointerEvents: 'none', zIndex: 2, ...sx }}>
-    <Box sx={coin('left')} />
-    <Box sx={coin('right')} />
-  </Box>
+  <Boite aria-hidden sx={{ position: 'absolute', left: 0, right: 0, height: radius.card, pointerEvents: 'none', zIndex: 2, ...sx }}>
+    <Boite sx={coin('left')} />
+    <Boite sx={coin('right')} />
+  </Boite>
 )
 
 export default CoinsArrondis

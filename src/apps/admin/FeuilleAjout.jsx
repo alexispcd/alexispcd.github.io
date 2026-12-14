@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, InputBase, Typography } from '@mui/material'
 import { border, radius, size, space, textStyles } from '../../styles/tokens'
 import FeuilleFlottante from '../../ui/FeuilleFlottante'
 import LigneSaisie from '../../ui/LigneSaisie'
@@ -7,6 +6,9 @@ import Bouton from '../../ui/Bouton'
 import Apparition from '../../ui/Apparition'
 import { assignableModules } from '../registry'
 import { emailValide } from './comptes'
+import Boite from '../../ui/Boite'
+import Champ from '../../ui/Champ'
+import Texte from '../../ui/Texte'
 
 const filetHaut = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 
@@ -50,11 +52,11 @@ const FeuilleAjout = ({ ouverte, saisie, onSaisie, onInviter, onFermer }) => {
 
   return (
     <FeuilleFlottante ouverte={ouverte} onFermer={() => { setEssai(false); onFermer() }} libelleAria="Ajouter un compte" fermerLibelle="Annuler">
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], p: space[16], textAlign: 'left' }}>
-        <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Ajouter un compte</Typography>
-        <Box component="label" sx={champSx}>
-          <Typography variant="etiquette" component="span" sx={{ color: 'muted' }}>E-mail</Typography>
-          <InputBase
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], p: space[16], textAlign: 'left' }}>
+        <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>Ajouter un compte</Texte>
+        <Boite component="label" sx={champSx}>
+          <Texte variant="etiquette" component="span" sx={{ color: 'muted' }}>E-mail</Texte>
+          <Champ
             type="email"
             value={saisie.email}
             onChange={(e) => onSaisie({ ...saisie, email: e.target.value })}
@@ -67,14 +69,14 @@ const FeuilleAjout = ({ ouverte, saisie, onSaisie, onInviter, onFermer }) => {
               '& input::placeholder': { color: 'var(--muted)', opacity: 1, fontWeight: 400 },
             }}
           />
-        </Box>
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>La personne reçoit un e-mail pour se connecter.</Typography>
-      </Box>
+        </Boite>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>La personne reçoit un e-mail pour se connecter.</Texte>
+      </Boite>
 
-      <Box sx={{ ...filetHaut, flexShrink: 0 }}>
-        <Typography variant="etiquette" component="h3" sx={{ display: 'block', color: 'muted', px: space[16], pt: space[12], pb: space[4] }}>
+      <Boite sx={{ ...filetHaut, flexShrink: 0 }}>
+        <Texte variant="etiquette" component="h3" sx={{ display: 'block', color: 'muted', px: space[16], pt: space[12], pb: space[4] }}>
           Modules
-        </Typography>
+        </Texte>
         {assignableModules().map((m) => (
           <LigneSaisie
             key={m.id}
@@ -84,16 +86,16 @@ const FeuilleAjout = ({ ouverte, saisie, onSaisie, onInviter, onFermer }) => {
             onClick={() => basculer(m.id)}
           />
         ))}
-      </Box>
+      </Boite>
 
-      <Box sx={{ ...filetHaut, p: space[16], flexShrink: 0 }}>
+      <Boite sx={{ ...filetHaut, p: space[16], flexShrink: 0 }}>
         <Apparition ouvert={essai && !valide} sx={{ pb: space[8] }}>
-          <Typography variant="secondaire" sx={{ display: 'block', color: 'muted', textAlign: 'center' }}>
+          <Texte variant="secondaire" sx={{ display: 'block', color: 'muted', textAlign: 'center' }}>
             Saisis une adresse e-mail valide.
-          </Typography>
+          </Texte>
         </Apparition>
         <Bouton pleineLargeur onClick={inviter}>Inviter</Bouton>
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

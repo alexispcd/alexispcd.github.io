@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { radius, space } from '../styles/tokens'
 import { EASE } from '../styles/motion'
@@ -9,6 +8,8 @@ import CaseGlissable from './CaseGlissable'
 import CasePlacement from './CasePlacement'
 import { HAUTEUR_CASE, LignesRepas } from './CaseRepas'
 import { JOURS_PASSES, MOMENTS, cle, libelleJour, libelleRepas } from './menus'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 const ECART = 5
 // Colonne des jours assez large pour « Mer 16 » dans sa pastille, sur une ligne.
@@ -93,30 +94,30 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
       onDragEnd={fin}
       onDragCancel={annuler}
     >
-      <Box ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: espace }}>
+      <Boite ref={refDefiler} sx={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: espace }}>
         {/* La carte défile avec la grille et finit au-dessus de la barre d'onglets. */}
-        <Box sx={{ bgcolor: 'surface', borderRadius: radius.card, px: space[12], pb: space[12] }}>
-        <Box sx={{
+        <Boite sx={{ bgcolor: 'surface', borderRadius: radius.card, px: space[12], pb: space[12] }}>
+        <Boite sx={{
           position: 'sticky', top: 0, zIndex: 1, bgcolor: 'surface', display: 'grid', gridTemplateColumns: COLONNES,
           gap: `${ECART}px`, pt: space[12], pb: `${ECART}px`,
         }}>
           <span />
-          <Typography variant="etiquette" sx={{ color: 'muted' }}>Midi</Typography>
-          <Typography variant="etiquette" sx={{ color: 'muted' }}>Soir</Typography>
-        </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: COLONNES, gap: `${ECART}px`, alignItems: 'center' }}>
+          <Texte variant="etiquette" sx={{ color: 'muted' }}>Midi</Texte>
+          <Texte variant="etiquette" sx={{ color: 'muted' }}>Soir</Texte>
+        </Boite>
+        <Boite sx={{ display: 'grid', gridTemplateColumns: COLONNES, gap: `${ECART}px`, alignItems: 'center' }}>
           {jours.map((j, i) => {
             const passe = i < JOURS_PASSES
             return (
-              <Box key={j} sx={{ display: 'contents' }}>
-                <Typography variant="legende" sx={{ fontWeight: 700, color: passe ? 'muted' : 'ink', opacity: passe ? 0.45 : 1 }}>
-                  <Box
+              <Boite key={j} sx={{ display: 'contents' }}>
+                <Texte variant="legende" sx={{ fontWeight: 700, color: passe ? 'muted' : 'ink', opacity: passe ? 0.45 : 1 }}>
+                  <Boite
                     component="span"
                     sx={{ display: 'inline-block', whiteSpace: 'nowrap', ...(j === jour ? { px: '6px', py: '2px', borderRadius: '8px', bgcolor: 'ink', color: 'on-ink' } : {}) }}
                   >
                     {libelleJour(j)}
-                  </Box>
-                </Typography>
+                  </Boite>
+                </Texte>
                 {MOMENTS.map((m) => {
                   const c = cle(j, m)
                   const creneau = index[c]
@@ -124,7 +125,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
                   const dehors = Boolean(creneau?.eaten_out)
                   if (placement) {
                     return (
-                      <Box key={c} sx={{ minWidth: 0 }}>
+                      <Boite key={c} sx={{ minWidth: 0 }}>
                         <CasePlacement
                           libelle={libelleRepas(c)}
                           parts={placement.alloc[c] ?? 0}
@@ -135,11 +136,11 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
                           onPlus={() => placement.onPlus(c)}
                           onMoins={() => placement.onMoins(c)}
                         />
-                      </Box>
+                      </Boite>
                     )
                   }
                   return (
-                    <Box key={c} sx={{ minWidth: 0, opacity: passe && glisse !== c ? 0.45 : 1 }}>
+                    <Boite key={c} sx={{ minWidth: 0, opacity: passe && glisse !== c ? 0.45 : 1 }}>
                       <CaseGlissable
                         id={c}
                         attrapable={!deplacement && (lignes.length > 0 || dehors)}
@@ -152,21 +153,21 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
                         eclair={eclairs.includes(c) || Boolean(creneau && surbrillance[`creneau:${creneau.id}`])}
                         onClick={() => toucher(c)}
                       />
-                    </Box>
+                    </Boite>
                   )
                 })}
-              </Box>
+              </Boite>
             )
           })}
-        </Box>
-        </Box>
-      </Box>
+        </Boite>
+        </Boite>
+      </Boite>
       <DragOverlay
         dropAnimation={animationRetour(retour && !reduire)}
         zIndex={1150}
       >
         {glisse && (
-          <Box sx={{
+          <Boite sx={{
             height: HAUTEUR_CASE, borderRadius: radius.inner, px: space[8], py: space[4], bgcolor: 'surface', color: 'ink',
             display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1px', textAlign: 'left',
             transform: TRANSFORM_SOULEVE,
@@ -174,7 +175,7 @@ const GrilleMenus = ({ jours, index, jour, deplacement, placement, surbrillance 
             animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
           }}>
             <LignesRepas lignes={lignesDe(index[glisse])} dehors={Boolean(index[glisse]?.eaten_out)} />
-          </Box>
+          </Boite>
         )}
       </DragOverlay>
     </DndContext>

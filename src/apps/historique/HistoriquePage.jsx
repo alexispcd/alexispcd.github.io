@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import ZoneDefilement from '../../ui/ZoneDefilement'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import GrandTitre from '../../ui/GrandTitre'
@@ -19,6 +18,9 @@ import { todayISO } from '../training/constants'
 import { construireFrise } from './frise'
 import { useAuRetour } from '../../ui/useAuRetour'
 import { usePositionDefilement } from '../../ui/usePositionDefilement'
+import Boite from '../../ui/Boite'
+import Appuyable from '../../ui/Appuyable'
+import Texte from '../../ui/Texte'
 
 const GRILLE = { display: 'grid', gridTemplateColumns: '52px 10px minmax(0, 1fr)', columnGap: space[12] }
 const COLONNE_RAIL = { display: 'flex', flexDirection: 'column', alignItems: 'center' }
@@ -27,7 +29,7 @@ const FILET = { display: 'block', height: border.filet, alignSelf: 'center', bgc
 
 // Rail de 2 px sous la marque, jusqu'à la ligne suivante ; coupé avant un mois et en bas.
 const Rail = ({ fin }) => (
-  <Box
+  <Boite
     component="span"
     aria-hidden="true"
     sx={{ flex: '1 1 0', width: border.contour, minHeight: space[8], borderRadius: radius.pill, bgcolor: fin ? 'transparent' : 'line' }}
@@ -35,13 +37,13 @@ const Rail = ({ fin }) => (
 )
 
 const ColonneDate = ({ texte, aujourdhui }) => (
-  <Typography
+  <Texte
     variant="legende"
     component="span"
     sx={{ pt: '1px', fontVariantNumeric: 'tabular-nums', color: aujourdhui ? 'ink' : 'muted', fontWeight: aujourdhui ? 700 : 400 }}
   >
     {texte ?? ''}
-  </Typography>
+  </Texte>
 )
 
 const MARQUE = {
@@ -50,14 +52,14 @@ const MARQUE = {
 }
 
 /** Contenu d'une séance ou du jalon de course : titre, chiffres, légende. */
-const Texte = ({ e }) => (
+const ContenuSeance = ({ e }) => (
   <>
-    <Typography variant="corps-fort" component="span">{e.titre}</Typography>
+    <Texte variant="corps-fort" component="span">{e.titre}</Texte>
     {e.chiffres && (
-      <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{e.chiffres}</Typography>
+      <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{e.chiffres}</Texte>
     )}
     {e.legende && (
-      <Typography variant="legende" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{e.legende}</Typography>
+      <Texte variant="legende" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{e.legende}</Texte>
     )}
   </>
 )
@@ -66,41 +68,41 @@ const Ligne = ({ e, onOuvrir }) => {
   if (e.type === 'mois') return null
   if (e.type === 'filet') {
     return (
-      <Box sx={GRILLE}>
-        <Box component="span" sx={FILET} />
-        <Box component="span" sx={COLONNE_RAIL}><Rail fin={e.finRail} /></Box>
-        <Box component="span" sx={FILET} />
-      </Box>
+      <Boite sx={GRILLE}>
+        <Boite component="span" sx={FILET} />
+        <Boite component="span" sx={COLONNE_RAIL}><Rail fin={e.finRail} /></Boite>
+        <Boite component="span" sx={FILET} />
+      </Boite>
     )
   }
   if (e.type === 'debut') {
     return (
-      <Box sx={GRILLE}>
+      <Boite sx={GRILLE}>
         <span />
-        <Box component="span" sx={COLONNE_RAIL}><Rail fin={e.finRail} /></Box>
-        <Box sx={CORPS}>
-          <Typography variant="etiquette" component="span" sx={{ color: 'muted', textTransform: 'uppercase' }}>{e.texte}</Typography>
-        </Box>
-      </Box>
+        <Boite component="span" sx={COLONNE_RAIL}><Rail fin={e.finRail} /></Boite>
+        <Boite sx={CORPS}>
+          <Texte variant="etiquette" component="span" sx={{ color: 'muted', textTransform: 'uppercase' }}>{e.texte}</Texte>
+        </Boite>
+      </Boite>
     )
   }
   const marque = e.type === 'seance' ? e.marque : MARQUE[e.type]
   return (
-    <Box sx={GRILLE}>
+    <Boite sx={GRILLE}>
       <ColonneDate texte={e.date} aujourdhui={e.aujourdhui} />
-      <Box component="span" sx={{ ...COLONNE_RAIL, pt: space[4], gap: space[4] }}>
+      <Boite component="span" sx={{ ...COLONNE_RAIL, pt: space[4], gap: space[4] }}>
         <MarqueSeance etat={marque.etat} zone={marque.zone} />
         <Rail fin={e.finRail} />
-      </Box>
-      <Box sx={CORPS}>
+      </Boite>
+      <Boite sx={CORPS}>
         {e.type === 'repos' && (
-          <Typography variant="secondaire" component="span" sx={{ display: 'block', color: 'muted' }}>Repos</Typography>
+          <Texte variant="secondaire" component="span" sx={{ display: 'block', color: 'muted' }}>Repos</Texte>
         )}
         {e.type === 'course' && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}><Texte e={e} /></Box>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}><ContenuSeance e={e} /></Boite>
         )}
         {e.type === 'seance' && (
-          <ButtonBase
+          <Appuyable
             onClick={() => onOuvrir(e.lien)}
             sx={{
               display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: space[2],
@@ -111,11 +113,11 @@ const Ligne = ({ e, onOuvrir }) => {
               ...focusContour,
             }}
           >
-            <Texte e={e} />
-          </ButtonBase>
+            <ContenuSeance e={e} />
+          </Appuyable>
         )}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 
@@ -163,9 +165,9 @@ const HistoriquePage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -173,7 +175,7 @@ const HistoriquePage = () => {
 
   if (chargement.status === 'error') {
     return (
-      <Box sx={haut}>
+      <Boite sx={haut}>
         <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger l'historique"
@@ -181,42 +183,42 @@ const HistoriquePage = () => {
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />
-      </Box>
+      </Boite>
     )
   }
   if (!frise) return null
 
   if (frise.vide) {
     return (
-      <Box sx={haut}>
+      <Boite sx={haut}>
         <Carte sx={{ gap: space[4], p: space[16] }}>
-          <Typography variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucune séance faite</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucune séance faite</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             Tes séances de course et de Renfo apparaîtront ici une fois validées.
-          </Typography>
+          </Texte>
         </Carte>
-      </Box>
+      </Boite>
     )
   }
 
   return (
     <ZoneDefilement ref={brancherPosition}>
-      <Box sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
+      <Boite sx={{ ...haut, pb: SPACE_BAS, display: 'flex', flexDirection: 'column' }}>
         <GrandTitre sx={{ mb: space[16] }} />
         {frise.elements.map((e, i) => (e.type === 'mois' ? (
-          <Box
+          <Boite
             key={e.cle}
             sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space[12], px: space[4], pt: i === 0 ? 0 : '6px', pb: space[12] }}
           >
-            <Typography variant="titre-section" component="h2">{e.titre}</Typography>
-            <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+            <Texte variant="titre-section" component="h2">{e.titre}</Texte>
+            <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
               {e.total}
-            </Typography>
-          </Box>
+            </Texte>
+          </Boite>
         ) : (
           <Ligne key={e.cle} e={e} onOuvrir={ouvrir} />
         )))}
-      </Box>
+      </Boite>
     </ZoneDefilement>
   )
 }

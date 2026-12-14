@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { useTitrePage } from './titrePage'
+import Boite from './Boite'
+import Texte from './Texte'
 
 // Fondu croisé (choix G d'Alexis du 14 décembre 2026, après le titre qui s'envolait) :
 // le grand titre s'efface en suivant le défilement pendant qu'il passe sous les boutons
@@ -94,14 +95,14 @@ const GrandTitre = ({ sx }) => {
 
   if (!aTitre) return null
   return (
-    <Box ref={ref} sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0, ...sx }}>
-      <Typography variant="titre-app" component="h1" sx={{ overflowWrap: 'anywhere' }}>
+    <Boite ref={ref} sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0, ...sx }}>
+      <Texte variant="titre-app" component="h1" sx={{ overflowWrap: 'anywhere' }}>
         {ctx.titre}
-      </Typography>
+      </Texte>
       {ctx.sousTitre && (
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>{ctx.sousTitre}</Typography>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>{ctx.sousTitre}</Texte>
       )}
-    </Box>
+    </Boite>
   )
 }
 

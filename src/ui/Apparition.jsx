@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Box, Collapse, Fade } from '@mui/material'
 import { DURATION, EASE } from '../styles/motion'
 import { useReduireAnimations } from './useReduireAnimations'
+import Boite from './Boite'
+import Repli from './Repli'
 
 /**
  * Texte ou bloc qui apparaît et disparaît sans faire sauter la mise en page : la
@@ -19,20 +20,14 @@ const Apparition = ({ ouvert, children, sx }) => {
   if (ouvert && children !== garde) setGarde(children)
 
   return (
-    <Collapse
-      in={ouvert}
+    <Repli
+      ouvert={ouvert}
       timeout={reduire ? 0 : { enter: DURATION.open, exit: DURATION.close }}
       easing={EASE}
-      unmountOnExit
+      fondu
     >
-      <Fade
-        in={ouvert}
-        timeout={reduire ? 0 : { enter: DURATION.open, exit: DURATION.close }}
-        easing={EASE}
-      >
-        <Box sx={sx}>{ouvert ? children : garde}</Box>
-      </Fade>
-    </Collapse>
+      <Boite sx={sx}>{ouvert ? children : garde}</Boite>
+    </Repli>
   )
 }
 

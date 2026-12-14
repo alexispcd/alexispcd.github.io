@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { Box, ButtonBase } from '@mui/material'
 import { focusContour } from '../ui/appui'
 import { useReduireAnimations } from '../ui/useReduireAnimations'
 import { space } from '../styles/tokens'
 import { EASE, RESSORT } from '../styles/motion'
 import { decalage, largeurPour, ouvreApres, partsBulles } from './balayage'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
 
 // Ressort du réglage « Retour en place », allongé pour un geste plus ample.
 const DUREE_RESSORT = 480
@@ -89,13 +90,13 @@ const LigneBalayable = ({ bulles, ouverte, onOuvrir, sortante = false, children 
   }
 
   return (
-    <Box sx={{
+    <Boite sx={{
       // Fond de la page derrière la ligne : la zone des bulles se détache de la ligne.
       position: 'relative', overflow: 'hidden', borderTop: '1px solid', borderColor: 'line', bgcolor: 'background.default',
       maxHeight: sortante ? 0 : 160, opacity: sortante ? 0 : 1,
       transition: sansAnim ? 'none' : `max-height ${DUREE_REPLI}ms ${EASE} 140ms, opacity 200ms ${EASE} 140ms`,
     }}>
-      <Box sx={{
+      <Boite sx={{
         position: 'absolute', top: 0, bottom: 0, right: 0, width: largeur, boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: space[8], pr: space[12],
       }}>
@@ -103,7 +104,7 @@ const LigneBalayable = ({ bulles, ouverte, onOuvrir, sortante = false, children 
           const k = n - 1 - i
           const lien = href ? { component: 'a', href, target: '_blank', rel: 'noopener' } : {}
           return (
-            <ButtonBase
+            <Appuyable
               key={label}
               aria-label={label}
               {...lien}
@@ -115,11 +116,11 @@ const LigneBalayable = ({ bulles, ouverte, onOuvrir, sortante = false, children 
               }}
             >
               {icone}
-            </ButtonBase>
+            </Appuyable>
           )
         })}
-      </Box>
-      <Box
+      </Boite>
+      <Boite
         {...ecouteurs}
         sx={{
           position: 'relative', bgcolor: 'surface', touchAction: 'pan-y',
@@ -130,8 +131,8 @@ const LigneBalayable = ({ bulles, ouverte, onOuvrir, sortante = false, children 
         }}
       >
         {children(garde)}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

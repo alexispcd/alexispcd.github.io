@@ -1,6 +1,7 @@
-import { Box, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import { useValeurAnimee } from './useValeurAnimee'
+import Boite from './Boite'
+import Texte from './Texte'
 
 // Valeur d'un plan passé : 17 px, graisse 700, tabulaire.
 const VALEUR_PETITE = { fontSize: textStyles['titre-barre'].fontSize, lineHeight: textStyles['titre-barre'].lineHeight, fontWeight: 700 }
@@ -15,19 +16,19 @@ const SANS_LARGEUR = { width: 0, minWidth: '100%' }
 const Cellule = ({ etiquette, valeur, nombre, formater = String, sous, petite, etiquetteSouple }) => {
   const anime = useValeurAnimee(nombre ?? 0)
   return (
-    <Box sx={{ bgcolor: 'surface', py: space[12], px: space[14], display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
-      <Typography variant="etiquette" noWrap sx={{ display: 'block', color: 'muted', ...(etiquetteSouple ? SANS_LARGEUR : {}) }}>
+    <Boite sx={{ bgcolor: 'surface', py: space[12], px: space[14], display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
+      <Texte variant="etiquette" noWrap sx={{ display: 'block', color: 'muted', ...(etiquetteSouple ? SANS_LARGEUR : {}) }}>
         {etiquette}
-      </Typography>
-      <Typography variant="chiffre" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...(petite ? VALEUR_PETITE : {}) }}>
+      </Texte>
+      <Texte variant="chiffre" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...(petite ? VALEUR_PETITE : {}) }}>
         {nombre != null ? formater(anime) : valeur}
-      </Typography>
+      </Texte>
       {sous && (
-        <Typography variant="secondaire" sx={{ color: 'muted', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        <Texte variant="secondaire" sx={{ color: 'muted', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
           {sous}
-        </Typography>
+        </Texte>
       )}
-    </Box>
+    </Boite>
   )
 }
 
@@ -41,7 +42,7 @@ const Cellule = ({ etiquette, valeur, nombre, formater = String, sous, petite, e
  *   largeur à sa colonne et se coupe à celle de sa valeur.
  */
 const BandeauChiffres = ({ cellules, petite = false, etiquetteSouple = false, sx }) => (
-  <Box sx={{
+  <Boite sx={{
     display: 'grid', gridTemplateColumns: 'auto auto minmax(0, 1fr)', gap: '1px',
     bgcolor: 'line', borderRadius: radius.card, overflow: 'hidden', flexShrink: 0,
     ...sx,
@@ -49,7 +50,7 @@ const BandeauChiffres = ({ cellules, petite = false, etiquetteSouple = false, sx
     {cellules.slice(0, 3).map((c, i) => (
       <Cellule key={i} {...c} petite={petite} etiquetteSouple={etiquetteSouple && i === 0} />
     ))}
-  </Box>
+  </Boite>
 )
 
 export default BandeauChiffres

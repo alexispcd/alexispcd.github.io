@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Box } from '@mui/material'
 import { HAUT_BARRE } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
@@ -14,6 +13,7 @@ import { availableExercises } from '../../../../supabase/functions/_shared/stren
 import { preremplir } from '../../../../supabase/functions/_shared/strength/compose.ts'
 import { chargerDonnees } from './donnees'
 import EditeurSeance from './EditeurSeance'
+import Boite from '../../../ui/Boite'
 
 const departDe = (mode, donnees) => {
   if (mode === 'vide') return { intensity: null, supersets: [] }
@@ -59,9 +59,9 @@ const ComposerPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error') {

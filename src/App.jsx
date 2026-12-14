@@ -1,10 +1,8 @@
 import { createBrowserRouter, RouterProvider, Outlet, useLocation, useMatches } from 'react-router-dom'
 import { useCallback, useMemo, useState, useEffect, useSyncExternalStore } from 'react'
 import { TitreCtx, creerSuiviTitres } from './ui/titrePage'
-import { ThemeProvider, CssBaseline, Box } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useApparence } from './hooks/useApparence'
-import createTheme from './styles/theme'
 import Home from './apps/home/Home'
 import { moduleRoutes } from './apps/registry'
 import AuthGate from './components/AuthGate'
@@ -24,6 +22,9 @@ import { useRetourConnexion } from './hooks/useRetourConnexion'
 import { prechargerAccueil } from './apps/home/prechargement'
 import { viderPassages } from './lib/passage'
 import { HAUTEUR_ECRAN } from './lib/hauteurEcran'
+import StylesGlobaux from './ui/StylesGlobaux'
+import { THEMES, ThemeCairn } from './ui/themeCairn'
+import Boite from './ui/Boite'
 
 const AppLayout = () => {
   const { headerActions, headerTitre, headerPastille, headerTitreBarre, headerSousTitre, overlay, user } = useAppCtx()
@@ -77,18 +78,18 @@ const AppLayout = () => {
 
   return (
     <TitreCtx.Provider value={titrePage}>
-    <Box sx={{ position: 'relative', height: HAUTEUR_ECRAN, overflow: 'hidden' }}>
+    <Boite sx={{ position: 'relative', height: HAUTEUR_ECRAN, overflow: 'hidden' }}>
       {/* viewport-fit=cover et black-translucent (config C, voir CLAUDE.md, section PWA
           iOS) : la page va du haut de l'écran (sous l'heure, où iOS floute ce qui
           défile) jusqu'en bas. Chaque page gère ses marges haute (HAUT_BARRE, ou l'inset
           haut sur l'Accueil) et basse, et défile dans son propre conteneur en height
           100%, rebond gardé dans la page (overscroll-behavior contain sur l'enfant direct). */}
-      <Box sx={{
+      <Boite sx={{
         height: '100%', overflow: 'hidden',
         '& > *': { overscrollBehavior: 'contain' },
       }}>
         <Outlet />
-      </Box>
+      </Boite>
       {/* Masquée pendant qu'un overlay plein écran (player d'un module) occupe l'écran :
           elle flotte au-dessus de tout et son bouton retour se superposerait aux
           contrôles de l'overlay. Aucun fond : boutons flottants (AppHeader). */}
@@ -101,13 +102,13 @@ const AppLayout = () => {
           titreActions={headerTitre}
           onBack={handleBack}
           compte={compte}
-          // zIndex 1200 : sous les Dialog MUI (1300) pour que le backdrop recouvre la barre.
+          // zIndex 1200 : sous les feuilles (Modale, 1300) pour que le backdrop recouvre la barre.
           // pt : l'inset haut, les boutons sont 16 px plus bas (hors de la bande floutée).
           // viewTransitionName : capturée à part, elle reste immobile pendant les transitions de page.
           sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, pt: 'env(safe-area-inset-top, 0px)', viewTransitionName: 'app-header' }}
         />
       )}
-    </Box>
+    </Boite>
     </TitreCtx.Provider>
   )
 }
@@ -148,7 +149,6 @@ const App = () => {
   }, [])
   // Vrai quand un overlay plein écran est monté : le header applicatif s'efface.
   const [overlay, setOverlay] = useState(false)
-  const theme = useMemo(() => createTheme(dark), [dark])
   // Droits du compte connecté ({ userId, role, modules } ou { userId, error }).
   const [loadedAccess, setLoadedAccess] = useState(null)
   // Ignoré tant qu'il appartient à un autre compte : rechargé à chaque changement d'utilisateur.
@@ -215,8 +215,8 @@ const App = () => {
   }
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeCairn value={THEMES[dark ? 'dark' : 'light']}>
+      <StylesGlobaux dark={dark} />
       {/* Messages en bas de l'écran (useMessage), au-dessus d'AuthGate pour servir aussi à l'écran de connexion. */}
       <MessageProvider>
         <AppCtx.Provider value={{
@@ -233,7 +233,7 @@ const App = () => {
           <UpdatePrompt />
         </AppCtx.Provider>
       </MessageProvider>
-    </ThemeProvider>
+    </ThemeCairn>
   )
 }
 

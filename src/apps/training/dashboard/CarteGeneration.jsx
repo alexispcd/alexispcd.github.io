@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space } from '../../../styles/tokens'
 import Page from '../../../ui/Page'
 import Carte from '../../../ui/Carte'
 import BarreProgression from '../../../ui/BarreProgression'
 import { countPlanWeeks } from '../../../lib/training'
 import { libelleSemaines, nombreSemaines } from '../wizard/draft'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 // Relecture du nombre de semaines écrites pendant la génération (même rythme que le
 // suivi du statut, subscribeToPlan).
@@ -42,19 +43,19 @@ const CarteGeneration = ({ plan }) => {
   return (
     <Page>
       <Carte sx={{ gap: space[14] }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
-          <Typography variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>{depuis ? 'Régénération de ton plan' : 'Génération de ton plan'}</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
+          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>{depuis ? 'Régénération de ton plan' : 'Génération de ton plan'}</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             {plan.race_name} · {libelleSemaines(total)}
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], px: space[4] }}>
+          </Texte>
+        </Boite>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], px: space[4] }}>
           <BarreProgression valeur={avance} max={total} label={texte} />
-          <Typography variant="corps-fort">{texte}</Typography>
-        </Box>
-        <Typography variant="secondaire" sx={{ color: 'muted', px: space[4], pb: space[4] }}>
+          <Texte variant="corps-fort">{texte}</Texte>
+        </Boite>
+        <Texte variant="secondaire" sx={{ color: 'muted', px: space[4], pb: space[4] }}>
           {`Tu peux fermer l'app, la ${mot} continue.`}
-        </Typography>
+        </Texte>
       </Carte>
     </Page>
   )

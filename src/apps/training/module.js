@@ -1,11 +1,8 @@
-import DirectionsRun from '@mui/icons-material/DirectionsRun'
-
 const training = {
   id: 'training',
   name: 'Training',
   description: 'Plans et suivi de course',
   adminOnly: false,
-  icon: DirectionsRun,
   path: '/training',
   routes: [
     { path: '/training', load: () => import('./TrainingEntree'), handle: { title: 'Training', backTo: '/' } },

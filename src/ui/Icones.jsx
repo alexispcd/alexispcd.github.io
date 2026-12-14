@@ -171,3 +171,40 @@ export const Crayon = (props) => (
 export const Corbeille = (props) => (
   <Trait {...props}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Trait>
 )
+
+/** Étoile (favori) ; `pleine` : remplie de la couleur du texte. */
+export const Etoile = ({ pleine = false, ...props }) => (
+  <Trait {...props} fill={pleine ? 'currentColor' : 'none'}>
+    <polygon points="12 3.5 14.6 8.9 20.5 9.6 16.1 13.6 17.3 19.5 12 16.6 6.7 19.5 7.9 13.6 3.5 9.6 9.4 8.9" />
+  </Trait>
+)
+
+/** Étincelles : génération par l'IA (fiche d'un article). */
+export const Etincelles = (props) => (
+  <Trait {...props}>
+    <path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z" />
+    <path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" />
+  </Trait>
+)
+
+/** Ma position (Côtes). */
+export const Position = (props) => (
+  <Trait {...props}>
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    <line x1="12" y1="2" x2="12" y2="5" />
+    <line x1="12" y1="19" x2="12" y2="22" />
+    <line x1="2" y1="12" x2="5" y2="12" />
+    <line x1="19" y1="12" x2="22" y2="12" />
+  </Trait>
+)
+
+/** Haltère (exercice Renfo sans photo). */
+export const Haltere = (props) => (
+  <Trait {...props}>
+    <line x1="8" y1="12" x2="16" y2="12" />
+    <rect x="4" y="8" width="4" height="8" rx="1" />
+    <rect x="16" y="8" width="4" height="8" rx="1" />
+    <line x1="2" y1="12" x2="4" y2="12" /><line x1="20" y1="12" x2="22" y2="12" />
+  </Trait>
+)

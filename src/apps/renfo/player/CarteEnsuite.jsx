@@ -1,4 +1,3 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, radius, space, textStyles } from '../../../styles/tokens'
 import { focusContour } from '../../../ui/appui'
 import { ChevronDroit } from '../../../ui/Icones'
@@ -6,6 +5,9 @@ import { MOVE_BAR_LABELS, photoUrl } from '../content'
 import PastillesExercice from '../session/PastillesExercice'
 import ExercisePhoto from './ExercisePhoto'
 import { ensuiteLibelle, stepDoseText } from './labels'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const filet = { borderTop: `${border.filet} solid`, borderColor: 'line', pt: space[8] }
 
@@ -19,25 +21,25 @@ const CarteEnsuite = ({ step, kg, bands, installation, moveBarTo, paysage = fals
   const nom = step.exercise?.name ?? step.slug
   const photo = Boolean(photoUrl(step.slug, 0))
   const textes = (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], minWidth: 0, flex: '1 1 0' }}>
-      <Typography variant="etiquette" component="span" sx={{ color: 'muted' }}>{ensuiteLibelle(step)}</Typography>
-      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-        <Typography component="span" sx={{ ...textStyles['titre-barre'], fontWeight: 700, minWidth: 0 }}>{nom}</Typography>
-        <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Box>
-      </Box>
-      <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{stepDoseText(step)}</Typography>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], minWidth: 0, flex: '1 1 0' }}>
+      <Texte variant="etiquette" component="span" sx={{ color: 'muted' }}>{ensuiteLibelle(step)}</Texte>
+      <Boite component="span" sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+        <Texte component="span" sx={{ ...textStyles['titre-barre'], fontWeight: 700, minWidth: 0 }}>{nom}</Texte>
+        <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+      </Boite>
+      <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{stepDoseText(step)}</Texte>
       <PastillesExercice slug={step.slug} kg={kg} bands={bands} />
       {installation && step.exercise?.setup && (
-        <Typography variant="corps" component="span" sx={filet}>{step.exercise.setup}</Typography>
+        <Texte variant="corps" component="span" sx={filet}>{step.exercise.setup}</Texte>
       )}
       {moveBarTo && (
-        <Typography variant="corps-fort" component="span" sx={filet}>{MOVE_BAR_LABELS[moveBarTo]}</Typography>
+        <Texte variant="corps-fort" component="span" sx={filet}>{MOVE_BAR_LABELS[moveBarTo]}</Texte>
       )}
-    </Box>
+    </Boite>
   )
 
   return (
-    <ButtonBase
+    <Appuyable
       onClick={onFiche}
       aria-label={`Voir la fiche de ${nom}`}
       sx={{
@@ -55,7 +57,7 @@ const CarteEnsuite = ({ step, kg, bands, installation, moveBarTo, paysage = fals
         />
       )}
       {textes}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 

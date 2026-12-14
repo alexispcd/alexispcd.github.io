@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { keyframes } from '@emotion/react'
 import { useLocation } from 'react-router-dom'
-import { Box, Typography } from '@mui/material'
 import BoutonIcone from '../ui/BoutonIcone'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import Pastille from '../ui/Pastille'
@@ -10,6 +9,8 @@ import { radius, space } from '../styles/tokens'
 import { EASE } from '../styles/motion'
 import { OMBRE_FLOTTANTE } from '../ui/barreFlottante'
 import { HAUT_BARRE, HAUTEUR_BARRE_HAUT, MARGE_BARRE_HAUT } from '../ui/barreHaut'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 // Hauteur de la barre du haut sous l'inset haut de l'iPhone (16 px d'écart, boutons
 // de 44 px). Lue par les éléments fixes qui se posent sous elle (feuilles, loader).
@@ -153,7 +154,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
   }, [])
 
   return (
-    <Box sx={{
+    <Boite sx={{
       position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8],
       height: '44px', mt: `${MARGE_BARRE_HAUT}px`, px: space[16], boxSizing: 'content-box',
       pointerEvents: 'none',
@@ -161,17 +162,17 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
       contain: 'layout',
       ...sx,
     }}>
-      <Box ref={refGauche} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px' }}>
+      <Boite ref={refGauche} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px' }}>
         {onBack && (
           <BoutonIcone label="Retour" onClick={onBack} sx={CAPSULE}>
             <ChevronRetour taille={22} />
           </BoutonIcone>
         )}
-      </Box>
+      </Boite>
 
       {/* Titre en capsule, centré sur l'écran, coupé avant le plus large des côtés. */}
       {titre && (
-        <Box
+        <Boite
           aria-hidden={!capsuleTitre}
           sx={{
             ...CAPSULE, ...animCapsule(capsuleTitre),
@@ -182,14 +183,14 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
             display: 'flex', alignItems: 'center',
           }}
         >
-          <Box sx={{
+          <Boite sx={{
             ...animTexte(capsuleTitre),
             position: 'relative', height: '100%', display: 'flex', alignItems: 'center',
             width: largeurTitre == null ? 'auto' : `${largeurTitre}px`, maxWidth: '100%',
             transition: `${animTexte(capsuleTitre).transition}, width ${DUREE_TITRE}ms ${EASE}`,
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
           }}>
-            <Typography
+            <Texte
               key={titre}
               variant="titre-barre" component="span" noWrap
               sx={{
@@ -200,9 +201,9 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
               }}
             >
               {titre}
-            </Typography>
+            </Texte>
             {sortant && (
-              <Typography
+              <Texte
                 key={sortant.cle}
                 variant="titre-barre" component="span" noWrap aria-hidden
                 sx={{
@@ -212,35 +213,35 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
                 }}
               >
                 {sortant.texte}
-              </Typography>
+              </Texte>
             )}
             {/* Copie invisible, sans limite de largeur : la largeur naturelle du titre. */}
-            <Typography ref={refMesure} variant="titre-barre" component="span" aria-hidden sx={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', left: 0, top: 0 }}>
+            <Texte ref={refMesure} variant="titre-barre" component="span" aria-hidden sx={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', left: 0, top: 0 }}>
               {titre}
-            </Typography>
-          </Box>
-        </Box>
+            </Texte>
+          </Boite>
+        </Boite>
       )}
 
-      <Box ref={refDroite} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px', justifyContent: 'flex-end' }}>
+      <Boite ref={refDroite} sx={{ display: 'flex', flexShrink: 0, minWidth: '44px', justifyContent: 'flex-end' }}>
         {(aDesActions || pastille || compte) && (
-          <Box sx={{ ...CAPSULE, display: 'flex', alignItems: 'center', height: '44px', pl: pastille ? space[4] : 0 }}>
+          <Boite sx={{ ...CAPSULE, display: 'flex', alignItems: 'center', height: '44px', pl: pastille ? space[4] : 0 }}>
             {pastille && <Pastille variante="contour">{pastille}</Pastille>}
-            <Box aria-hidden={!aDesActions} inert={!aDesActions} sx={animPoints(aDesActions)}>
+            <Boite aria-hidden={!aDesActions} inert={!aDesActions} sx={animPoints(aDesActions)}>
               <BoutonIcone label="Actions" onClick={() => setOuverte(true)}>
                 <TroisPoints taille={22} />
               </BoutonIcone>
-            </Box>
+            </Boite>
             {compte && (
               <BoutonIcone compte label="Mon compte" onClick={compte.onClick} sx={{ bgcolor: 'transparent' }}>
-                <Box component="span" sx={{ width: '36px', height: '36px', borderRadius: radius.pill, bgcolor: DISQUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Boite component="span" sx={{ width: '36px', height: '36px', borderRadius: radius.pill, bgcolor: DISQUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {compte.initiale}
-                </Box>
+                </Boite>
               </BoutonIcone>
             )}
-          </Box>
+          </Boite>
         )}
-      </Box>
+      </Boite>
 
       <FeuilleFlottante
         douce={feuilleDouce}
@@ -249,7 +250,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
         titre={titreActions || undefined}
         lignes={actions.map((a) => ({ libelle: a.label, onClick: a.onClick, disabled: a.disabled }))}
       />
-    </Box>
+    </Boite>
   )
 }
 

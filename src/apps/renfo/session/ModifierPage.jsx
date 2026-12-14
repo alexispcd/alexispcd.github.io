@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { Box, Typography } from '@mui/material'
 import { HAUT_BARRE } from '../../../components/AppHeader'
 import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
@@ -32,6 +31,8 @@ import {
   seanceDe,
 } from './modifier'
 import { sousLigneListe, titreListe, titreSectionListe } from './seance'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 const charger = async (sessionId) => {
   const [session, donnees] = await Promise.all([getSession(sessionId), chargerDonnees()])
@@ -143,9 +144,9 @@ const ModifierPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error') {
@@ -228,7 +229,7 @@ const ModifierPage = () => {
           resume={resumeComposition(intensiteDeduite(n), n)}
           titre={titreSeance(actifs(etat).map((s) => s.focus))}
         >
-          <Typography variant="corps-fort">{ATTENTE}</Typography>
+          <Texte variant="corps-fort">{ATTENTE}</Texte>
           <BarreAttente
             place="section"
             phrase={ATTENTE}
@@ -260,8 +261,8 @@ const ModifierPage = () => {
   }
 
   return (
-    <Box sx={{ position: 'relative', height: '100%' }}>
-      <Box sx={dessus ? cachee : couche} inert={dessus ? true : undefined} aria-hidden={dessus ? true : undefined}>
+    <Boite sx={{ position: 'relative', height: '100%' }}>
+      <Boite sx={dessus ? cachee : couche} inert={dessus ? true : undefined} aria-hidden={dessus ? true : undefined}>
         <EditeurExercices
           etat={etat}
           setEtat={setEtat}
@@ -274,10 +275,10 @@ const ModifierPage = () => {
           onEnregistrer={enregistrer}
           avecBarre={change && !dessus}
         />
-      </Box>
-      {dessus && <Box sx={couche}>{dessus}</Box>}
+      </Boite>
+      {dessus && <Boite sx={couche}>{dessus}</Boite>}
       <GardeChangements actif={change && !envoi} />
-    </Box>
+    </Boite>
   )
 }
 

@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { Box, Typography } from '@mui/material'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
 import { HAUT_BARRE } from '../../../components/AppHeader'
@@ -36,6 +35,8 @@ import {
   brouillonDuPlan, fusionner, lignesModifier, modificationsDe, phraseMontre, phraseRegeneration,
   phraseSuppression, plageDe,
 } from './modifier'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 const COMPOSANTS = {
   nom: EtapeNom,
@@ -146,9 +147,9 @@ const ModifierPlanPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (erreur) {
@@ -248,7 +249,7 @@ const ModifierPlanPage = () => {
       <BarreAttente place="carte" {...archivage.barre} />
       <BarreAttente place="carte" {...suppression.barre} />
       <BarreAttente place="carte" {...connexion.barre} />
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>Touche une ligne pour la modifier.</Typography>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>Touche une ligne pour la modifier.</Texte>
       <Carte sansMarge>
         {lignesModifier(initial, brouillon).map((l) => (
           <LigneSaisie
@@ -261,14 +262,14 @@ const ModifierPlanPage = () => {
           />
         ))}
       </Carte>
-      <Box sx={{ display: 'flex', gap: space[8] }}>
+      <Boite sx={{ display: 'flex', gap: space[8] }}>
         <Bouton variante="chip" onClick={() => setFeuille('archiver')} niveau="page" sx={{ flex: 1, minWidth: 0 }}>
           Archiver le plan
         </Bouton>
         <Bouton variante="chip" onClick={() => setFeuille('supprimer')} niveau="page" sx={{ flex: 1, minWidth: 0 }}>
           Supprimer le plan
         </Bouton>
-      </Box>
+      </Boite>
     </Page>
   )
 
@@ -318,11 +319,11 @@ const ModifierPlanPage = () => {
   ]
 
   return (
-    <Box sx={{ position: 'relative', height: '100%' }}>
-      <Box sx={dessus ? cachee : couche} inert={dessus ? true : undefined} aria-hidden={dessus ? true : undefined}>
+    <Boite sx={{ position: 'relative', height: '100%' }}>
+      <Boite sx={dessus ? cachee : couche} inert={dessus ? true : undefined} aria-hidden={dessus ? true : undefined}>
         {liste}
-      </Box>
-      {dessus && <Box sx={couche}>{dessus}</Box>}
+      </Boite>
+      {dessus && <Boite sx={couche}>{dessus}</Boite>}
 
       <FeuilleFlottante
         ouverte={feuille === 'source'}
@@ -350,7 +351,7 @@ const ModifierPlanPage = () => {
         titre="Tes changements ne sont pas enregistrés."
         action="Quitter sans enregistrer"
       />
-    </Box>
+    </Boite>
   )
 }
 

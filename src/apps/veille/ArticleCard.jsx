@@ -1,95 +1,70 @@
-import { Card, CardContent, Box, Typography, Chip, IconButton } from '@mui/material'
-import Star from '@mui/icons-material/Star'
-import StarBorder from '@mui/icons-material/StarBorder'
-import { useTheme } from '@mui/material/styles'
+import Appuyable from '../../ui/Appuyable'
+import Boite from '../../ui/Boite'
+import BoutonIcone from '../../ui/BoutonIcone'
+import Pastille from '../../ui/Pastille'
+import Texte from '../../ui/Texte'
+import { Etoile } from '../../ui/Icones'
+import { focusContour } from '../../ui/appui'
+import { radius, space } from '../../styles/tokens'
 
-const formatDate = (iso) => {
-  const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-}
+const formatDate = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
-const ArticleCard = ({ article, onClick, onToggleFavorite }) => {
-  const theme = useTheme()
-
-  return (
-    <Card
+// Carte d'un article : toute la carte ouvre l'article, l'étoile (posée par-dessus,
+// jamais dans le bouton de la carte) le met en favori. Lu : titre normal en muted.
+const ArticleCard = ({ article, onClick, onToggleFavorite }) => (
+  <Boite sx={{ position: 'relative' }}>
+    <Appuyable
       onClick={onClick}
       sx={{
-        cursor: 'pointer',
-        flexShrink: 0,
-        opacity: article.is_read ? 0.6 : 1,
-        border: `1px solid ${theme.palette.divider}`,
-        transition: 'all 0.15s',
-        '&:hover': { borderColor: theme.palette.primary.main },
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: space[8],
+        textAlign: 'left',
+        bgcolor: 'surface',
+        borderRadius: radius.card,
+        p: space[16],
+        pr: '52px',
+        ...focusContour,
       }}
     >
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            {/* Unread dot + title */}
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 0.75 }}>
-              {!article.is_read && (
-                <Box sx={{
-                  width: 7, height: 7, borderRadius: '50%', flexShrink: 0, mt: '5px',
-                  bgcolor: 'primary.main',
-                }} />
-              )}
-              <Typography
-                variant="body2"
-                fontWeight={article.is_read ? 400 : 600}
-                lineHeight={1.4}
-                sx={{
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                }}
-              >
-                {article.title}
-              </Typography>
-            </Box>
-
-            {/* Source + date */}
-            <Typography variant="caption" color="text.secondary">
-              {article.source} · {formatDate(article.published_at)}
-            </Typography>
-
-            {/* Theme chips */}
-            {article.tags.length > 0 && (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                {article.tags.map(tag => (
-                  <Chip
-                    key={tag}
-                    label={tag}
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: '0.6rem',
-                      bgcolor: theme.palette.primary.light,
-                      color: theme.palette.primary.main,
-                      border: 'none',
-                    }}
-                  />
-                ))}
-              </Box>
-            )}
-          </Box>
-
-          {/* Favorite */}
-          <IconButton
-            size="small"
-            onClick={onToggleFavorite}
-            sx={{ mt: -0.5, mr: -0.5, flexShrink: 0, color: article.is_favorite ? 'warning.main' : 'text.disabled' }}
-          >
-            {article.is_favorite
-              ? <Star sx={{ fontSize: 18 }} />
-              : <StarBorder sx={{ fontSize: 18 }} />
-            }
-          </IconButton>
-        </Box>
-      </CardContent>
-    </Card>
-  )
-}
+      <Boite component="span" sx={{ display: 'flex', alignItems: 'flex-start', gap: space[8] }}>
+        {!article.is_read && (
+          <Boite component="span" aria-label="Non lu" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, flexShrink: 0, mt: '7px', bgcolor: 'ink' }} />
+        )}
+        <Texte
+          variant={article.is_read ? 'corps' : 'corps-fort'}
+          component="span"
+          sx={{
+            color: article.is_read ? 'muted' : 'ink',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {article.title}
+        </Texte>
+      </Boite>
+      <Texte variant="legende" component="span" sx={{ color: 'muted' }}>
+        {article.source} · {formatDate(article.published_at)}
+      </Texte>
+      {article.tags.length > 0 && (
+        <Boite component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: space[4] }}>
+          {article.tags.map((tag) => <Pastille key={tag} variante="contour">{tag}</Pastille>)}
+        </Boite>
+      )}
+    </Appuyable>
+    <BoutonIcone
+      label={article.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+      aria-pressed={Boolean(article.is_favorite)}
+      onClick={onToggleFavorite}
+      sx={{ position: 'absolute', top: space[4], right: space[4], color: article.is_favorite ? 'ink' : 'muted' }}
+    >
+      <Etoile pleine={article.is_favorite} taille={20} />
+    </BoutonIcone>
+  </Boite>
+)
 
 export default ArticleCard

@@ -1,10 +1,11 @@
-import { Box, Typography } from '@mui/material'
 import { size, space } from '../../../styles/tokens'
 import Carte from '../../../ui/Carte'
 import LigneSaisie from '../../../ui/LigneSaisie'
 import BarreAttente from '../../../ui/BarreAttente'
 import { DUREES } from '../../../lib/durees'
 import { formatGoalTime, formatPace, formatShortDay } from '../constants'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 const PHRASE_LISTE = 'Trouvées sur Coros autour du créneau. Plusieurs si la séance a été enregistrée en morceaux (3 au plus).'
 const PHRASE_EXPIREE = 'La connexion à Coros a expiré. Reconnecte-la pour retrouver ton activité, ou indique le jour.'
@@ -47,9 +48,9 @@ const BlocActivite = ({
   if (etat === 'recherche') {
     phrase = 'Recherche sur Coros autour du créneau.'
     contenu = (
-      <Box sx={{ px: space[14], py: space[16] }}>
+      <Boite sx={{ px: space[14], py: space[16] }}>
         <BarreAttente place="section" phrase="Recherche des activités" duree={DUREES.rechercheActivites} {...attente} />
-      </Box>
+      </Boite>
     )
   } else if (etat === 'liste') {
     phrase = PHRASE_LISTE
@@ -83,9 +84,9 @@ const BlocActivite = ({
       <>
         {reconnexion?.visible
           ? (
-            <Box sx={{ minHeight: size.ligne, px: space[16], display: 'flex', alignItems: 'center' }}>
+            <Boite sx={{ minHeight: size.ligne, px: space[16], display: 'flex', alignItems: 'center' }}>
               <BarreAttente place="barre" {...reconnexion} sx={{ flex: 1, minWidth: 0 }} />
-            </Box>
+            </Boite>
           )
           : <LigneSaisie type="choix" libelle="Reconnecter Coros" onClick={onReconnecter} />}
         {ligneJour}
@@ -105,11 +106,11 @@ const BlocActivite = ({
   }
 
   return (
-    <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
-      <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>Activité</Typography>
-      <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{phrase}</Typography>
+    <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+      <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>Activité</Texte>
+      <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{phrase}</Texte>
       <Carte sansMarge>{contenu}</Carte>
-    </Box>
+    </Boite>
   )
 }
 

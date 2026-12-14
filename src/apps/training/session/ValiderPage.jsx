@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { etatSeance } from '../../../lib/retour'
-import { Box } from '@mui/material'
 import GardeChangements from '../../../ui/GardeChangements'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -29,6 +28,7 @@ import {
 } from './selectionActivites'
 import BlocActivite from './BlocActivite'
 import GrandTitre from '../../../ui/GrandTitre'
+import Boite from '../../../ui/Boite'
 
 const VALIDABLE = ['planned', 'adapted']
 
@@ -145,14 +145,14 @@ const ValiderPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error') {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger la séance"
@@ -160,7 +160,7 @@ const ValiderPage = () => {
           bouton="Réessayer"
           onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
         />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status !== 'ready') return null

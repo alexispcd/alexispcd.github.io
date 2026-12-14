@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Box, CssBaseline, GlobalStyles, ThemeProvider } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Global } from '@emotion/react'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import createTheme from '../styles/theme'
 import { useApparence } from '../hooks/useApparence'
 import supabase from '../lib/supabase'
 import { fetchAccess } from '../lib/access'
@@ -11,10 +10,13 @@ import AuthGate from '../components/AuthGate'
 import FullScreenLoader from '../components/FullScreenLoader'
 import EcranSysteme from '../components/EcranSysteme'
 import { CLE_ACCES, decider } from './acces'
+import StylesGlobaux from '../ui/StylesGlobaux'
+import { THEMES, ThemeCairn } from '../ui/themeCairn'
+import Boite from '../ui/Boite'
 
 // Porte de Pepettes : connexion par code et module `pepettes`, avec le thème du
 // Cairn, par-dessus la page de la carte. Démontée dès que l'accès est vérifié : ses
-// styles globaux (CssBaseline, police) partent avec elle et la carte garde les siens.
+// styles globaux (StylesGlobaux, police) partent avec elle et la carte garde les siens.
 
 const POLICE = {
   '@font-face': {
@@ -90,7 +92,6 @@ const Porte = ({ onOuvrir }) => {
   const [user, setUser] = useState(null)
   const apparence = useApparence(user)
   const { dark } = apparence
-  const theme = useMemo(() => createTheme(dark), [dark])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data, error }) => {
@@ -104,17 +105,17 @@ const Porte = ({ onOuvrir }) => {
   }, [])
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <GlobalStyles styles={POLICE} />
+    <ThemeCairn value={THEMES[dark ? 'dark' : 'light']}>
+      <StylesGlobaux dark={dark} />
+      <Global styles={POLICE} />
       <MessageProvider>
-        <Box sx={{ position: 'fixed', inset: 0, zIndex: 1000, overflow: 'auto', bgcolor: 'background.default' }}>
+        <Boite sx={{ position: 'fixed', inset: 0, zIndex: 1000, overflow: 'auto', bgcolor: 'background.default' }}>
           <AuthGate>
             {user ? <Acces user={user} onOuvrir={onOuvrir} /> : <FullScreenLoader />}
           </AuthGate>
-        </Box>
+        </Boite>
       </MessageProvider>
-    </ThemeProvider>
+    </ThemeCairn>
   )
 }
 

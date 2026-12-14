@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Box } from '@mui/material'
 import { photoUrl } from '../content'
 import { radius, space } from '../../../styles/tokens'
 import { DURATION, transition } from '../../../styles/motion'
 import { sansMouvement } from '../../../ui/appui'
+import Boite from '../../../ui/Boite'
 
 // Alternance départ et arrivée.
 const ALTERNATE_MS = 1200
@@ -27,12 +27,12 @@ const ExercisePhoto = ({ slug, sx }) => {
   if (!hasPhoto) return null
 
   return (
-    <Box
+    <Boite
       aria-hidden="true"
       sx={{ position: 'relative', width: '100%', borderRadius: radius.inner, overflow: 'hidden', flexShrink: 0, bgcolor: '#ffffff', ...sx }}
     >
       {FRAMES.map((f) => (
-        <Box
+        <Boite
           key={f}
           component="img"
           src={photoUrl(slug, f)}
@@ -43,12 +43,12 @@ const ExercisePhoto = ({ slug, sx }) => {
           }}
         />
       ))}
-      <Box sx={{ position: 'absolute', bottom: space[8], left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: space[8] }}>
+      <Boite sx={{ position: 'absolute', bottom: space[8], left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: space[8] }}>
         {FRAMES.map((f) => (
-          <Box key={f} sx={{ width: '7px', height: '7px', borderRadius: radius.pill, bgcolor: frame === f ? 'ink' : 'track' }} />
+          <Boite key={f} sx={{ width: '7px', height: '7px', borderRadius: radius.pill, bgcolor: frame === f ? 'ink' : 'track' }} />
         ))}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

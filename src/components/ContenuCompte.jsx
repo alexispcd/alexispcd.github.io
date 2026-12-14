@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import supabase from '../lib/supabase'
 import { DUREES } from '../lib/durees'
 import { initialeDe } from '../lib/compteCtx'
@@ -11,6 +10,8 @@ import Bouton from '../ui/Bouton'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import BarreAttente from '../ui/BarreAttente'
 import { useAction } from '../ui/useAction'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 const THEMES = [
   { valeur: 'auto', libelle: 'Automatique' },
@@ -19,7 +20,7 @@ const THEMES = [
 ]
 // La carte d'attente annule l'écart de la colonne : son propre écart s'ouvre et se
 // replie avec elle.
-const ATTENTE_SX = { mb: `-${space[12]}`, '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const ATTENTE_SX = { mb: `-${space[12]}`, '& .repli-interieur': { pb: space[12] } }
 
 /**
  * Contenu de la page Compte, commun au Cairn, à Repas et à Tâches (à poser dans une
@@ -51,7 +52,7 @@ const ContenuCompte = ({ user, apparence, lignes = [], nomApp, apresDeconnexion 
       <BarreAttente place="carte" {...deconnexion.barre} sx={ATTENTE_SX} />
 
       <Carte sx={{ flexDirection: 'row', alignItems: 'center', gap: space[12] }}>
-        <Box
+        <Boite
           aria-hidden="true"
           sx={{
             ...textStyles['corps-fort'],
@@ -61,15 +62,15 @@ const ContenuCompte = ({ user, apparence, lignes = [], nomApp, apresDeconnexion 
           }}
         >
           {initialeDe(user)}
-        </Box>
-        <Typography variant="corps-fort" noWrap sx={{ minWidth: 0 }}>{user?.email ?? ''}</Typography>
+        </Boite>
+        <Texte variant="corps-fort" noWrap sx={{ minWidth: 0 }}>{user?.email ?? ''}</Texte>
       </Carte>
 
-      <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
+      <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
         Apparence
-      </Typography>
+      </Texte>
       <Carte sx={{ gap: space[12] }}>
-        <Typography variant="corps" component="span">Thème</Typography>
+        <Texte variant="corps" component="span">Thème</Texte>
         <ControleSegmente label="Thème" options={THEMES} valeur={apparence.theme} onChange={apparence.setTheme} />
       </Carte>
 
@@ -84,9 +85,9 @@ const ContenuCompte = ({ user, apparence, lignes = [], nomApp, apresDeconnexion 
       <Bouton variante="chip" niveau="page" pleineLargeur onClick={() => setConfirmation(true)}>
         Se déconnecter
       </Bouton>
-      <Typography variant="legende" sx={{ color: 'muted', textAlign: 'center' }}>
+      <Texte variant="legende" sx={{ color: 'muted', textAlign: 'center' }}>
         {`${nomApp} ${__APP_VERSION__}`}
-      </Typography>
+      </Texte>
 
       <FeuilleFlottante
         ouverte={confirmation}

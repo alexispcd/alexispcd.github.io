@@ -1,10 +1,11 @@
 import { useState, useSyncExternalStore } from 'react'
-import { Box, Portal } from '@mui/material'
-import { keyframes } from '@mui/material/styles'
+import { keyframes } from '@emotion/react'
 import { veil } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import ConsigneTirer from './ConsigneTirer'
 import { useReduireAnimations } from './useReduireAnimations'
+import Boite from './Boite'
+import Portail from './Portail'
 
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 const monte = keyframes`from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; }`
@@ -34,8 +35,8 @@ const ActualiserVoile = ({ etat, sx, children }) => {
     <>
       <ConsigneTirer etat={etat} sx={sx} />
       {(enCours || sortie) && (
-        <Portal>
-          <Box
+        <Portail>
+          <Boite
             role="status"
             aria-label="Actualisation"
             onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSortie(false) }}
@@ -50,14 +51,14 @@ const ActualiserVoile = ({ etat, sx, children }) => {
               '@media (prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' },
             }}
           >
-            <Box sx={{
+            <Boite sx={{
               animation: `${monte} ${DURATION.open}ms ${EASE}`,
               '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
             }}>
               {children}
-            </Box>
-          </Box>
-        </Portal>
+            </Boite>
+          </Boite>
+        </Portail>
       )}
     </>
   )

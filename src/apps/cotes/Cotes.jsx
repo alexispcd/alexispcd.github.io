@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { MapContainer, TileLayer, useMapEvents, Circle, Polyline, Marker } from 'react-leaflet'
-import { Box, Typography } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { useThemeCairn } from '../../ui/themeCairn'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useSearch } from './useSearch'
@@ -11,6 +10,9 @@ import BottomBar from './BottomBar'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import { space } from '../../styles/tokens'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 const centerIcon = L.divIcon({
   html: `<div style="width:14px;height:14px;background:#3d6b51;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(61,107,81,.2)"></div>`,
@@ -18,21 +20,18 @@ const centerIcon = L.divIcon({
   iconAnchor: [7, 7],
 })
 
-const MapClickHandler = ({ onMapClick, disabled, onMove }) => {
+const MapClickHandler = ({ onMapClick, disabled }) => {
   useMapEvents({
     click: (e) => { if (!disabled) onMapClick(e.latlng) },
-    dragstart: () => onMove(),
   })
   return null
 }
 
 const Cotes = () => {
-  const theme = useTheme()
-  const dark = theme.palette.mode === 'dark'
+  const dark = useThemeCairn().palette.mode === 'dark'
   const mapRef = useRef(null)
   const [center, setCenter] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
-  const [mapMoved, setMapMoved] = useState(false)
   const { phase, setPhase, status, results, params, setParam, hasCustomParams, search, cancel, reset } = useSearch()
   const attente = useFinAttente(phase === 'searching')
 
@@ -90,7 +89,7 @@ const Cotes = () => {
   const isMapClickable = phase === 'idle' || phase === 'placed'
 
   return (
-    <Box sx={{ height: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
+    <Boite sx={{ height: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
 
       {/* ── CARTE ── */}
       {center ? (
@@ -108,7 +107,7 @@ const Cotes = () => {
             }
             attribution="© OpenStreetMap © Carto"
           />
-          <MapClickHandler onMapClick={handleMapClick} disabled={!isMapClickable} onMove={() => setMapMoved(true)}/>
+          <MapClickHandler onMapClick={handleMapClick} disabled={!isMapClickable} />
 
           {/* Pin centre */}
           <Marker position={[center.lat, center.lng]} icon={centerIcon} />
@@ -146,51 +145,33 @@ const Cotes = () => {
           })}
         </MapContainer>
       ) : (
-        <Box sx={{ height: '100%', bgcolor: 'background.default' }} />
+        <Boite sx={{ height: '100%', bgcolor: 'bg' }} />
       )}
 
-
-      {/* ── HELPER idle ── */}
-      {phase === 'idle' && !mapMoved && (
-        <Box sx={{
-          position: 'absolute', top: '45%', left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 1001, pointerEvents: 'none',
-          bgcolor: 'background.paper',
-          border: `1px solid ${theme.palette.divider}`,
-          borderRadius: 2, px: 2, py: 1,
-          boxShadow: 2,
-        }}>
-          <Typography variant="caption" color="text.secondary">
-            Appuie sur la carte pour commencer
-          </Typography>
-        </Box>
-      )}
 
       {/* ── LOADER overlay ── */}
       {attente.visible && (
-        <Box sx={{
+        <Boite sx={{
           position: 'absolute', inset: 0, zIndex: 1002,
           display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center',
           bgcolor: 'transparent',
           pointerEvents: 'none',
-          gap: 2,
+          gap: space[16],
         }}>
           <BarreAttente place="section" duree={DUREES.rechercheCotes} {...attente} sx={{ width: '160px' }} />
-          <Typography
-            variant="body2"
+          <Texte
+            variant="corps-fort"
             sx={{
-              color: 'text.primary',
-              fontWeight: 600,
+              color: 'ink',
               textShadow: dark
                 ? '0 1px 4px rgba(0,0,0,0.9)'
                 : '0 1px 4px rgba(255,255,255,0.9)',
             }}
           >
             {status}
-          </Typography>
-        </Box>
+          </Texte>
+        </Boite>
       )}
 
       {/* ── RESULT CARD ── */}
@@ -215,7 +196,7 @@ const Cotes = () => {
       />
 
 
-    </Box>
+    </Boite>
   )
 }
 

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
 import Apparition from '../ui/Apparition'
 import Bouton from '../ui/Bouton'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -22,6 +21,10 @@ import {
   ajouterAuCongelateur, aujourdhui, corrigerCongelateur, creerPlat, modifierPlat,
   supprimerPlat, useMagasin,
 } from './magasin'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 /**
  * Onglet Plats : recherche fixe en haut, flocon pour ne garder que le congélateur,
@@ -85,18 +88,18 @@ const Plats = () => {
     <Onglet hautActualiser={`calc(${HEADER_HEIGHT}px + ${size.ligne} + 2 * ${space[8]} + ${space[8]})`}>
       {/* Place de la rangée dans la page : la rangée elle-même est fixe sous la barre du
           haut, hors de la zone qui défile, pour ne pas suivre le rebond de la liste. */}
-      <Box aria-hidden sx={{ flexShrink: 0, mt: `-${space[16]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
-      <Box sx={{
+      <Boite aria-hidden sx={{ flexShrink: 0, mt: `-${space[16]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
+      <Boite sx={{
         position: 'fixed', top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT}px)`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
         pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],
       }}>
         <CoinsArrondis sx={{ top: '100%', left: space[16], right: space[16] }} />
-        <Box sx={{
+        <Boite sx={{
           flex: 1, minWidth: 0, height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8],
           pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'background.paper', color: 'muted',
         }}>
           <Loupe taille={20} />
-          <InputBase
+          <Champ
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
@@ -108,8 +111,8 @@ const Plats = () => {
               <Croix taille={20} />
             </BoutonIcone>
           )}
-        </Box>
-        <ButtonBase
+        </Boite>
+        <Appuyable
           aria-label="Au congélateur seulement"
           aria-pressed={congelateurSeul}
           onClick={() => setCongelateurSeul((v) => !v)}
@@ -122,9 +125,9 @@ const Plats = () => {
           }}
         >
           <Flocon taille={20} />
-        </ButtonBase>
+        </Appuyable>
         <Bouton niveau="page" onClick={ajouter} sx={{ flexShrink: 0 }}>Ajouter</Bouton>
-      </Box>
+      </Boite>
 
       {visibles.length > 0 && (
         <Carte sansMarge sx={{ '& > :first-of-type': { borderTopColor: 'transparent' } }}>
@@ -149,9 +152,9 @@ const Plats = () => {
 
       {visibles.length === 0 && archives.length === 0 && (
         <Carte sx={{ gap: space[12] }}>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             {recherche ? 'Aucun plat trouvé' : congelateurSeul ? 'Rien au congélateur' : 'Aucun plat pour l’instant'}
-          </Typography>
+          </Texte>
           {recherche && (
             <Bouton pleineLargeur onClick={() => ouvrir({ type: 'plat', nom: nomCherche })} sx={{ gap: space[8] }}>
               <Plus taille={20} />
@@ -164,7 +167,7 @@ const Plats = () => {
       {nbArchives > 0 && (recherche ? archives.length > 0 : true) && (
         <Carte sansMarge>
           {!recherche && (
-            <ButtonBase
+            <Appuyable
               aria-expanded={archivesOuvertes}
               onClick={() => setArchivesOuvertes((v) => !v)}
               sx={{
@@ -173,23 +176,23 @@ const Plats = () => {
               }}
             >
               {`Plats archivés (${nbArchives})`}
-              <Box sx={{ display: 'flex', transform: archivesOuvertes ? 'rotate(180deg)' : 'none', transition: `transform ${DURATION.open}ms ${EASE}` }}>
+              <Boite sx={{ display: 'flex', transform: archivesOuvertes ? 'rotate(180deg)' : 'none', transition: `transform ${DURATION.open}ms ${EASE}` }}>
                 <ChevronBas taille={20} />
-              </Box>
-            </ButtonBase>
+              </Boite>
+            </Appuyable>
           )}
           <Apparition ouvert={archivesOuvertes || Boolean(recherche)}>
             {archives.map((p, i) => (
-              <Box
+              <Boite
                 key={p.id}
                 sx={{
                   display: 'flex', alignItems: 'center', gap: space[8], minHeight: 56, pl: space[16], pr: space[12],
                   borderTop: !recherche || i > 0 ? '1px solid' : 'none', borderColor: 'line',
                 }}
               >
-                <Typography variant="corps-fort" sx={{ flex: 1, minWidth: 0, color: 'muted' }} noWrap>{p.name}</Typography>
+                <Texte variant="corps-fort" sx={{ flex: 1, minWidth: 0, color: 'muted' }} noWrap>{p.name}</Texte>
                 <Bouton variante="chip" petit onClick={() => archiver(p, false)} sx={{ px: space[12] }}>Désarchiver</Bouton>
-              </Box>
+              </Boite>
             ))}
           </Apparition>
         </Carte>

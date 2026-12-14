@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { Box, InputBase, Typography } from '@mui/material'
 import { HAUT_BARRE } from '../components/AppHeader'
 import GrandTitre from './GrandTitre'
 import { radius, space, textStyles } from '../styles/tokens'
@@ -10,9 +9,12 @@ import BarreAttente from './BarreAttente'
 import BarreBas from './BarreBas'
 import ZoneDefilement from './ZoneDefilement'
 import Bouton from './Bouton'
+import Boite from './Boite'
+import Champ from './Champ'
+import Texte from './Texte'
 
 const Etiquette = ({ children }) => (
-  <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>{children}</Typography>
+  <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>{children}</Texte>
 )
 
 /**
@@ -51,7 +53,7 @@ const PageRessenti = ({
 
   return (
     <ZoneDefilement sx={{ pt: HAUT_BARRE }}>
-      <Box
+      <Boite
         aria-busy={attente || undefined}
         sx={{
           flex: '1 0 auto',
@@ -68,19 +70,19 @@ const PageRessenti = ({
       >
         <GrandTitre />
         {contexte && (
-          <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{contexte}</Typography>
+          <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{contexte}</Texte>
         )}
 
         {activite}
 
-        <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+        <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
           <Etiquette>Effort</Etiquette>
           <BarreEffort note={rpe} onChange={(n) => changer({ rpe: n })} />
-        </Box>
+        </Boite>
 
-        <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+        <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
           <Etiquette>Douleurs</Etiquette>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+          <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
             {PAIN_CHIPS.map((chip) => (
               <PastilleACocher
                 key={chip.code}
@@ -90,12 +92,12 @@ const PageRessenti = ({
                 {chip.label}
               </PastilleACocher>
             ))}
-          </Box>
-        </Box>
+          </Boite>
+        </Boite>
 
-        <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+        <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
           <Etiquette>Commentaire</Etiquette>
-          <InputBase
+          <Champ
             value={note}
             onChange={(e) => changer({ note: e.target.value })}
             placeholder="Un commentaire ?"
@@ -115,8 +117,8 @@ const PageRessenti = ({
               '& textarea::placeholder': { color: 'var(--muted)', opacity: 1 },
             }}
           />
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
 
       <BarreBas phrase={raison} phraseId={raisonId}>
         {attente

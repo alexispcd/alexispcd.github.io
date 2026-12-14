@@ -1,12 +1,14 @@
 import { useRef } from 'react'
 import { motion, useMotionValue, useTransform, MotionConfig } from 'framer-motion'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import Carte from './Carte'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DURATION } from '../styles/motion'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { useReduireAnimations } from './useReduireAnimations'
 import { Montre } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 // Il faut dépasser ce déplacement horizontal du doigt pour qu'un glisser compte ; en
 // deçà, la ligne revient en place.
@@ -46,19 +48,19 @@ const Ligne = ({ ligne, derniere, glisser, onOuvrir, onSauter, onEnvoyer }) => {
   }
 
   return (
-    <Box sx={{ position: 'relative', overflow: 'hidden', borderBottom: derniere ? 'none' : '1px solid', borderColor: 'line' }}>
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: space[4] }}>
+    <Boite sx={{ position: 'relative', overflow: 'hidden', borderBottom: derniere ? 'none' : '1px solid', borderColor: 'line' }}>
+      <Boite aria-hidden sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: space[4] }}>
         {glisser && ligne.peutSauter && (
-          <Typography component={motion.span} style={{ opacity: opaciteSauter }} sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted' }}>
+          <Texte component={motion.span} style={{ opacity: opaciteSauter }} sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted' }}>
             Sauter
-          </Typography>
+          </Texte>
         )}
-        {glisser && <Typography component={motion.span} style={{ opacity: opaciteGauche }} sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted', ml: 'auto' }}>
+        {glisser && <Texte component={motion.span} style={{ opacity: opaciteGauche }} sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted', ml: 'auto' }}>
           {actionGauche}
-        </Typography>}
-      </Box>
+        </Texte>}
+      </Boite>
 
-      <ButtonBase
+      <Appuyable
         component={motion.div}
         drag={glisser ? 'x' : false}
         dragDirectionLock
@@ -83,26 +85,26 @@ const Ligne = ({ ligne, derniere, glisser, onOuvrir, onSauter, onEnvoyer }) => {
           ...focusContourInterieur,
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
-            <Box component="span" sx={{ width: 8, height: 8, borderRadius: radius.segment, flexShrink: 0, bgcolor: MARQUEUR[ligne.intensite] ?? MARQUEUR.A }} />
-            <Typography component="span" noWrap sx={{ ...textStyles.corps, fontWeight: 600, minWidth: 0 }}>{ligne.titre}</Typography>
-          </Box>
-          <Typography component="span" sx={{ ...textStyles.legende, color: 'muted' }}>{ligne.sousLigne}</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Typography component="span" sx={principal}>{ligne.prevu}</Typography>
-          {ligne.prevuAllure && <Typography component="span" sx={second}>{ligne.prevuAllure}</Typography>}
-        </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Typography component="span" sx={principal}>{ligne.realise}</Typography>
-          {ligne.realiseAllure && <Typography component="span" sx={second}>{ligne.realiseAllure}</Typography>}
-        </Box>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+          <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
+            <Boite component="span" sx={{ width: 8, height: 8, borderRadius: radius.segment, flexShrink: 0, bgcolor: MARQUEUR[ligne.intensite] ?? MARQUEUR.A }} />
+            <Texte component="span" noWrap sx={{ ...textStyles.corps, fontWeight: 600, minWidth: 0 }}>{ligne.titre}</Texte>
+          </Boite>
+          <Texte component="span" sx={{ ...textStyles.legende, color: 'muted' }}>{ligne.sousLigne}</Texte>
+        </Boite>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <Texte component="span" sx={principal}>{ligne.prevu}</Texte>
+          {ligne.prevuAllure && <Texte component="span" sx={second}>{ligne.prevuAllure}</Texte>}
+        </Boite>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <Texte component="span" sx={principal}>{ligne.realise}</Texte>
+          {ligne.realiseAllure && <Texte component="span" sx={second}>{ligne.realiseAllure}</Texte>}
+        </Boite>
         {ligne.montre
           ? <Montre taille={16} titre="Sur la montre" />
-          : <Typography component="span" aria-label="Pas encore sur la montre" sx={{ ...textStyles.secondaire, color: 'muted' }}>-</Typography>}
-      </ButtonBase>
-    </Box>
+          : <Texte component="span" aria-label="Pas encore sur la montre" sx={{ ...textStyles.secondaire, color: 'muted' }}>-</Texte>}
+      </Appuyable>
+    </Boite>
   )
 }
 
@@ -119,12 +121,12 @@ const Ligne = ({ ligne, derniere, glisser, onOuvrir, onSauter, onEnvoyer }) => {
 const TableauSeances = ({ lignes, glisser = true, onOuvrir, onSauter, onEnvoyer, sx }) => (
   <MotionConfig reducedMotion="user">
     <Carte sx={{ py: space[4], flexShrink: 0, ...sx }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: COLONNES, gap: space[8], py: space[8], borderBottom: '1px solid', borderColor: 'line' }}>
-        <Typography component="span" sx={etiquette}>Séance</Typography>
-        <Typography component="span" sx={etiquette}>Prévu</Typography>
-        <Typography component="span" sx={etiquette}>Réalisé</Typography>
+      <Boite sx={{ display: 'grid', gridTemplateColumns: COLONNES, gap: space[8], py: space[8], borderBottom: '1px solid', borderColor: 'line' }}>
+        <Texte component="span" sx={etiquette}>Séance</Texte>
+        <Texte component="span" sx={etiquette}>Prévu</Texte>
+        <Texte component="span" sx={etiquette}>Réalisé</Texte>
         <span />
-      </Box>
+      </Boite>
       {lignes.map((l, i) => (
         <Ligne
           key={l.id}

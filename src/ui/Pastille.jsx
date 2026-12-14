@@ -1,9 +1,9 @@
-import { Box } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { border, radius, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import { sansMouvement } from './appui'
 import { textOnColor } from '../apps/renfo/bandColor'
+import Boite from './Boite'
 
 // Fondu du texte quand le statut change : le nouveau texte arrive en 150 ms.
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
@@ -44,7 +44,7 @@ const Pastille = ({ variante = 'pleine', couleur, grande = false, children, sx, 
     : VARIANTES[variante] ?? VARIANTES.pleine
 
   return (
-    <Box
+    <Boite
       component="span"
       sx={{
         display: 'inline-flex',
@@ -60,14 +60,14 @@ const Pastille = ({ variante = 'pleine', couleur, grande = false, children, sx, 
       }}
       {...rest}
     >
-      <Box
+      <Boite
         component="span"
         key={typeof children === 'string' || typeof children === 'number' ? children : undefined}
         sx={{ animation: `${fondu} ${DURATION.fade}ms ${EASE}`, ...sansMouvement() }}
       >
         {children}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

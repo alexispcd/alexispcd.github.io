@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { Box, Typography } from '@mui/material'
 import { DURATION, EASE } from '../styles/motion'
 import { ChevronBas } from './Icones'
 import { useReduireAnimations } from './useReduireAnimations'
+import Boite from './Boite'
+import Texte from './Texte'
 
 /**
  * Consigne du tirer pour actualiser, pendant le tirage seulement (maquette E) : flèche
@@ -17,7 +18,7 @@ const ConsigneTirer = ({ etat, sx }) => {
   const pret = tirage >= 1
   const visibilite = Math.max(0, Math.min(1, (tirage - 0.15) / 0.5))
   return (
-    <Box aria-hidden sx={{
+    <Boite aria-hidden sx={{
       position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3, pointerEvents: 'none',
       display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px',
       color: 'muted', opacity: visibilite, ...sx,
@@ -26,10 +27,10 @@ const ConsigneTirer = ({ etat, sx }) => {
         transform: pret ? 'rotate(180deg)' : 'none',
         transition: reduire ? 'none' : `transform ${DURATION.press}ms ${EASE}`,
       }} />
-      <Typography variant="legende" sx={{ fontWeight: 600, color: 'muted' }}>
+      <Texte variant="legende" sx={{ fontWeight: 600, color: 'muted' }}>
         {pret ? 'Relâche pour actualiser' : 'Tire pour actualiser'}
-      </Typography>
-    </Box>
+      </Texte>
+    </Boite>
   )
 }
 

@@ -3,7 +3,7 @@
 
 import { JOURS_COURTS, formatShortDay as formatShortDayDates } from '../../lib/dates.js'
 
-// Variables CSS du thème (src/styles/theme.js) : la couleur suit le thème sans
+// Variables CSS du thème (src/ui/StylesGlobaux.jsx) : la couleur suit le thème sans
 // passer par JS. Ce sont des chaînes `var(...)` : aucune opération de couleur dessus.
 // La couleur ne dit que l'intensité : vert facile, orange qualité, bleu sortie longue.
 export const ZONE_STYLE = {

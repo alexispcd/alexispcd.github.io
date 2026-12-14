@@ -1,6 +1,5 @@
 import { useState, useEffect, useEffectEvent, useCallback } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { etatSousPage } from '../../../lib/retour'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -39,9 +38,12 @@ import {
   analyseSeance, chiffresSeance, erreurMontre, estAFaire, estSurMontre, etatSeance,
   libelleIntensite, lignesStructure, ressentiSeance, segmentsStructure, sousLigneSeance, zoneSeance,
 } from './vueSeance'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 // Cartes d'attente en tête de page : l'écart du bas s'ouvre et se replie avec elles.
-const CARTE_ATTENTE_SX = { '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const CARTE_ATTENTE_SX = { '& .repli-interieur': { pb: space[12] } }
 const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 const RECHARGEMENT = 'Les données n\'ont pas pu être rechargées. Réessaie.'
 
@@ -238,9 +240,9 @@ const SessionPage = () => {
   // ── États de rendu ────────────────────────────────────────────────────────
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error') {
@@ -288,56 +290,56 @@ const SessionPage = () => {
         <BarreAttente key={i} place="carte" {...a.barre} sx={CARTE_ATTENTE_SX} />
       ))}
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
         {/* ── Carte de la séance ─────────────────────────────────── */}
         <Carte sx={{ p: space[16], gap: space[12] }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8] }}>
-            <Typography
+          <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space[8] }}>
+            <Texte
               variant="legende"
               component="span"
               sx={{ display: 'flex', alignItems: 'center', gap: space[8], fontWeight: 600, color: `zone-${zone}`, minWidth: 0 }}
             >
-              <Box component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, bgcolor: `zone-${zone}`, flexShrink: 0 }} />
+              <Boite component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, bgcolor: `zone-${zone}`, flexShrink: 0 }} />
               {libelleIntensite(session, session.plan)}
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0 }}>
-              {surMontre && <Box component="span" sx={{ display: 'flex', color: 'ink' }}><Montre taille={18} titre="Sur la montre" /></Box>}
+            </Texte>
+            <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0 }}>
+              {surMontre && <Boite component="span" sx={{ display: 'flex', color: 'ink' }}><Montre taille={18} titre="Sur la montre" /></Boite>}
               <Pastille>
-                <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: space[4] }}>
+                <Boite component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: space[4] }}>
                   <MarqueSeance etat={etat.marque} zone={zone} />
                   {etat.texte}
-                </Box>
+                </Boite>
               </Pastille>
-            </Box>
-          </Box>
+            </Boite>
+          </Boite>
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
-            <Typography variant="titre-section" component="h1">{titre}</Typography>
-            <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+            <Texte variant="titre-section" component="h1">{titre}</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
               {sousLigneSeance(session)}
-            </Typography>
-            {erreur && <Typography variant="secondaire" sx={{ color: 'muted' }}>{erreur}</Typography>}
-          </Box>
+            </Texte>
+            {erreur && <Texte variant="secondaire" sx={{ color: 'muted' }}>{erreur}</Texte>}
+          </Boite>
 
           {session.steps.length > 0 && (
             <BarreStructure segments={segmentsStructure(session.steps)} zone={zone} label={`Structure : ${libelleStructure}`} />
           )}
 
           {chiffres.length > 0 && (
-            <Box sx={{ ...filet, display: 'grid', gridTemplateColumns: `repeat(${chiffres.length}, minmax(0, 1fr))`, gap: space[8], pt: space[12] }}>
+            <Boite sx={{ ...filet, display: 'grid', gridTemplateColumns: `repeat(${chiffres.length}, minmax(0, 1fr))`, gap: space[8], pt: space[12] }}>
               {chiffres.map((c) => (
-                <Box key={c.etiquette} sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
-                  <Typography variant="etiquette" sx={{ color: 'muted' }}>{c.etiquette}</Typography>
-                  <Typography component="span" sx={{ ...textStyles.chiffre, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                <Boite key={c.etiquette} sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
+                  <Texte variant="etiquette" sx={{ color: 'muted' }}>{c.etiquette}</Texte>
+                  <Texte component="span" sx={{ ...textStyles.chiffre, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                     {c.valeur}
-                    {c.unite && <Box component="span" sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted', letterSpacing: 0 }}>{c.unite}</Box>}
-                  </Typography>
+                    {c.unite && <Boite component="span" sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted', letterSpacing: 0 }}>{c.unite}</Boite>}
+                  </Texte>
                   {c.prevu && (
-                    <Typography variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{c.prevu}</Typography>
+                    <Texte variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{c.prevu}</Texte>
                   )}
-                </Box>
+                </Boite>
               ))}
-            </Box>
+            </Boite>
           )}
         </Carte>
 
@@ -346,47 +348,47 @@ const SessionPage = () => {
           <Carte sx={{ gap: space[12] }}>
             {analyse && (
               <>
-                <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Analyse</Typography>
+                <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Analyse</Texte>
                 {analyse.verdict && (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
-                    <Typography variant="titre-barre">{analyse.verdict}</Typography>
+                  <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
+                    <Texte variant="titre-barre">{analyse.verdict}</Texte>
                     {analyse.cible && (
-                      <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{analyse.cible}</Typography>
+                      <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{analyse.cible}</Texte>
                     )}
-                  </Box>
+                  </Boite>
                 )}
                 {analyse.repli && (
-                  <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{analyse.repli}</Typography>
+                  <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{analyse.repli}</Texte>
                 )}
                 {analyse.conseil && (
-                  <Typography variant="secondaire" sx={{ color: 'muted', lineHeight: '19px' }}>{analyse.conseil}</Typography>
+                  <Texte variant="secondaire" sx={{ color: 'muted', lineHeight: '19px' }}>{analyse.conseil}</Texte>
                 )}
               </>
             )}
             {ressenti && (
-              <Box sx={{ ...(analyse ? { ...filet, pt: space[12] } : {}), display: 'flex', flexDirection: 'column', gap: space[8] }}>
-                <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                  <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Ressenti</Typography>
+              <Boite sx={{ ...(analyse ? { ...filet, pt: space[12] } : {}), display: 'flex', flexDirection: 'column', gap: space[8] }}>
+                <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Ressenti</Texte>
                   {ressenti.rpe != null && (
-                    <Typography component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                      <Box component="span" sx={{ ...textStyles['corps-fort'], fontWeight: 700 }}>{ressenti.rpe}</Box>
-                      <Box component="span" sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted' }}> / 10</Box>
-                    </Typography>
+                    <Texte component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <Boite component="span" sx={{ ...textStyles['corps-fort'], fontWeight: 700 }}>{ressenti.rpe}</Boite>
+                      <Boite component="span" sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted' }}> / 10</Boite>
+                    </Texte>
                   )}
-                </Box>
+                </Boite>
                 {ressenti.rpe != null && (
                   <BarreProgression valeur={ressenti.rpe} max={10} widget label={`Effort ${ressenti.rpe} sur 10`} />
                 )}
                 {ressenti.note && (
-                  <Typography variant="secondaire" sx={{ whiteSpace: 'pre-line' }}>{`« ${ressenti.note} »`}</Typography>
+                  <Texte variant="secondaire" sx={{ whiteSpace: 'pre-line' }}>{`« ${ressenti.note} »`}</Texte>
                 )}
                 {ressenti.douleurs.length > 0 && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: space[8], pt: space[2] }}>
-                    <Typography variant="etiquette" sx={{ color: 'muted' }}>Douleurs</Typography>
+                  <Boite sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: space[8], pt: space[2] }}>
+                    <Texte variant="etiquette" sx={{ color: 'muted' }}>Douleurs</Texte>
                     {ressenti.douleurs.map((d) => <Pastille key={d}>{d}</Pastille>)}
-                  </Box>
+                  </Boite>
                 )}
-              </Box>
+              </Boite>
             )}
           </Carte>
         )}
@@ -394,63 +396,63 @@ const SessionPage = () => {
         {/* ── Structure ───────────────────────────────────────────── */}
         {lignes.length > 0 && (
           <Carte sx={{ py: space[4], px: space[14], gap: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: space[12], pb: space[8] }}>
-              <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Structure</Typography>
+            <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: space[12], pb: space[8] }}>
+              <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Structure</Texte>
               {faite && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+                <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
                   <Colonne largeur="40px" etiquette>Cible</Colonne>
                   <Colonne largeur="48px" etiquette>Réalisé</Colonne>
                   <Colonne largeur="40px" etiquette>Écart</Colonne>
-                </Box>
+                </Boite>
               )}
-            </Box>
+            </Boite>
             {lignes.map((l, i) => (
-              <Box key={i} sx={{ py: space[12], ...(i > 0 ? filet : {}) }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: space[12] }}>
-                  <Box sx={{ width: '4px', height: '32px', borderRadius: radius.segment, flexShrink: 0, bgcolor: l.marqueur === 'calme' ? 'warm' : `zone-${zone}` }} />
-                  <Box sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[2] }}>
-                    <Typography variant="corps-fort">{l.nom}</Typography>
-                    {l.detail && <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{l.detail}</Typography>}
-                  </Box>
+              <Boite key={i} sx={{ py: space[12], ...(i > 0 ? filet : {}) }}>
+                <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12] }}>
+                  <Boite sx={{ width: '4px', height: '32px', borderRadius: radius.segment, flexShrink: 0, bgcolor: l.marqueur === 'calme' ? 'warm' : `zone-${zone}` }} />
+                  <Boite sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[2] }}>
+                    <Texte variant="corps-fort">{l.nom}</Texte>
+                    {l.detail && <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{l.detail}</Texte>}
+                  </Boite>
                   {!faite && l.allure && (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
-                      <Typography component="span" sx={{ ...textStyles['corps-fort'], fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+                      <Texte component="span" sx={{ ...textStyles['corps-fort'], fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {l.allure}
-                        <Box component="span" sx={{ ...textStyles.legende, fontWeight: 600, color: 'muted' }}> /km</Box>
-                      </Typography>
-                      <Typography variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{l.tolerance}</Typography>
-                    </Box>
+                        <Boite component="span" sx={{ ...textStyles.legende, fontWeight: 600, color: 'muted' }}> /km</Boite>
+                      </Texte>
+                      <Texte variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{l.tolerance}</Texte>
+                    </Boite>
                   )}
                   {faite && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0 }}>
+                    <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0 }}>
                       <Colonne largeur="40px">{l.cible}</Colonne>
                       {l.repetitions.length > 0 ? (
-                        <Box sx={{ width: '96px' }} />
+                        <Boite sx={{ width: '96px' }} />
                       ) : (
                         <>
                           <Colonne largeur="48px" fort>{l.realise}</Colonne>
                           <Colonne largeur="40px">{l.ecart}</Colonne>
                         </>
                       )}
-                    </Box>
+                    </Boite>
                   )}
-                </Box>
+                </Boite>
                 {l.repetitions.length > 0 && (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', mt: space[8], ml: space[14], borderLeft: `${border.filet} solid`, borderColor: 'line' }}>
+                  <Boite sx={{ display: 'flex', flexDirection: 'column', mt: space[8], ml: space[14], borderLeft: `${border.filet} solid`, borderColor: 'line' }}>
                     {l.repetitions.map((r) => (
-                      <Box key={r.libelle} sx={{ display: 'flex', alignItems: 'center', gap: space[8], py: space[4], pl: space[12] }}>
-                        <Typography variant="secondaire" sx={{ flex: '1 1 0', color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+                      <Boite key={r.libelle} sx={{ display: 'flex', alignItems: 'center', gap: space[8], py: space[4], pl: space[12] }}>
+                        <Texte variant="secondaire" sx={{ flex: '1 1 0', color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                           {r.libelle}{r.extra}
-                        </Typography>
+                        </Texte>
                         <Colonne largeur="48px" fort>{r.realise}</Colonne>
                         <Colonne largeur="40px">{r.ecart}</Colonne>
-                      </Box>
+                      </Boite>
                     ))}
-                  </Box>
+                  </Boite>
                 )}
-              </Box>
+              </Boite>
             ))}
-            <Box sx={{ height: space[4] }} />
+            <Boite sx={{ height: space[4] }} />
           </Carte>
         )}
 
@@ -460,13 +462,13 @@ const SessionPage = () => {
         {/* ── Pourquoi ces allures ────────────────────────────────── */}
         {session.rationale && (
           <Carte sx={{ py: 0, px: space[14], gap: 0 }}>
-            <ButtonBase
+            <Appuyable
               aria-expanded={pourquoiOuvert}
               onClick={() => setPourquoiOuvert((o) => !o)}
               sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '52px', width: '100%', textAlign: 'left', borderRadius: radius.inner }}
             >
-              <Typography variant="corps-fort" component="span">Pourquoi ces allures</Typography>
-              <Box
+              <Texte variant="corps-fort" component="span">Pourquoi ces allures</Texte>
+              <Boite
                 component="span"
                 sx={{
                   display: 'flex',
@@ -477,16 +479,16 @@ const SessionPage = () => {
                 }}
               >
                 <ChevronBas taille={18} />
-              </Box>
-            </ButtonBase>
+              </Boite>
+            </Appuyable>
             <Depli ouvert={pourquoiOuvert}>
-              <Typography variant="secondaire" sx={{ display: 'block', color: 'muted', lineHeight: '19px', pb: space[14] }}>
+              <Texte variant="secondaire" sx={{ display: 'block', color: 'muted', lineHeight: '19px', pb: space[14] }}>
                 {cleanText(session.rationale)}
-              </Typography>
+              </Texte>
             </Depli>
           </Carte>
         )}
-      </Box>
+      </Boite>
 
       {/* ── Feuilles ─────────────────────────────────────────────── */}
       {envoi.feuilles}
@@ -512,7 +514,7 @@ const SessionPage = () => {
 
 // Colonne de la Structure d'une séance faite : cible, réalisé (fort) ou écart.
 const Colonne = ({ largeur, fort = false, etiquette = false, children }) => (
-  <Typography
+  <Texte
     component="span"
     variant={etiquette ? 'etiquette' : undefined}
     sx={{
@@ -524,7 +526,7 @@ const Colonne = ({ largeur, fort = false, etiquette = false, children }) => (
     }}
   >
     {children}
-  </Typography>
+  </Texte>
 )
 
 export default SessionPage

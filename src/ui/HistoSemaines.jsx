@@ -1,9 +1,11 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import Carte from './Carte'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 // Barres qui montent de 0 à leur hauteur à l'arrivée de l'écran ; un changement de
 // hauteur ensuite (adaptation) se pose d'un coup.
@@ -27,19 +29,19 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
   const colonnes = `repeat(${Math.max(1, semaines.length)}, minmax(0, 1fr))`
   return (
     <Carte sx={{ gap: space[8], flexShrink: 0, ...sx }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: space[8] }}>
-        <Typography variant="etiquette" noWrap sx={{ color: 'muted' }}>Plan, km prévus</Typography>
-        <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+      <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: space[8] }}>
+        <Texte variant="etiquette" noWrap sx={{ color: 'muted' }}>Plan, km prévus</Texte>
+        <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           max {virgule(max)} km
-        </Typography>
-      </Box>
+        </Texte>
+      </Boite>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: colonnes, gap: space[8] }}>
+      <Boite sx={{ display: 'grid', gridTemplateColumns: colonnes, gap: space[8] }}>
         {semaines.map((s) => {
           const choisie = s.numero === selection
           const hauteur = max > 0 ? Math.round((HAUTEUR_MAX * s.km) / max) : 0
           return (
-            <ButtonBase
+            <Appuyable
               key={s.numero}
               aria-label={`Voir la semaine ${s.numero}`}
               aria-pressed={choisie}
@@ -50,8 +52,8 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
                 ...focusContour,
               }}
             >
-              <Box sx={{ height: `${HAUTEUR_BARRES}px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: space[4] }}>
-                <Box
+              <Boite sx={{ height: `${HAUTEUR_BARRES}px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: space[4] }}>
+                <Boite
                   component="span"
                   key={choisie ? `v${s.numero}` : undefined}
                   sx={{
@@ -62,8 +64,8 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
                   }}
                 >
                   {choisie ? virgule(s.km) : ''}
-                </Box>
-                <Box
+                </Boite>
+                <Boite
                   component="span"
                   sx={{
                     display: 'block', width: '100%', height: `${hauteur}px`, borderRadius: radius.segment,
@@ -73,8 +75,8 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
                     ...sansMouvement(),
                   }}
                 />
-              </Box>
-              <Typography
+              </Boite>
+              <Texte
                 component="span"
                 sx={{
                   ...textStyles.legende, textAlign: 'center',
@@ -85,16 +87,16 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
                 }}
               >
                 S{s.numero}
-              </Typography>
-            </ButtonBase>
+              </Texte>
+            </Appuyable>
           )
         })}
-      </Box>
+      </Boite>
 
       {blocs.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: colonnes, gap: space[8] }}>
+        <Boite sx={{ display: 'grid', gridTemplateColumns: colonnes, gap: space[8] }}>
           {blocs.map((b) => (
-            <Typography
+            <Texte
               key={`${b.debut}-${b.libelle}`}
               component="span"
               noWrap
@@ -105,9 +107,9 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
               }}
             >
               {b.libelle}
-            </Typography>
+            </Texte>
           ))}
-        </Box>
+        </Boite>
       )}
     </Carte>
   )

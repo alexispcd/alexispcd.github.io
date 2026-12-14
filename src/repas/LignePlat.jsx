@@ -1,9 +1,11 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { Corbeille, Flocon, LienExterne } from '../ui/Icones'
 import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { space, textStyles } from '../styles/tokens'
 import { styleSurbrillance } from './surbrillance'
 import LigneBalayable from './LigneBalayable'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Texte from '../ui/Texte'
 
 /**
  * Un plat dans la liste : nom et dernière fois, parts au congélateur à droite (flocon
@@ -24,7 +26,7 @@ const LignePlat = ({ plat, sousLigne, stock, allume, ouverte, onOuvrir, onFiche,
     ]}
   >
     {(garde) => (
-      <ButtonBase
+      <Appuyable
         aria-label={`${plat.name}, ${sousLigne}${stock > 0 ? `, ${stock} au congélateur` : ''}`}
         onClick={garde(onFiche)}
         sx={{
@@ -33,21 +35,21 @@ const LignePlat = ({ plat, sousLigne, stock, allume, ouverte, onOuvrir, onFiche,
           ...appuiLigne, ...focusContourInterieur, ...styleSurbrillance(allume),
         }}
       >
-        <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <Typography component="span" variant="corps-fort" noWrap>{plat.name}</Typography>
-          <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}>{sousLigne}</Typography>
-        </Box>
+        <Boite component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <Texte component="span" variant="corps-fort" noWrap>{plat.name}</Texte>
+          <Texte component="span" variant="secondaire" sx={{ color: 'muted' }}>{sousLigne}</Texte>
+        </Boite>
         {stock > 0 && (
-          <Box
+          <Boite
             component="span"
             aria-hidden
             sx={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0, color: 'muted', ...textStyles.secondaire }}
           >
             <Flocon taille={16} />
             {stock}
-          </Box>
+          </Boite>
         )}
-      </ButtonBase>
+      </Appuyable>
     )}
   </LigneBalayable>
 )

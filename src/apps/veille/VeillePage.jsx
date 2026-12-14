@@ -1,14 +1,18 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
-import { Box, Chip, Typography } from '@mui/material'
 import ArticleCard from './ArticleCard'
 import { fetchRssFeeds, loadArticles } from '../../lib/rss'
 import supabase from '../../lib/supabase'
-import { HAUT_BARRE } from '../../components/AppHeader'
 import { useAppCtx } from '../../lib/context'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import Boite from '../../ui/Boite'
+import Carte from '../../ui/Carte'
+import Page from '../../ui/Page'
+import PastilleACocher from '../../ui/PastilleACocher'
+import Texte from '../../ui/Texte'
+import { space } from '../../styles/tokens'
 
 const THEMES = [
   'Tous',
@@ -217,6 +221,17 @@ const VeillePage = () => {
     }, 150)
   }, [])
 
+  // Zone qui défile de Page, gardée pour le défilement sans fin et la position.
+  const brancherZone = useCallback((el) => { scrollRef.current = el }, [])
+
+  // Position de défilement notée pendant le défilement (zone de Page).
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return undefined
+    el.addEventListener('scroll', handleScroll, { passive: true })
+    return () => el.removeEventListener('scroll', handleScroll)
+  }, [handleScroll])
+
   // Restauration du scroll : charge autant de pages que nécessaire pour couvrir
   // la position sauvegardée, puis applique le scrollTop (une seule fois).
   useLayoutEffect(() => {
@@ -282,76 +297,61 @@ const VeillePage = () => {
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', pt: HAUT_BARRE }}>
-
+    <Page refZone={brancherZone}>
       {/* Synchronisation en cours, en tête de page */}
       {attenteSync.visible && (
-        <Box sx={{ px: 2, pt: 1.5, flexShrink: 0 }}>
-          <BarreAttente place="section" duree={DUREES.chargementPage} {...attenteSync} />
-        </Box>
+        <BarreAttente place="section" duree={DUREES.chargementPage} {...attenteSync} />
       )}
 
-      {/* Filtres thème */}
-      <Box sx={{
-        display: 'flex', gap: 1, overflowX: 'auto',
-        px: 2, py: 1.5, flexShrink: 0,
-        '&::-webkit-scrollbar': { display: 'none' },
-        msOverflowStyle: 'none', scrollbarWidth: 'none',
-      }}>
-        {THEMES.map(theme => (
-          <Chip
-            key={theme}
-            label={theme}
-            size="small"
-            variant={filter === theme ? 'filled' : 'outlined'}
-            color={filter === theme ? 'primary' : 'default'}
-            onClick={() => handleFilterChange(theme)}
-            sx={{ flexShrink: 0, fontSize: '0.7rem' }}
-          />
-        ))}
-      </Box>
-
-      {/* Liste / mosaïque articles */}
-      <Box
-        ref={scrollRef}
-        onScroll={handleScroll}
-        sx={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', px: 2, display: 'flex', flexDirection: 'column', pb: 'env(safe-area-inset-bottom, 0px)' }}
+      {/* Thèmes : une rangée qui défile de côté, jusqu'aux bords de l'écran. */}
+      <Boite
+        role="group"
+        aria-label="Thème"
+        sx={{
+          display: 'flex', gap: space[8], overflowX: 'auto', flexShrink: 0,
+          mx: `-${space[16]}`, px: space[16],
+          scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' },
+        }}
       >
-        {listeEnAttente ? (
-          <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} sx={{ flex: 1 }} />
-        ) : articles.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 6, textAlign: 'center' }}>
-            {unreadOnly ? 'Aucun article non lu' : 'Aucun article pour ce thème'}
-          </Typography>
-        ) : (
-          <>
-            <Box sx={{
-              display: 'grid',
-              gridTemplateColumns: displayMode === 'mosaic' ? '1fr 1fr' : '1fr',
-              gap: 1.5,
-            }}>
-              {articles.map(article => (
-                <ArticleCard
-                  key={article.id}
-                  article={article}
-                  onClick={() => handleSelect(article)}
-                  onToggleFavorite={(e) => handleToggleFavorite(article.id, e)}
-                />
-              ))}
-            </Box>
+        {THEMES.map((theme) => (
+          <PastilleACocher key={theme} choisie={filter === theme} onClick={() => handleFilterChange(theme)} sx={{ flexShrink: 0 }}>
+            {theme}
+          </PastilleACocher>
+        ))}
+      </Boite>
 
-            {/* Sentinel scroll infini + indicateur de chargement */}
-            {hasMore && (
-              <Box ref={sentinelRef} sx={{ display: 'flex', justifyContent: 'center', py: 2, minHeight: 32 }}>
-                {attenteSuite.visible && (
-                  <BarreAttente place="section" duree={DUREES.chargementPage} {...attenteSuite} sx={{ width: '100%' }} />
-                )}
-              </Box>
-            )}
-          </>
-        )}
-      </Box>
-    </Box>
+      {listeEnAttente ? (
+        <BarreAttente place="section" duree={DUREES.chargementPage} {...attente} />
+      ) : articles.length === 0 ? (
+        <Carte>
+          <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center' }}>
+            {unreadOnly ? 'Aucun article non lu.' : 'Aucun article pour ce thème.'}
+          </Texte>
+        </Carte>
+      ) : (
+        <>
+          <Boite sx={{ display: 'grid', gridTemplateColumns: displayMode === 'mosaic' ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: space[12] }}>
+            {articles.map((article) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                onClick={() => handleSelect(article)}
+                onToggleFavorite={(e) => handleToggleFavorite(article.id, e)}
+              />
+            ))}
+          </Boite>
+
+          {/* Repère du défilement sans fin et attente de la page suivante */}
+          {hasMore && (
+            <Boite ref={sentinelRef} sx={{ minHeight: '32px', display: 'flex', alignItems: 'center' }}>
+              {attenteSuite.visible && (
+                <BarreAttente place="section" duree={DUREES.chargementPage} {...attenteSuite} sx={{ width: '100%' }} />
+              )}
+            </Boite>
+          )}
+        </>
+      )}
+    </Page>
   )
 }
 

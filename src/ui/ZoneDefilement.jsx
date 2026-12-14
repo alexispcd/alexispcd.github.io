@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Box } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { DURATION, EASE } from '../styles/motion'
 import { sansMouvement } from './appui'
 import { consommerFinChargement } from './finChargement'
+import Boite from './Boite'
 
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
@@ -18,7 +18,7 @@ const ZoneDefilement = ({ ref, sx, children, ...props }) => {
   // Lu une seule fois, au montage.
   const [apresChargement] = useState(consommerFinChargement)
   return (
-    <Box
+    <Boite
       ref={ref}
       {...props}
       sx={{
@@ -29,7 +29,7 @@ const ZoneDefilement = ({ ref, sx, children, ...props }) => {
       }}
     >
       {children}
-    </Box>
+    </Boite>
   )
 }
 

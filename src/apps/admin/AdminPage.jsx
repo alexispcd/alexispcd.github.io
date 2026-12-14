@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import { useAppCtx } from '../../lib/context'
@@ -15,6 +14,8 @@ import { rechercher } from './comptes'
 import { useGestionComptes } from './useGestionComptes'
 import TableauComptes from './TableauComptes'
 import ChampRecherche from './ChampRecherche'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 /**
  * Administration en une page (variante A du 12 décembre) : recherche, « N comptes »,
@@ -31,9 +32,9 @@ const AdminPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" phrase="Chargement des comptes" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -51,24 +52,24 @@ const AdminPage = () => {
 
       <ChampRecherche valeur={recherche} onChange={setRecherche} />
 
-      <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
+      <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mt: space[4] }}>
         {n > 1 ? `${n} comptes` : `${n} compte`}
-      </Typography>
+      </Texte>
 
       {affiches.length > 0 ? (
         <TableauComptes comptes={affiches} moi={moi} disabled={gestion.occupe} onOuvrir={gestion.ouvrirFiche} />
       ) : (
-        <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[16] }}>
+        <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[16] }}>
           Aucun compte ne correspond.
-        </Typography>
+        </Texte>
       )}
 
-      <Box data-sans-cascade sx={{ position: 'fixed', zIndex: 1100, left: space[16], right: space[16], bottom: SPACE_BAS }}>
+      <Boite data-sans-cascade sx={{ position: 'fixed', zIndex: 1100, left: space[16], right: space[16], bottom: SPACE_BAS }}>
         <Bouton pleineLargeur niveau="page" onClick={gestion.ouvrirAjout} sx={{ gap: space[8] }}>
           <Plus taille={20} />
           Ajouter un compte
         </Bouton>
-      </Box>
+      </Boite>
 
       {gestion.feuilles}
     </Page>

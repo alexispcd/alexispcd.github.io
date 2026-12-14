@@ -1,10 +1,8 @@
 // Avant le router : son écouteur popstate doit passer après celui des transitions de page.
 import '../lib/viewTransition'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
-import { Box, CssBaseline, ThemeProvider } from '@mui/material'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import createTheme from '../styles/theme'
 import { useApparence } from '../hooks/useApparence'
 import supabase from '../lib/supabase'
 import { fetchAccess, hasModule } from '../lib/access'
@@ -19,17 +17,20 @@ import RecurrencePage from './RecurrencePage'
 import ComptePage from './ComptePage'
 import { CompteCtx } from '../lib/compteCtx'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
+import StylesGlobaux from '../ui/StylesGlobaux'
+import { THEMES, ThemeCairn } from '../ui/themeCairn'
+import Boite from '../ui/Boite'
 
 // PWA Tâches, servie sur /taches/ : routes dans le fragment (#/reglages) pour qu'un
 // rechargement retombe toujours sur /taches/, que GitHub Pages sert tel quel.
 
 const Racine = () => (
-  <Box sx={{
+  <Boite sx={{
     height: HAUTEUR_ECRAN, overflow: 'hidden',
     '& > *': { overscrollBehavior: 'contain' },
   }}>
     <Outlet />
-  </Box>
+  </Boite>
 )
 
 const Erreur = () => (
@@ -100,7 +101,6 @@ const App = () => {
   const [user, setUser] = useState(null)
   const apparence = useApparence(user)
   const { dark } = apparence
-  const theme = useMemo(() => createTheme(dark), [dark])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data, error }) => {
@@ -114,8 +114,8 @@ const App = () => {
   }, [])
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeCairn value={THEMES[dark ? 'dark' : 'light']}>
+      <StylesGlobaux dark={dark} />
       <MessageProvider>
         <AuthGate>
           {user ? (
@@ -125,7 +125,7 @@ const App = () => {
           ) : <FullScreenLoader />}
         </AuthGate>
       </MessageProvider>
-    </ThemeProvider>
+    </ThemeCairn>
   )
 }
 

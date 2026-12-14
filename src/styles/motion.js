@@ -37,7 +37,7 @@ export const transitionDouce = (props, duration) => []
   .map((p) => `${p} ${duration}ms ${COURBE_DOUCE}`)
   .join(', ')
 
-/** Agrandissement à l'appui de toute ButtonBase (sauf les lignes), 3 %. */
+/** Agrandissement à l'appui de tout objet touchable (Appuyable, sauf les lignes), 3 %. */
 export const AGRANDISSEMENT = 1.03
 
 /**
@@ -57,7 +57,7 @@ export const transition = (props, duration) => []
 
 /**
  * Ajoute le retour en place de l'agrandissement (variable --retour-transition posée
- * sur <html> par le thème) à la transition d'un objet touchable en entier. À utiliser
- * pour toute transition posée sur une ButtonBase : elle écrase celle du thème.
+ * sur :root par StylesGlobaux) à la transition d'un objet touchable en entier. À utiliser
+ * pour toute transition posée sur un Appuyable : elle écrase celle d'Appuyable.
  */
 export const avecRetour = (transitions) => `${transitions}, var(--retour-transition)`

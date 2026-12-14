@@ -1,7 +1,7 @@
-import { InputBase } from '@mui/material'
 import { radius, space, textStyles } from '../../../../styles/tokens'
 import Carte from '../../../../ui/Carte'
 import EnTeteEtape from './EnTeteEtape'
+import Champ from '../../../../ui/Champ'
 
 /** Étape 8 : remarques libres, facultatives. */
 const EtapeRemarques = ({ draft, patch }) => (
@@ -11,7 +11,7 @@ const EtapeRemarques = ({ draft, patch }) => (
       sousLigne="Facultatif. Jours sans course, blessure, contraintes : le plan en tient compte."
     />
     <Carte>
-      <InputBase
+      <Champ
         value={draft.notes}
         onChange={(e) => patch({ notes: e.target.value })}
         placeholder="Pas de séance le mercredi, genou fragile…"

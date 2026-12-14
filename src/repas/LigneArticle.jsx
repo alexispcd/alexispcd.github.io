@@ -1,4 +1,3 @@
-import { Box, ButtonBase } from '@mui/material'
 import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { Corbeille, Crayon } from '../ui/Icones'
 import { space, textStyles } from '../styles/tokens'
@@ -6,6 +5,8 @@ import { DURATION, EASE } from '../styles/motion'
 import { texteQuantite } from './courses'
 import { styleSurbrillance } from './surbrillance'
 import LigneBalayable from './LigneBalayable'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
 
 const anim = (proprietes, delai = 0) => ({
   transition: proprietes.map((p) => `${p} 220ms ${EASE} ${delai}ms`).join(', '),
@@ -34,7 +35,7 @@ const LigneArticle = ({ article, allume, ouverte, sortante, onCocher, onOuvrir, 
       ]}
     >
       {(garde) => (
-        <ButtonBase
+        <Appuyable
           role="checkbox"
           aria-checked={fait}
           aria-label={quantite ? `${article.name}, ${quantite}` : article.name}
@@ -44,22 +45,22 @@ const LigneArticle = ({ article, allume, ouverte, sortante, onCocher, onOuvrir, 
             ...appuiLigne, ...focusContourInterieur, ...styleSurbrillance(allume),
           }}
         >
-          <Box component="span" aria-hidden sx={{
+          <Boite component="span" aria-hidden sx={{
             position: 'relative', width: 24, height: 24, flexShrink: 0, borderRadius: '50%',
             boxShadow: 'inset 0 0 0 2px var(--ink)',
           }}>
-            <Box component="span" sx={{
+            <Boite component="span" sx={{
               position: 'absolute', inset: 0, borderRadius: '50%', bgcolor: 'ink',
               transform: fait ? 'scale(1)' : 'scale(0)', ...anim(['transform']),
             }} />
-            <Box component="svg" viewBox="0 0 24 24" sx={{ position: 'absolute', inset: 0, width: 24, height: 24, fill: 'none', stroke: 'var(--on-ink)', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-              <Box component="path" d="M6.5 12.5l3.5 3.5 7.5-8" sx={{
+            <Boite component="svg" viewBox="0 0 24 24" sx={{ position: 'absolute', inset: 0, width: 24, height: 24, fill: 'none', stroke: 'var(--on-ink)', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+              <Boite component="path" d="M6.5 12.5l3.5 3.5 7.5-8" sx={{
                 strokeDasharray: 18, strokeDashoffset: fait ? 0 : 18, ...anim(['stroke-dashoffset'], fait ? 120 : 0),
               }} />
-            </Box>
-          </Box>
-          <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex' }}>
-            <Box component="span" sx={{
+            </Boite>
+          </Boite>
+          <Boite component="span" sx={{ flex: 1, minWidth: 0, display: 'flex' }}>
+            <Boite component="span" sx={{
               ...textStyles['corps-fort'], color: fait ? 'muted' : 'ink',
               backgroundImage: 'linear-gradient(currentColor, currentColor)', backgroundRepeat: 'no-repeat',
               backgroundPosition: '0 55%', backgroundSize: fait ? '100% 2px' : '0% 2px',
@@ -67,14 +68,14 @@ const LigneArticle = ({ article, allume, ouverte, sortante, onCocher, onOuvrir, 
               '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             }}>
               {article.name}
-            </Box>
-          </Box>
+            </Boite>
+          </Boite>
           {quantite && (
-            <Box component="span" sx={{ ...textStyles.secondaire, color: 'muted', flexShrink: 0, opacity: fait ? 0.5 : 1, transition: `opacity ${DURATION.fade}ms` }}>
+            <Boite component="span" sx={{ ...textStyles.secondaire, color: 'muted', flexShrink: 0, opacity: fait ? 0.5 : 1, transition: `opacity ${DURATION.fade}ms` }}>
               {quantite}
-            </Box>
+            </Boite>
           )}
-        </ButtonBase>
+        </Appuyable>
       )}
     </LigneBalayable>
   )

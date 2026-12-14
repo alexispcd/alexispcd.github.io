@@ -1,4 +1,3 @@
-import { Box, ButtonBase } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { focusContourInterieur } from '../ui/appui'
 import { SPACE_BAS, textStyles } from '../styles/tokens'
@@ -6,6 +5,8 @@ import { EASE, avecRetour } from '../styles/motion'
 import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from '../ui/barreFlottante'
 import { useBarre } from '../ui/useBarre'
 import { ONGLETS } from './onglets'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
 
 const RAYON_PASTILLE = RAYON_BARRE - MARGE_BARRE
 
@@ -21,7 +22,7 @@ const BarreOnglets = () => {
   const actif = Math.max(0, ONGLETS.findIndex((o) => o.chemin === pathname))
 
   return (
-    <Box
+    <Boite
       component="nav"
       aria-label="Onglets"
       sx={{
@@ -34,8 +35,8 @@ const BarreOnglets = () => {
         ...FLOTTANT,
       }}
     >
-      <Box sx={{ position: 'relative', display: 'flex', flex: 1 }}>
-        <Box
+      <Boite sx={{ position: 'relative', display: 'flex', flex: 1 }}>
+        <Boite
           aria-hidden
           sx={{
             position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / ONGLETS.length}%`,
@@ -45,7 +46,7 @@ const BarreOnglets = () => {
           }}
         />
         {ONGLETS.map(({ chemin, libelle, Icone }, i) => (
-          <ButtonBase
+          <Appuyable
             key={chemin}
             aria-current={i === actif ? 'page' : undefined}
             onClick={() => { if (i !== actif) navigate(chemin, { replace: true }) }}
@@ -60,10 +61,10 @@ const BarreOnglets = () => {
           >
             <Icone taille={22} />
             {libelle}
-          </ButtonBase>
+          </Appuyable>
         ))}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

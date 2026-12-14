@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, InputBase, Typography } from '@mui/material'
 import Apparition from '../ui/Apparition'
 import BoutonIcone from '../ui/BoutonIcone'
 import Compteur from '../ui/Compteur'
@@ -9,6 +8,9 @@ import { space } from '../styles/tokens'
 import { lireJow, texteDuCollage } from './jow'
 import { anciennete, nomPris } from './plats'
 import { blocFeuille, champ, titreFeuille } from './styles'
+import Boite from '../ui/Boite'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 /**
  * Création d'un plat (`plat` absent) ou sa fiche : nom, lien Jow, parts habituelles ;
@@ -63,22 +65,22 @@ const FeuillePlat = ({
       lignes={lignes}
       fermerLibelle="Annuler"
     >
-      {!plat && <Typography variant="titre-barre" component="h2" sx={titreFeuille}>Nouveau plat</Typography>}
-      <Box sx={{ ...blocFeuille, ...(plat ? { borderTop: 'none', pt: space[16] } : {}) }}>
-        <InputBase
+      {!plat && <Texte variant="titre-barre" component="h2" sx={titreFeuille}>Nouveau plat</Texte>}
+      <Boite sx={{ ...blocFeuille, ...(plat ? { borderTop: 'none', pt: space[16] } : {}) }}>
+        <Champ
           value={saisie.name}
           onChange={(e) => changer({ name: e.target.value.slice(0, 120) })}
           placeholder="Nom du plat"
           inputProps={{ 'aria-label': 'Nom du plat' }}
           sx={{ ...champ, fontWeight: 600 }}
         />
-        <Box>
+        <Boite>
           <Apparition ouvert={pris}>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>Ce plat existe déjà.</Typography>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>Ce plat existe déjà.</Texte>
           </Apparition>
-        </Box>
-        <Box sx={{ display: 'flex', gap: space[8], alignItems: 'center' }}>
-          <InputBase
+        </Boite>
+        <Boite sx={{ display: 'flex', gap: space[8], alignItems: 'center' }}>
+          <Champ
             value={saisie.jowUrl}
             onChange={(e) => { if (!prendreJow(e.target.value)) changer({ jowUrl: e.target.value, jowRecipeId: null }) }}
             placeholder="Lien ou partage Jow"
@@ -94,9 +96,9 @@ const FeuillePlat = ({
               <LienExterne />
             </BoutonIcone>
           )}
-        </Box>
-      </Box>
-      <Box sx={{ ...blocFeuille, py: 0, gap: 0 }}>
+        </Boite>
+      </Boite>
+      <Boite sx={{ ...blocFeuille, py: 0, gap: 0 }}>
         <Compteur
           libelle="Parts habituelles"
           valeur={saisie.usualPortions}
@@ -119,14 +121,14 @@ const FeuillePlat = ({
           />
         )}
         {age && saisie.congelateur > 0 && (
-          <Typography
+          <Texte
             variant="secondaire"
             sx={{ pb: space[12], color: age.ancien ? 'text.primary' : 'muted', fontWeight: age.ancien ? 700 : undefined }}
           >
             {age.texte}
-          </Typography>
+          </Texte>
         )}
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

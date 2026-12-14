@@ -1,6 +1,6 @@
-import { Box } from '@mui/material'
 import { size, space, textStyles } from '../../../styles/tokens'
 import Bouton from '../../../ui/Bouton'
+import Boite from '../../../ui/Boite'
 
 const secondaireSx = { ...textStyles['corps-fort'], px: space[8], minWidth: 0 }
 const principalSx = { ...textStyles['titre-barre'], fontWeight: 700, height: size.player }
@@ -37,13 +37,13 @@ const CommandesPlayer = ({ secondaires = [], principal, disposition = 'colonne',
   )
 
   if (disposition === 'rangee') {
-    return <Box sx={{ display: 'flex', gap: space[8], flexShrink: 0, ...sx }}>{boutons}{bouton}</Box>
+    return <Boite sx={{ display: 'flex', gap: space[8], flexShrink: 0, ...sx }}>{boutons}{bouton}</Boite>
   }
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], flexShrink: 0, ...sx }}>
-      {boutons.length > 0 && <Box sx={{ display: 'flex', gap: space[8] }}>{boutons}</Box>}
+    <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], flexShrink: 0, ...sx }}>
+      {boutons.length > 0 && <Boite sx={{ display: 'flex', gap: space[8] }}>{boutons}</Boite>}
       {bouton}
-    </Box>
+    </Boite>
   )
 }
 

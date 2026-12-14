@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import Carte from '../ui/Carte'
 import BoutonIcone from '../ui/BoutonIcone'
 import { Croix, Partager } from '../ui/Icones'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 const DISMISS_KEY = 'cairn-install-banner-dismissed'
 
@@ -43,14 +44,14 @@ const InstallBanner = () => {
 
   return (
     <Carte sx={{ flexDirection: 'row', gap: space[4], alignItems: 'flex-start', pt: space[14], pr: space[4], pb: space[14], pl: space[16] }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], flex: '1 1 0', minWidth: 0, pt: space[2] }}>
-        <Typography variant="corps-fort">Installer Le Cairn</Typography>
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], flex: '1 1 0', minWidth: 0, pt: space[2] }}>
+        <Texte variant="corps-fort">Installer Le Cairn</Texte>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>
           {'Touche '}
           <Partager taille={16} titre="Partager" style={{ verticalAlign: '-3px', color: 'var(--ink)' }} />
           {' Partager, puis « Sur l\'écran d\'accueil ». L\'app s\'ouvrira en plein écran.'}
-        </Typography>
-      </Box>
+        </Texte>
+      </Boite>
       <BoutonIcone label="Masquer" onClick={dismiss}>
         <Croix taille={20} />
       </BoutonIcone>

@@ -1,7 +1,7 @@
-import { Box } from '@mui/material'
 import { DURATION, transition } from '../styles/motion'
 import { sansMouvement } from './appui'
 import { border, radius, size, space, textStyles } from '../styles/tokens'
+import Boite from './Boite'
 
 const LONGUEUR = 8
 
@@ -19,9 +19,9 @@ const CasesCode = ({ valeur = '', onChange, lectureSeule = false }) => {
   const courante = chiffres.length < LONGUEUR ? chiffres.length : -1
 
   return (
-    <Box sx={{ position: 'relative', display: 'flex', gap: space[4] }}>
+    <Boite sx={{ position: 'relative', display: 'flex', gap: space[4] }}>
       {Array.from({ length: LONGUEUR }, (_, i) => (
-        <Box
+        <Boite
           key={i}
           aria-hidden
           sx={{
@@ -46,9 +46,9 @@ const CasesCode = ({ valeur = '', onChange, lectureSeule = false }) => {
           }}
         >
           {chiffres[i] ?? ''}
-        </Box>
+        </Boite>
       ))}
-      <Box
+      <Boite
         component="input"
         type="text"
         inputMode="numeric"
@@ -74,7 +74,7 @@ const CasesCode = ({ valeur = '', onChange, lectureSeule = false }) => {
           bgcolor: 'transparent',
         }}
       />
-    </Box>
+    </Boite>
   )
 }
 

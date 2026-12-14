@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { DUREES } from '../../../lib/durees'
 import { PAS_DE_CONNEXION, estErreurReseau } from '../../../lib/reseau'
 import { border, size, space } from '../../../styles/tokens'
@@ -26,6 +25,9 @@ import CarteEtat from './CarteEtat'
 import Depli from './Depli'
 import LigneBloc from './LigneBloc'
 import { ligneBouton } from './ligne'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const INTENSITES = Object.entries(INTENSITE_LABELS).map(([valeur, libelle]) => ({ valeur, libelle }))
 const EXERCICES_PAR_DEFAUT = 3
@@ -163,8 +165,8 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
       <Page gap={space[24]}>
         {envoi.phase === 'preparation' ? (
           <CarteEtat resume={resume} titre={titre}>
-            <Typography variant="corps-fort">{attente.titre}</Typography>
-            {attente.detail && <Typography variant="secondaire" sx={{ color: 'muted' }}>{attente.detail}</Typography>}
+            <Texte variant="corps-fort">{attente.titre}</Texte>
+            {attente.detail && <Texte variant="secondaire" sx={{ color: 'muted' }}>{attente.detail}</Texte>}
             <BarreAttente
               place="section"
               phrase={attente.titre}
@@ -177,14 +179,14 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
           </CarteEtat>
         ) : (
           <CarteEtat resume={resume} titre={titre}>
-            <Typography variant="corps-fort">La préparation a échoué</Typography>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>{generationErrorMessage(envoi.err)}</Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[12] }}>
+            <Texte variant="corps-fort">La préparation a échoué</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>{generationErrorMessage(envoi.err)}</Texte>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[12] }}>
               <Bouton pleineLargeur onClick={() => lancer(c)}>Réessayer</Bouton>
               <Bouton variante="texte" petit pleineLargeur onClick={() => setEnvoi({ phase: 'composition' })}>
                 Modifier la séance
               </Bouton>
-            </Box>
+            </Boite>
           </CarteEtat>
         )}
       </Page>
@@ -216,13 +218,13 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
   return (
     <Page gap={space[24]} bas={barre}>
       <Carte sx={{ gap: space[12] }}>
-        <Typography variant="etiquette" component="h2" sx={{ color: 'muted' }}>Intensité</Typography>
+        <Texte variant="etiquette" component="h2" sx={{ color: 'muted' }}>Intensité</Texte>
         <ControleSegmente label="Intensité" options={INTENSITES} valeur={intensite} onChange={choisirIntensite} />
-        <Typography variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{sousLigne}</Typography>
+        <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{sousLigne}</Texte>
       </Carte>
 
       <Carte sx={{ pb: space[8] }}>
-        <Typography variant="etiquette" component="h2" sx={{ color: 'muted', pb: space[8] }}>Ta séance</Typography>
+        <Texte variant="etiquette" component="h2" sx={{ color: 'muted', pb: space[8] }}>Ta séance</Texte>
         {supersets.map((s) => {
           const numero = actifs.indexOf(s) + 1
           return (
@@ -237,15 +239,15 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
               onBasculer={() => setOuvert((o) => (o === s.id ? null : s.id))}
               onExited={() => setSupersets((list) => list.filter((x) => x.id !== s.id))}
             >
-              <ButtonBase
+              <Appuyable
                 aria-label="Changer le groupe du superset"
                 onClick={() => ouvrirFeuille(s.id, numero)}
                 sx={{ ...ligneBouton, ...decale, minHeight: size.ligne }}
               >
-                <Typography variant="corps" component="span" sx={{ flex: '1 1 0' }}>Groupe</Typography>
-                <Typography variant="corps-fort" component="span">{GROUP_LABELS[groupOfFocus(s.focus)] ?? ''}</Typography>
-                <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Box>
-              </ButtonBase>
+                <Texte variant="corps" component="span" sx={{ flex: '1 1 0' }}>Groupe</Texte>
+                <Texte variant="corps-fort" component="span">{GROUP_LABELS[groupOfFocus(s.focus)] ?? ''}</Texte>
+                <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+              </Appuyable>
               <Compteur
                 libelle="Exercices"
                 valeur={s.exercise_count}
@@ -266,23 +268,23 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
                 labelPlus="Un tour de plus"
                 sx={decale}
               />
-              <ButtonBase onClick={() => retirer(s.id)} sx={{ ...ligneBouton, ...decale, minHeight: size.cible, color: 'muted' }}>
-                <Typography variant="corps" component="span">Retirer ce superset</Typography>
-              </ButtonBase>
+              <Appuyable onClick={() => retirer(s.id)} sx={{ ...ligneBouton, ...decale, minHeight: size.cible, color: 'muted' }}>
+                <Texte variant="corps" component="span">Retirer ce superset</Texte>
+              </Appuyable>
             </LigneBloc>
           )
         })}
         <Depli ouvert={actifs.length < SUPERSETS_MAX}>
-          <ButtonBase
+          <Appuyable
             onClick={() => ouvrirFeuille('ajout', actifs.length + 1)}
             sx={{ ...ligneBouton, ...filet, minHeight: size.ligne, color: 'muted' }}
           >
-            <Typography variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+            <Texte variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
               {actifs.length + 1}
-            </Typography>
-            <Typography variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Typography>
-            <Box component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
-          </ButtonBase>
+            </Texte>
+            <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Texte>
+            <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
+          </Appuyable>
         </Depli>
       </Carte>
 

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import { Box, Typography, InputBase } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import supabase from '../lib/supabase'
 import { texteErreur } from '../lib/reseau'
@@ -15,6 +14,9 @@ import { DUREES } from '../lib/durees'
 import { DURATION, EASE } from '../styles/motion'
 import { sansMouvement } from '../ui/appui'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
+import Champ from '../ui/Champ'
 
 // Chaque étape (e-mail, code) arrive en fondu, remontée par sa clé.
 const fondu = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`
@@ -111,7 +113,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
   const etape = attenteEnvoi.visible ? 'email' : step
 
   return (
-    <Box sx={{
+    <Boite sx={{
       height: HAUTEUR_ECRAN,
       bgcolor: 'background.default',
       display: 'flex',
@@ -122,16 +124,16 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
       boxSizing: 'border-box',
     }}>
       <Carte sx={{ gap: space[14] }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], pt: space[12], px: space[4], pb: space[4] }}>
-          <Typography variant="titre-app" component="h1">Le Cairn</Typography>
-          <Typography key={etape} variant="secondaire" sx={{ color: 'muted', overflowWrap: 'anywhere', ...entree }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], pt: space[12], px: space[4], pb: space[4] }}>
+          <Texte variant="titre-app" component="h1">Le Cairn</Texte>
+          <Texte key={etape} variant="secondaire" sx={{ color: 'muted', overflowWrap: 'anywhere', ...entree }}>
             {etape === 'email' ? 'Connexion par code e-mail' : `Code envoyé à ${email.trim()}`}
-          </Typography>
-        </Box>
+          </Texte>
+        </Boite>
 
         {etape === 'email' ? (
-          <Box key="email" sx={{ display: 'flex', flexDirection: 'column', gap: space[14], ...entree }}>
-            <Box
+          <Boite key="email" sx={{ display: 'flex', flexDirection: 'column', gap: space[14], ...entree }}>
+            <Boite
               component="label"
               sx={{
                 bgcolor: 'chip',
@@ -147,8 +149,8 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
                 cursor: 'text',
               }}
             >
-              <Typography variant="etiquette" component="span" sx={{ color: 'muted' }}>E-mail</Typography>
-              <InputBase
+              <Texte variant="etiquette" component="span" sx={{ color: 'muted' }}>E-mail</Texte>
+              <Champ
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -162,7 +164,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
                   '& input::placeholder': { color: 'var(--muted)', opacity: 1, fontWeight: 400 },
                 }}
               />
-            </Box>
+            </Boite>
             {attenteEnvoi.visible
               ? <BarreAttente place="barre" phrase="Envoi du code" duree={DUREES.envoiCode} {...attenteEnvoi} />
               : (
@@ -175,9 +177,9 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
                   Recevoir le code
                 </Bouton>
               )}
-          </Box>
+          </Boite>
         ) : (
-          <Box key="code" sx={{ display: 'flex', flexDirection: 'column', gap: space[14], ...entree }}>
+          <Boite key="code" sx={{ display: 'flex', flexDirection: 'column', gap: space[14], ...entree }}>
             <CasesCode valeur={code} onChange={handleCodeChange} lectureSeule={verifying} />
             {attenteConnexion.visible
               ? <BarreAttente place="barre" phrase="Connexion" duree={DUREES.connexion} {...attenteConnexion} />
@@ -194,10 +196,10 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
             <Bouton variante="texte" petit onClick={changerEmail} sx={{ alignSelf: 'flex-start', px: space[4] }}>
               Changer d'e-mail
             </Bouton>
-          </Box>
+          </Boite>
         )}
       </Carte>
-    </Box>
+    </Boite>
   )
 }
 

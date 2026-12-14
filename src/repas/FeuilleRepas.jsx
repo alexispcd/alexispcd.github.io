@@ -1,4 +1,3 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import Compteur from '../ui/Compteur'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { ChevronDroit, Flocon } from '../ui/Icones'
@@ -6,6 +5,9 @@ import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { space } from '../styles/tokens'
 import { blocFeuille, titreFeuille } from './styles'
 import { ligneDePart } from './menus'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Texte from '../ui/Texte'
 
 const lignePlat = {
   ...blocFeuille, flexDirection: 'row', alignItems: 'center', gap: space[12], width: '100%',
@@ -30,32 +32,32 @@ const FeuilleRepas = ({
       { libelle: 'Dehors', onClick: onDehors },
     ]}
   >
-    <Box sx={titreFeuille}>
-      <Typography variant="titre-barre" component="h2">{titre}</Typography>
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Typography>
-    </Box>
+    <Boite sx={titreFeuille}>
+      <Texte variant="titre-barre" component="h2">{titre}</Texte>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Texte>
+    </Boite>
     {parts.map((p) => (
-      <ButtonBase key={p.id} onClick={() => onPlat(p)} aria-label={`${p.nom}, ${ligneDePart(p)}`} sx={lignePlat}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="corps-fort" component="span" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <Appuyable key={p.id} onClick={() => onPlat(p)} aria-label={`${p.nom}, ${ligneDePart(p)}`} sx={lignePlat}>
+        <Boite sx={{ flex: 1, minWidth: 0 }}>
+          <Texte variant="corps-fort" component="span" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {p.nom}
-          </Typography>
-          <Typography variant="legende" component="span" sx={{ color: 'muted', display: 'flex', alignItems: 'center', gap: space[4] }}>
+          </Texte>
+          <Texte variant="legende" component="span" sx={{ color: 'muted', display: 'flex', alignItems: 'center', gap: space[4] }}>
             {p.source === 'freezer' && <Flocon taille={12} />}
             {ligneDePart(p)}
-          </Typography>
-        </Box>
-        <Box component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={20} /></Box>
-      </ButtonBase>
+          </Texte>
+        </Boite>
+        <Boite component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={20} /></Boite>
+      </Appuyable>
     ))}
-    <Box sx={{ ...blocFeuille, py: 0 }}>
+    <Boite sx={{ ...blocFeuille, py: 0 }}>
       <Compteur
         libelle={(
           <>
-            <Box component="span" sx={{ display: 'block' }}>Personnes</Box>
-            <Typography variant="legende" component="span" sx={{ display: 'block', color: 'muted' }}>
+            <Boite component="span" sx={{ display: 'block' }}>Personnes</Boite>
+            <Texte variant="legende" component="span" sx={{ display: 'block', color: 'muted' }}>
               Parts mangées à ce repas
-            </Typography>
+            </Texte>
           </>
         )}
         valeur={places}
@@ -66,7 +68,7 @@ const FeuilleRepas = ({
         labelPlus="Une personne de plus"
         sx={{ py: space[8] }}
       />
-    </Box>
+    </Boite>
   </FeuilleFlottante>
 )
 

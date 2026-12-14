@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, InputBase, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../styles/tokens'
 import Apparition from '../ui/Apparition'
 import BoutonIcone from '../ui/BoutonIcone'
@@ -8,6 +7,9 @@ import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { Croix } from '../ui/Icones'
 import { PRIORITES, aujourdhuiLocal } from './jours'
 import { changements, raisonEdition, saisieDe } from './edition'
+import Boite from '../ui/Boite'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 const EFFORTS = [
   { valeur: 1, libelle: '1 point' },
@@ -26,30 +28,30 @@ const champ = {
 }
 
 const Etiquette = ({ children, htmlFor }) => (
-  <Typography variant="etiquette" component="label" htmlFor={htmlFor} sx={{ color: 'muted' }}>{children}</Typography>
+  <Texte variant="etiquette" component="label" htmlFor={htmlFor} sx={{ color: 'muted' }}>{children}</Texte>
 )
 
 const Bloc = ({ children }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8], px: space[16], py: space[12], borderTop: '1px solid', borderColor: 'line' }}>
+  <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], px: space[16], py: space[12], borderTop: '1px solid', borderColor: 'line' }}>
     {children}
-  </Box>
+  </Boite>
 )
 
 /** Champ facultatif avec sa croix pour le vider, et une aide quand il est vide. */
 const ChampVidable = ({ id, type, valeur, onChange, retirer, aide }) => (
-  <Box>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-      <InputBase id={id} type={type} value={valeur} onChange={(e) => onChange(e.target.value)} sx={{ ...champ, flex: 1 }} />
+  <Boite>
+    <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+      <Champ id={id} type={type} value={valeur} onChange={(e) => onChange(e.target.value)} sx={{ ...champ, flex: 1 }} />
       {valeur && (
         <BoutonIcone label={retirer} onClick={() => onChange('')}>
           <Croix />
         </BoutonIcone>
       )}
-    </Box>
+    </Boite>
     <Apparition ouvert={!valeur} sx={{ pt: space[8] }}>
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>{aide}</Typography>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>{aide}</Texte>
     </Apparition>
-  </Box>
+  </Boite>
 )
 
 /**
@@ -81,13 +83,13 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
       lignes={[{ libelle: 'Enregistrer', onClick: enregistrer, disabled: Boolean(raison), sansFermer: true }]}
       fermerLibelle="Annuler"
     >
-      <Typography variant="titre-barre" component="h2" sx={{ textAlign: 'center', py: space[14], px: space[16] }}>
+      <Texte variant="titre-barre" component="h2" sx={{ textAlign: 'center', py: space[14], px: space[16] }}>
         Modifier la tâche
-      </Typography>
+      </Texte>
 
       <Bloc>
         <Etiquette htmlFor="tache-titre">Quoi</Etiquette>
-        <InputBase
+        <Champ
           id="tache-titre"
           value={saisie.title}
           onChange={(e) => changer({ title: e.target.value.slice(0, 200) })}
@@ -106,9 +108,9 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
           onChange={(mode) => changer({ mode, jour: saisie.jour && saisie.jour >= aujourdhuiLocal() ? saisie.jour : aujourdhuiLocal() })}
         />
         {/* Un bloc sans écart : l'Apparition refermée ne laisse pas d'espace en trop. */}
-        <Box>
+        <Boite>
           <Apparition ouvert={saisie.mode === 'fixe'}>
-            <InputBase
+            <Champ
               type="date"
               value={saisie.jour}
               onChange={(e) => changer({ jour: e.target.value })}
@@ -117,9 +119,9 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
             />
           </Apparition>
           <Apparition ouvert={saisie.mode !== 'fixe'}>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Typography>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Texte>
           </Apparition>
-        </Box>
+        </Boite>
       </Bloc>
 
       <Bloc>
@@ -158,7 +160,7 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
 
       <Bloc>
         <Etiquette htmlFor="tache-notes">Précisions</Etiquette>
-        <InputBase
+        <Champ
           id="tache-notes"
           value={saisie.notes}
           onChange={(e) => changer({ notes: e.target.value.slice(0, 2000) })}
@@ -170,9 +172,9 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
       </Bloc>
 
       <Apparition ouvert={Boolean(raison)}>
-        <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', px: space[16], pb: space[12] }}>
+        <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', px: space[16], pb: space[12] }}>
           {raison}
-        </Typography>
+        </Texte>
       </Apparition>
     </FeuilleFlottante>
   )

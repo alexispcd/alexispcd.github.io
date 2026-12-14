@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { space } from '../../../../styles/tokens'
 import Carte from '../../../../ui/Carte'
 import LigneSaisie from '../../../../ui/LigneSaisie'
@@ -13,6 +12,8 @@ import {
 import EnTeteEtape from './EnTeteEtape'
 import Groupe from './Groupe'
 import ChoixDate from './ChoixDate'
+import Boite from '../../../../ui/Boite'
+import Texte from '../../../../ui/Texte'
 
 /** « demain », « dans 53 jours ». */
 const libelleJours = (n) => (n === 1 ? 'demain' : `dans ${n} jours`)
@@ -45,16 +46,16 @@ export const EtapeDate = ({ draft, patch, min }) => {
     <>
       <EnTeteEtape titre="Quand a lieu la course ?" sousLigne="Ton plan se termine ce jour-là." />
       <Carte sx={{ gap: space[14] }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2], pt: space[4], px: space[4] }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2], pt: space[4], px: space[4] }}>
           {draft.date
             ? (
               <>
-                <Typography variant="chiffre-widget">{formatShortDayAnnee(draft.date)}</Typography>
-                <Typography variant="secondaire" sx={{ color: 'muted' }}>{libelleJours(joursAvant(draft.date))}</Typography>
+                <Texte variant="chiffre-widget">{formatShortDayAnnee(draft.date)}</Texte>
+                <Texte variant="secondaire" sx={{ color: 'muted' }}>{libelleJours(joursAvant(draft.date))}</Texte>
               </>
             )
-            : <Typography variant="chiffre-widget" sx={{ color: 'muted' }}>Aucune date</Typography>}
-        </Box>
+            : <Texte variant="chiffre-widget" sx={{ color: 'muted' }}>Aucune date</Texte>}
+        </Boite>
         <Bouton variante="chip" pleineLargeur onClick={() => setOuverte(true)}>
           {draft.date ? 'Changer la date' : 'Choisir la date'}
         </Bouton>

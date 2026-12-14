@@ -1,8 +1,8 @@
-import { Box } from '@mui/material'
 import { space } from '../../../styles/tokens'
 import Pastille from '../../../ui/Pastille'
 import { bandColorFor, formatKg } from '../bandColor'
 import { pastillesExercice } from './seance'
+import Boite from '../../../ui/Boite'
 
 /**
  * Pastilles d'un exercice : hauteur de barre et chaise en matériel, puis la bande dans
@@ -13,12 +13,12 @@ const PastillesExercice = ({ slug, kg = null, bands = [], bandeGenerique = false
   const pastilles = pastillesExercice(slug, { kg, bandeGenerique })
   if (!pastilles.length && !children) return null
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: space[8], ...sx }}>
+    <Boite sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: space[8], ...sx }}>
       {pastilles.map((p) => (p.variante === 'bande'
         ? <Pastille key={`bande-${p.kg}`} variante="bande" couleur={bandColorFor(bands, p.kg)}>{`${formatKg(p.kg)} kg`}</Pastille>
         : <Pastille key={p.libelle} variante="materiel">{p.libelle}</Pastille>))}
       {children}
-    </Box>
+    </Boite>
   )
 }
 

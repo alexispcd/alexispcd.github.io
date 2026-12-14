@@ -1,85 +1,64 @@
-import { Box, Card, Divider, Typography } from '@mui/material'
-import Add from '@mui/icons-material/Add'
 import { labelOf } from './labels'
+import Boite from '../../ui/Boite'
+import Pastille from '../../ui/Pastille'
+import Texte from '../../ui/Texte'
+import { border, radius, space } from '../../styles/tokens'
 
-// Pastille de qualification. L'angle est le seul accentue : c'est l'axe de
-// lecture le plus utile a l'oral, le theme et le type se devinent du contenu.
-const Tag = ({ label, accent }) => (
-  <Box
-    sx={{
-      borderRadius: '8px',
-      px: 1.125,
-      py: 0.625,
-      fontSize: '0.62rem',
-      fontWeight: 500,
-      letterSpacing: '0.09em',
-      textTransform: 'uppercase',
-      lineHeight: 1.2,
-      bgcolor: accent ? 'primary.light' : 'divider',
-      color: accent ? 'primary.main' : 'text.secondary',
-    }}
-  >
-    {label}
-  </Box>
-)
-
-// Carte de revision. Recto seul, puis verso apres appui n'importe ou sur la carte.
-// Theme, type et angle restent affiches en tete dans les deux etats, pour savoir
-// a quel domaine rattacher la carte avant meme d'avoir repondu.
-// Le verso peut depasser 900 caracteres : interligne genereux et scroll interne,
-// pour que les boutons de reponse ne bougent jamais.
+// Carte de révision. Recto seul, puis verso après appui n'importe où sur la carte
+// (ou « Voir la réponse » dans la barre du bas). Thème, type et angle restent en tête
+// dans les deux états ; l'angle, axe le plus utile à l'oral, en pastille pleine.
+// Le verso peut dépasser 900 caractères : il défile dans la carte, pour que les
+// boutons de réponse ne bougent jamais.
 const FlashCard = ({ card, revealed, onReveal }) => (
-  <Card
+  <Boite
     onClick={revealed ? undefined : onReveal}
     sx={{
-      bgcolor: 'surface', boxShadow: 'none', border: 'none',
-      flex: 1,
+      bgcolor: 'surface',
+      borderRadius: radius.card,
+      flex: '1 1 0',
       minHeight: 0,
       display: 'flex',
       flexDirection: 'column',
-      p: 2.5,
+      gap: space[16],
+      p: space[16],
       overflow: 'hidden',
       cursor: revealed ? 'default' : 'pointer',
     }}
   >
-    <Box sx={{ flex: 'none', display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
-      <Tag label={card.theme} />
-      <Tag label={labelOf(card.type)} />
-      <Tag label={labelOf(card.angle)} accent />
-    </Box>
+    <Boite sx={{ flex: 'none', display: 'flex', flexWrap: 'wrap', gap: space[8] }}>
+      <Pastille variante="contour">{card.theme}</Pastille>
+      <Pastille variante="contour">{labelOf(card.type)}</Pastille>
+      <Pastille>{labelOf(card.angle)}</Pastille>
+    </Boite>
 
     {revealed ? (
       <>
-        <Typography sx={{ flex: 'none', fontSize: '1.05rem', fontWeight: 500, lineHeight: 1.45 }}>
-          {card.recto}
-        </Typography>
-        <Divider sx={{ my: 2.25 }} />
-        {/* Contenu statique du repo, jamais de saisie utilisateur : HTML limite
-            a <br>, <b> et <i>, rendu directement. */}
-        <Box
+        <Texte variant="corps-fort" sx={{ flex: 'none' }}>{card.recto}</Texte>
+        {/* Contenu statique du repo, jamais de saisie : HTML limité à <br>, <b> et <i>. */}
+        <Boite
           sx={{
+            flex: '1 1 0',
+            minHeight: 0,
             overflowY: 'auto',
-            fontSize: '0.93rem',
-            lineHeight: 1.75,
-            '& b': { fontWeight: 600 },
-            '& i': { color: 'text.secondary', fontStyle: 'italic' },
+            overscrollBehavior: 'contain',
+            pt: space[16],
+            borderTop: `${border.filet} solid`,
+            borderColor: 'line',
+            fontSize: '15px',
+            lineHeight: 1.7,
+            '& b': { fontWeight: 700 },
+            '& i': { color: 'muted', fontStyle: 'italic' },
           }}
           dangerouslySetInnerHTML={{ __html: card.verso }}
         />
       </>
     ) : (
-      /* Recto seul : centre verticalement, le theme restant ancre en haut. */
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <Typography sx={{ fontSize: '1.45rem', fontWeight: 500, lineHeight: 1.45 }}>
-          {card.recto}
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.875, mt: 2.5, color: 'text.secondary' }}>
-          <Add sx={{ fontSize: 15 }} />
-          <Typography variant="caption">Touchez la carte pour voir la réponse</Typography>
-        </Box>
-      </Box>
+      <Boite sx={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: space[16] }}>
+        <Texte variant="titre-section">{card.recto}</Texte>
+        <Texte variant="legende" sx={{ color: 'muted' }}>Touche la carte pour voir la réponse</Texte>
+      </Boite>
     )}
-  </Card>
+  </Boite>
 )
 
 export default FlashCard

@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { Box, Portal } from '@mui/material'
 import { HAUTEUR_BARRE_HAUT } from './barreHaut'
 import { DUREES } from '../lib/durees'
 import BarreAttente from './BarreAttente'
 import ConsigneTirer from './ConsigneTirer'
 import { useFinAttente } from './useFinAttente'
+import Boite from './Boite'
+import Portail from './Portail'
 
 /**
  * Tirer pour actualiser du Cairn et de Tâches : consigne pendant le tirage (à `sx`),
@@ -19,8 +20,8 @@ const ActualiserBarre = ({ etat, sx }) => {
     <>
       <ConsigneTirer etat={etat} sx={sx} />
       {attente.visible && (
-        <Portal>
-          <Box
+        <Portail>
+          <Boite
             role="status"
             aria-label="Actualisation"
             sx={{
@@ -29,8 +30,8 @@ const ActualiserBarre = ({ etat, sx }) => {
             }}
           >
             <BarreAttente place="section" phrase="Actualisation" duree={DUREES.chargementPage} immediat {...attente} />
-          </Box>
-        </Portal>
+          </Boite>
+        </Portail>
       )}
     </>
   )

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Box, useMediaQuery } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { useBlocker } from 'react-router-dom'
 import { estNouveauFormat } from '../../../../supabase/functions/_shared/strength/compose.ts'
@@ -26,6 +25,8 @@ import ProgressionBlocs from './ProgressionBlocs'
 import { estRecuperation, positionDroite } from './labels'
 import { ecrirePosition } from './position'
 import { blockProgress, buildSequence, focusStep, lastAnchorBefore, nextWorkStep } from './sequence'
+import { useRequeteMedia } from '../../../ui/useRequeteMedia'
+import Boite from '../../../ui/Boite'
 
 const SOUND_KEY = 'renfo:player_sound'
 
@@ -94,7 +95,7 @@ const doseDe = (content, step) => {
  */
 const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onValider }) => {
   const { setOverlay } = useAppCtx()
-  const paysage = useMediaQuery(PAYSAGE)
+  const paysage = useRequeteMedia(PAYSAGE)
   const { content } = session
   const titre = titreAffiche(session.title)
   const { steps, totalSeconds } = useMemo(() => buildSequence(content), [content])
@@ -411,13 +412,13 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
   }
 
   const attente = (
-    <BarreAttente place="carte" {...fiche.action.barre} sx={{ flexShrink: 0, '& .MuiCollapse-wrapperInner': { pt: space[12] } }} />
+    <BarreAttente place="carte" {...fiche.action.barre} sx={{ flexShrink: 0, '& .repli-interieur': { pt: space[12] } }} />
   )
 
   const marge = paysage ? space[24] : space[16]
 
   return createPortal(
-    <Box
+    <Boite
       sx={{
         position: 'fixed', inset: 0, zIndex: PLAYER_Z, bgcolor: 'background.default', color: 'ink',
         display: 'flex', flexDirection: 'column', gap: paysage ? space[12] : space[16], boxSizing: 'border-box',
@@ -432,7 +433,7 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
     >
       <BandeCote cote={travail ? step.side : null} ecart={paysage ? '70px' : '150px'} />
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
         <EnTetePlayer
           titre={titre}
           temps={fin ? null : formatClock(ecoule)}
@@ -440,11 +441,11 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
         >
           {paysage ? progression : null}
         </EnTetePlayer>
-        {!paysage && progression && <Box sx={{ pt: space[16] }}>{progression}</Box>}
+        {!paysage && progression && <Boite sx={{ pt: space[16] }}>{progression}</Boite>}
         {attente}
-      </Box>
+      </Boite>
 
-      <Box
+      <Boite
         key={fin ? 'fin' : cursor}
         sx={{
           display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0,
@@ -452,7 +453,7 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
         }}
       >
         {ecran}
-      </Box>
+      </Boite>
 
       <FeuilleFlottante
         ouverte={feuille === 'menu'}
@@ -489,7 +490,7 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
       />
 
       {fiche.feuilles}
-    </Box>,
+    </Boite>,
     document.body,
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { DndContext, DragOverlay, closestCenter, pointerWithin } from '@dnd-kit/core'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
@@ -32,6 +31,8 @@ import { aujourdhuiLocal, deplacerLocal, pointsDe, resumeTache, sectionsParJour 
 import { depotFinal, estIdJour, jourDe, lacher as lacherDans, ordreDe, placeDe, survoler } from './glisser'
 import { gardee, lireTaches as lire } from './liste'
 import { deplacerTache, modifierTache, rouvrirTache, supprimerTache, terminerTache } from './donnees'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 const fondu = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
@@ -272,10 +273,10 @@ const Accueil = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         {entete}
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -311,14 +312,14 @@ const Accueil = () => {
       onDragEnd={finGlisser}
       onDragCancel={annulerGlisser}
     >
-    <Box ref={brancherConteneur} sx={{
+    <Boite ref={brancherConteneur} sx={{
       height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>
       {entete}
       <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT + 8}px)` }} />
-      <Box sx={{
+      <Boite sx={{
         // Un pixel de plus que la zone : elle rebondit toujours, le tirage se voit.
         flex: '1 0 auto', minHeight: REBOND, display: 'flex', flexDirection: 'column', gap: space[24],
         px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})`, pb: `calc(${SPACE_BAS} + 8px)`,
@@ -337,11 +338,11 @@ const Accueil = () => {
           // Carte qui reçoit une tâche venue d'un autre jour : entourée ink.
           const estCible = glisse && glisse.depart?.jour !== jour && taches.some((t) => t.id === glisse.id)
           return (
-            <Box key={jour} component="section" data-flip={`jour-${jour}`} sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
-              <Typography variant="titre-section" component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: space[8] }}>
+            <Boite key={jour} component="section" data-flip={`jour-${jour}`} sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+              <Texte variant="titre-section" component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: space[8] }}>
                 {nom}
-                <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}>{date}</Typography>
-              </Typography>
+                <Texte component="span" variant="secondaire" sx={{ color: 'muted' }}>{date}</Texte>
+              </Texte>
               <CibleJour
                 jour={jour}
                 ids={taches.map((t) => t.id)}
@@ -349,7 +350,7 @@ const Accueil = () => {
               >
                 {/* Fond de la carte hors du flux : sa hauteur suit les lignes en douceur sans
                     pousser ce qui la suit, qui glisse déjà de son côté. */}
-                <Box
+                <Boite
                   aria-hidden
                   data-flip-hauteur={jour}
                   sx={{
@@ -375,14 +376,14 @@ const Accueil = () => {
                 ))}
                 <SaisieJour jour={jour} nomJour={nom} premiere={taches.length === 0} onAjoutee={relire} />
               </CibleJour>
-            </Box>
+            </Boite>
           )
         })}
-      </Box>
+      </Boite>
 
       <DragOverlay dropAnimation={animationRetour(!reduire)} zIndex={1150}>
         {tacheGlissee && (
-          <Box sx={{
+          <Boite sx={{
             height: '100%', boxSizing: 'border-box',
             display: 'flex', alignItems: 'center', gap: '12px', pl: '2px', pr: space[16],
             bgcolor: 'surface', borderRadius: '14px', color: 'ink',
@@ -391,9 +392,9 @@ const Accueil = () => {
             animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
           }}>
             <CaseTache faite={false} decor sx={{ mr: '-8px' }} />
-            <Typography variant="corps-fort" sx={{ flex: 1, minWidth: 0 }}>{tacheGlissee.title}</Typography>
+            <Texte variant="corps-fort" sx={{ flex: 1, minWidth: 0 }}>{tacheGlissee.title}</Texte>
             <Points points={pointsDe(tacheGlissee)} />
-          </Box>
+          </Boite>
         )}
       </DragOverlay>
 
@@ -405,13 +406,13 @@ const Accueil = () => {
         lignes={actionsCible}
       >
         {tacheCible && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], py: space[14], px: space[16], textAlign: 'center' }}>
-            <Typography variant="corps-fort">{tacheCible.title}</Typography>
-            <Typography variant="secondaire" sx={{ color: 'muted' }}>{resumeTache(tacheCible, aujourdhui)}</Typography>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], py: space[14], px: space[16], textAlign: 'center' }}>
+            <Texte variant="corps-fort">{tacheCible.title}</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeTache(tacheCible, aujourdhui)}</Texte>
             {tacheCible.notes && (
-              <Typography variant="secondaire" sx={{ color: 'muted', whiteSpace: 'pre-wrap', mt: space[4] }}>{tacheCible.notes}</Typography>
+              <Texte variant="secondaire" sx={{ color: 'muted', whiteSpace: 'pre-wrap', mt: space[4] }}>{tacheCible.notes}</Texte>
             )}
-          </Box>
+          </Boite>
         )}
       </FeuilleFlottante>
 
@@ -431,7 +432,7 @@ const Accueil = () => {
         lignes={[{ libelle: 'Supprimer la tâche', onClick: supprimer }]}
         fermerLibelle="Annuler"
       />
-    </Box>
+    </Boite>
     </DndContext>
   )
 }

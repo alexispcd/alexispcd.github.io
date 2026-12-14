@@ -1,8 +1,10 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
 import { motEffort } from '../lib/feedback'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 const NOTES = Array.from({ length: 10 }, (_, i) => i + 1)
 const HAUTEUR_SEGMENT = '12px'
@@ -20,10 +22,10 @@ const DECALAGE_SEGMENT = '16px'
 const BarreEffort = ({ note = null, onChange, sx }) => {
   const notee = note != null
   return (
-    <Box sx={{ bgcolor: 'surface', borderRadius: radius.card, p: space[14], display: 'flex', flexDirection: 'column', ...sx }}>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space[8] }}>
-        <Typography component="span" aria-live="polite">
-          <Box
+    <Boite sx={{ bgcolor: 'surface', borderRadius: radius.card, p: space[14], display: 'flex', flexDirection: 'column', ...sx }}>
+      <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space[8] }}>
+        <Texte component="span" aria-live="polite">
+          <Boite
             component="span"
             sx={{
               fontSize: textStyles['titre-app'].fontSize,
@@ -34,19 +36,19 @@ const BarreEffort = ({ note = null, onChange, sx }) => {
             }}
           >
             {notee ? note : '?'}
-          </Box>
-          <Typography component="span" variant="secondaire" sx={{ color: 'muted' }}> / 10</Typography>
-        </Typography>
-        <Typography variant="corps-fort" component="span" sx={{ color: notee ? 'ink' : 'muted', transition: transition('color', DURATION.fade) }}>
+          </Boite>
+          <Texte component="span" variant="secondaire" sx={{ color: 'muted' }}> / 10</Texte>
+        </Texte>
+        <Texte variant="corps-fort" component="span" sx={{ color: notee ? 'ink' : 'muted', transition: transition('color', DURATION.fade) }}>
           {notee ? motEffort(note) : 'Touche la barre'}
-        </Typography>
-      </Box>
+        </Texte>
+      </Boite>
 
-      <Box role="group" aria-label="Effort ressenti" sx={{ display: 'flex', gap: space[2] }}>
+      <Boite role="group" aria-label="Effort ressenti" sx={{ display: 'flex', gap: space[2] }}>
         {NOTES.map((n) => {
           const plein = notee && n <= note
           return (
-            <ButtonBase
+            <Appuyable
               key={n}
               aria-label={`Effort ${n} sur 10`}
               aria-pressed={n === note || undefined}
@@ -65,10 +67,10 @@ const BarreEffort = ({ note = null, onChange, sx }) => {
                   height: HAUTEUR_SEGMENT,
                   borderRadius: radius.segment,
                 },
-                '&:focus-visible .segment, &.Mui-focusVisible .segment': focusContour['&:focus-visible, &.Mui-focusVisible'],
+                '&:focus-visible .segment, &:focus-visible .segment': focusContour['&:focus-visible, &:focus-visible'],
               }}
             >
-              <Box
+              <Boite
                 className="segment"
                 sx={{
                   width: '100%',
@@ -79,16 +81,16 @@ const BarreEffort = ({ note = null, onChange, sx }) => {
                   ...sansMouvement(),
                 }}
               />
-            </ButtonBase>
+            </Appuyable>
           )
         })}
-      </Box>
+      </Boite>
 
-      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-        <Typography variant="legende" sx={{ color: 'muted' }}>Facile</Typography>
-        <Typography variant="legende" sx={{ color: 'muted' }}>Maximal</Typography>
-      </Box>
-    </Box>
+      <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+        <Texte variant="legende" sx={{ color: 'muted' }}>Facile</Texte>
+        <Texte variant="legende" sx={{ color: 'muted' }}>Maximal</Texte>
+      </Boite>
+    </Boite>
   )
 }
 

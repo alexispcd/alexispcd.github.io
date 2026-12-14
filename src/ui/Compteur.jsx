@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
 import { Moins, Plus } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 // La nouvelle valeur arrive du bas quand elle monte, du haut quand elle descend.
 const monte = keyframes`from { transform: translateY(45%); opacity: 0; } to { transform: none; opacity: 1; }`
@@ -18,7 +20,7 @@ const bouton = {
   bgcolor: 'chip',
   color: 'ink',
   // À une borne : icône muted et vrai `disabled` (hors du seuil de contraste, assumé).
-  '&.Mui-disabled': { color: 'muted' },
+  '&.est-desactive': { color: 'muted' },
   ...focusContour,
 }
 
@@ -40,17 +42,17 @@ const Compteur = ({
     setPrecedente(valeur)
   }
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: size.ligne, ...sx }}>
-      <Typography variant="corps" sx={{ flex: '1 1 0', minWidth: 0 }}>{libelle}</Typography>
-      <ButtonBase
+    <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: size.ligne, ...sx }}>
+      <Texte variant="corps" sx={{ flex: '1 1 0', minWidth: 0 }}>{libelle}</Texte>
+      <Appuyable
         aria-label={labelMoins}
         disabled={valeur - pas < min}
         onClick={() => onChange?.(valeur - pas)}
         sx={bouton}
       >
         <Moins taille={18} />
-      </ButtonBase>
-      <Typography
+      </Appuyable>
+      <Texte
         component="span"
         aria-live="polite"
         sx={{
@@ -62,7 +64,7 @@ const Compteur = ({
           overflow: 'hidden',
         }}
       >
-        <Box
+        <Boite
           key={valeur}
           component="span"
           sx={{
@@ -72,17 +74,17 @@ const Compteur = ({
           }}
         >
           {formater ? formater(valeur) : valeur}
-        </Box>
-      </Typography>
-      <ButtonBase
+        </Boite>
+      </Texte>
+      <Appuyable
         aria-label={labelPlus}
         disabled={valeur + pas > max}
         onClick={() => onChange?.(valeur + pas)}
         sx={bouton}
       >
         <Plus taille={18} />
-      </ButtonBase>
-    </Box>
+      </Appuyable>
+    </Boite>
   )
 }
 

@@ -1,7 +1,7 @@
-import { ButtonBase } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, avecRetour, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
+import Appuyable from './Appuyable'
 
 /**
  * Pastille à cocher (douleurs de la page « Valider la séance ») : vrai bouton de
@@ -9,7 +9,7 @@ import { focusContour, sansMouvement } from './appui'
  * on-ink ; sinon fond chip, texte ink.
  */
 const PastilleACocher = ({ choisie = false, children, sx, ...rest }) => (
-  <ButtonBase
+  <Appuyable
     aria-pressed={choisie}
     sx={{
       ...textStyles.secondaire,
@@ -29,7 +29,7 @@ const PastilleACocher = ({ choisie = false, children, sx, ...rest }) => (
     {...rest}
   >
     {children}
-  </ButtonBase>
+  </Appuyable>
 )
 
 export default PastilleACocher

@@ -1,5 +1,5 @@
-import { Box } from '@mui/material'
 import { radius, space } from '../styles/tokens'
+import Boite from './Boite'
 
 // Récupérations : zone-qualite-soft pour une séance de qualité, la teinte de la zone sinon.
 const COULEUR = {
@@ -18,13 +18,13 @@ const COULEUR = {
  * - label : obligatoire, la séance en toutes lettres pour le lecteur d'écran.
  */
 const BarreStructure = ({ segments, zone = 'facile', petit = false, label, sx }) => (
-  <Box
+  <Boite
     role="img"
     aria-label={label}
     sx={{ display: 'flex', gap: space[2], height: petit ? '8px' : '12px', ...sx }}
   >
     {segments.map((s, i) => (
-      <Box
+      <Boite
         key={i}
         sx={{
           flex: `${s.duree} 1 0`,
@@ -34,7 +34,7 @@ const BarreStructure = ({ segments, zone = 'facile', petit = false, label, sx })
         }}
       />
     ))}
-  </Box>
+  </Boite>
 )
 
 export default BarreStructure

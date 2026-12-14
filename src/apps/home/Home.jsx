@@ -1,5 +1,4 @@
 import { Suspense, lazy, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import InstallBanner from '../../components/InstallBanner'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
@@ -15,6 +14,8 @@ import EnTeteAujourdhui from './EnTeteAujourdhui'
 import { todayISO } from '../training/constants'
 import { blocCharge, importerBloc } from './prechargement'
 import { useAuRetour } from '../../ui/useAuRetour'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 // Bloc chargé à part : ses calculs (Training et Renfo) restent hors du chunk d'entrée.
 // Préchargé à l'ouverture de l'app (prechargement.js) : rendu alors sans Suspense.
@@ -22,10 +23,10 @@ const BlocAujourdhui = lazy(importerBloc)
 
 // Pendant le chargement du bloc : le titre et la place des widgets, sans saut.
 const PlaceAujourdhui = () => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+  <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
     <EnTeteAujourdhui aujourdhui={todayISO()} />
-    <Box sx={{ height: '170px' }} />
-  </Box>
+    <Boite sx={{ height: '170px' }} />
+  </Boite>
 )
 
 // Accueil sans barre du haut : l'en-tête et le bouton compte défilent avec la page,
@@ -46,15 +47,15 @@ const Home = () => {
 
   return (
     <Page sansBarre gap={space[24]}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[12], pt: space[8] }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
-          <Typography variant="titre-app">Le Cairn</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>Mes outils perso</Typography>
-        </Box>
+      <Boite sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[12], pt: space[8] }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
+          <Texte variant="titre-app">Le Cairn</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>Mes outils perso</Texte>
+        </Boite>
         <BoutonIcone compte label="Mon compte" onClick={() => navigate('/compte', { direction: 'forward' })}>
           {initiale}
         </BoutonIcone>
-      </Box>
+      </Boite>
 
       <InstallBanner />
 
@@ -69,8 +70,8 @@ const Home = () => {
       )}
 
       {liste.length > 0 ? (
-        <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
-          <Typography variant="titre-barre" sx={{ mb: space[4] }}>Modules</Typography>
+        <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+          <Texte variant="titre-barre" sx={{ mb: space[4] }}>Modules</Texte>
           {liste.map((m) => (
             <LigneModule
               key={m.id}
@@ -80,15 +81,15 @@ const Home = () => {
               onClick={() => (m.externe ? window.location.assign(m.path) : navigate(m.path, { direction: 'forward' }))}
             />
           ))}
-        </Box>
+        </Boite>
       ) : (
         <Carte sx={{ p: space[16], gap: space[8] }}>
-          <Typography variant="titre-section">Aucun module pour l'instant</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+          <Texte variant="titre-section">Aucun module pour l'instant</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             {admin
               ? 'Tu peux t\'attribuer des modules depuis l\'Administration.'
               : 'Un administrateur doit t\'attribuer un module pour que tes outils apparaissent ici.'}
-          </Typography>
+          </Texte>
           {admin && (
             <Bouton
               petit

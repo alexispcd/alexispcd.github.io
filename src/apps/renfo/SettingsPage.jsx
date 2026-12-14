@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import ZoneDefilement from '../../ui/ZoneDefilement'
 import { bandeLaPlusProche } from '../../../supabase/functions/_shared/strength/compose.ts'
 import { HAUT_BARRE } from '../../components/AppHeader'
@@ -24,6 +23,8 @@ import {
   appliquerReport, lirePoids, memesReglages, nombreExercices, phraseSuppression, planDeReport,
 } from './reglages'
 import FeuilleElastique from './settings/FeuilleElastique'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 const PROFIL_DEFAUT = { frequency: 2, equipment: [] }
 const COULEUR_DEFAUT = '#2F68CC'
@@ -75,7 +76,7 @@ const brouillonDe = (enregistre) => ({
 const parPoids = (bands) => [...bands].sort((a, b) => a.kg - b.kg)
 
 const Etiquette = ({ children }) => (
-  <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], pt: space[8] }}>{children}</Typography>
+  <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], pt: space[8] }}>{children}</Texte>
 )
 
 /** Réglages Renfo : objectif par semaine et matériel, enregistrés d'un coup par la barre du bas. */
@@ -112,14 +113,14 @@ const SettingsPage = () => {
 
   if (attente.visible || chargement.status === 'loading') {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
   if (chargement.status === 'error' || !brouillon) {
     return (
-      <Box sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
+      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
         <GrandTitre sx={{ mb: space[12] }} />
         <CarteSysteme
           titre="Impossible de charger les réglages"
@@ -127,7 +128,7 @@ const SettingsPage = () => {
           bouton="Réessayer"
           onClick={reessayer}
         />
-      </Box>
+      </Boite>
     )
   }
 
@@ -203,7 +204,7 @@ const SettingsPage = () => {
 
   return (
     <ZoneDefilement>
-      <Box
+      <Boite
         sx={{
           flex: '1 0 auto',
           width: '100%',
@@ -246,14 +247,14 @@ const SettingsPage = () => {
             ))}
           </Carte>
         ) : (
-          <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+          <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
             Sans matériel, seuls les exercices au poids du corps sont proposés.
-          </Typography>
+          </Texte>
         )}
         <Bouton niveau="page" pleineLargeur onClick={() => ouvrir('choix')} sx={{ mt: space[8] }}>
           Ajouter du matériel
         </Bouton>
-      </Box>
+      </Boite>
 
       {(change || enAttente) && (
         <BarreBas>

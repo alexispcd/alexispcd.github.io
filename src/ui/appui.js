@@ -1,13 +1,13 @@
 // Styles d'appui et de focus partagés par les composants de src/ui.
 // Le calque d'un objet touchable en entier (8 % de la couleur du texte) est déjà posé
-// par le thème sur toute ButtonBase (src/styles/theme.js, MuiButtonBase).
+// par Appuyable sur tout objet touchable (src/ui/Appuyable.jsx).
 import { border, opacity } from '../styles/tokens'
 
 /**
  * Appui d'une ligne (liste, LigneSaisie, LigneModule, lignes d'une feuille) : calque
  * ink à 4 % sur toute la largeur, sans changement de taille, même avec le réglage
- * « Agrandit ». Remplace le calque de la ButtonBase ; les durées (150 ms, 300 ms) et
- * la réduction des animations restent celles du thème.
+ * « Agrandit ». Remplace le calque d'Appuyable ; les durées (150 ms, 300 ms) et
+ * la réduction des animations restent celles d'Appuyable.
  */
 export const appuiLigne = {
   '&::after': { backgroundColor: 'var(--ink)' },
@@ -17,7 +17,7 @@ export const appuiLigne = {
 
 /** Focus clavier visible : contour 2 px ink, décalé de 2 px. */
 export const focusContour = {
-  '&:focus-visible, &.Mui-focusVisible': {
+  '&:focus-visible': {
     outline: `${border.contour} solid var(--ink)`,
     outlineOffset: '2px',
   },
@@ -25,7 +25,7 @@ export const focusContour = {
 
 /** Focus clavier d'une ligne pleine largeur : contour à l'intérieur, la carte coupe le reste. */
 export const focusContourInterieur = {
-  '&:focus-visible, &.Mui-focusVisible': {
+  '&:focus-visible': {
     outline: `${border.contour} solid var(--ink)`,
     outlineOffset: `-${border.contour}`,
   },

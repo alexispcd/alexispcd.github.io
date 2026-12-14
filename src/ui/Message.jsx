@@ -1,15 +1,16 @@
-import { Box, ButtonBase } from '@mui/material'
 import { keyframes } from '@emotion/react'
 import { border, radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, EASE, transition } from '../styles/motion'
 import { sansMouvement } from './appui'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
 
 // Arrivée : monte de 16 px en fondu.
 const monte = keyframes`from { opacity: 0; transform: translateY(16px); }`
 
 // Focus clavier sur fond ink : contour on-ink, à l'intérieur du bloc.
 const focus = {
-  '&.Mui-focusVisible': {
+  '&:focus-visible': {
     outline: `${border.contour} solid var(--on-ink)`,
     outlineOffset: `-${border.contour}`,
   },
@@ -23,7 +24,7 @@ const focus = {
  * Placé et annoncé par MessageProvider.
  */
 const Message = ({ texte, action, onFermer, sortant = false }) => (
-  <Box
+  <Boite
     sx={{
       display: 'flex',
       alignItems: 'center',
@@ -39,7 +40,7 @@ const Message = ({ texte, action, onFermer, sortant = false }) => (
       ...sansMouvement(),
     }}
   >
-    <ButtonBase
+    <Appuyable
       onClick={onFermer}
       aria-label={`${texte}, toucher pour fermer`}
       sx={{
@@ -56,9 +57,9 @@ const Message = ({ texte, action, onFermer, sortant = false }) => (
       }}
     >
       {texte}
-    </ButtonBase>
+    </Appuyable>
     {action && (
-      <ButtonBase
+      <Appuyable
         onClick={action.onClick}
         sx={{
           ...textStyles['corps-fort'],
@@ -72,9 +73,9 @@ const Message = ({ texte, action, onFermer, sortant = false }) => (
         }}
       >
         {action.libelle}
-      </ButtonBase>
+      </Appuyable>
     )}
-  </Box>
+  </Boite>
 )
 
 export default Message

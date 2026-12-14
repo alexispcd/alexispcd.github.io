@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
@@ -30,6 +29,9 @@ import {
   actualiser, annulerDehors, aujourdhui, changerPlaces, deplacerRepas, heure, mettreDehors, placer, remplacer,
   retirerPart, useMagasin,
 } from './magasin'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Texte from '../ui/Texte'
 
 const ECART = 5
 // Bouton de page (52) et l'écart de 12 au-dessus de la barre d'onglets.
@@ -138,26 +140,26 @@ const Menus = () => {
 
   return (
     <>
-      <Box sx={{
+      <Boite sx={{
         height: '100%', display: 'flex', flexDirection: 'column', gap: space[12], px: space[16],
         pt: `calc(${HAUT_BARRE} + ${space[16]})`, overflow: 'hidden',
       }}>
         {placement ? (
           <Carte sx={{ bgcolor: 'ink', color: 'on-ink', gap: space[8], py: space[12], flexShrink: 0 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-              <Typography variant="corps-fort" sx={{ color: 'on-ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+              <Texte variant="corps-fort" sx={{ color: 'on-ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {placement.plat.name}
-              </Typography>
-              <Typography variant="secondaire" aria-live="polite" sx={{ color: 'on-ink', opacity: 0.7 }}>
+              </Texte>
+              <Texte variant="secondaire" aria-live="polite" sx={{ color: 'on-ink', opacity: 0.7 }}>
                 {piedPlacement({ total: placement.disponibles, placees, source: placement.source })}
-              </Typography>
-            </Box>
+              </Texte>
+            </Boite>
           </Carte>
         ) : deplacement ? (
           <Carte sx={{ bgcolor: 'ink', color: 'on-ink', flexDirection: 'row', alignItems: 'center', gap: space[8], py: space[8], pr: space[8], flexShrink: 0 }}>
-            <Typography variant="corps" sx={{ flex: 1, color: 'on-ink' }}>
+            <Texte variant="corps" sx={{ flex: 1, color: 'on-ink' }}>
               Touche le repas de destination
-            </Typography>
+            </Texte>
             <Bouton variante="chip" petit onClick={() => setDeplacement(null)} sx={{ px: space[12] }}>Annuler</Bouton>
           </Carte>
         ) : prochain && (
@@ -167,7 +169,7 @@ const Menus = () => {
           />
         )}
 
-        <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <Boite sx={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <CoinsArrondis sx={{ top: 0 }} />
           <ActualiserRepas etat={tirage} sx={{ top: space[8] }} />
           <GrilleMenus
@@ -188,11 +190,11 @@ const Menus = () => {
             onToucher={toucher}
             onDeplacer={(de, vers) => essayer(deplacerRepas(de, vers), "Le repas n'a pas pu être déplacé. Réessaie.")}
           />
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
 
       {placement && (
-        <Box sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton, display: 'flex', gap: space[8] }}>
+        <Boite sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton, display: 'flex', gap: space[8] }}>
           <Bouton
             niveau="page"
             disabled={placees === 0}
@@ -201,12 +203,12 @@ const Menus = () => {
             onClick={enregistrerPlacement}
             sx={{
               flex: 1, boxShadow: OMBRE,
-              '&.Mui-disabled': { bgcolor: 'surface', color: 'muted', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)` },
+              '&.est-desactive': { bgcolor: 'surface', color: 'muted', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)` },
             }}
           >
             Enregistrer
           </Bouton>
-          <ButtonBase
+          <Appuyable
             aria-label="Annuler le placement"
             onClick={() => setPlacement(null)}
             sx={{
@@ -215,8 +217,8 @@ const Menus = () => {
             }}
           >
             <Croix taille={20} />
-          </ButtonBase>
-        </Box>
+          </Appuyable>
+        </Boite>
       )}
 
       {feuille?.type === 'choix' && (

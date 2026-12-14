@@ -1,4 +1,3 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { focusContour, sansMouvement } from './appui'
@@ -6,6 +5,9 @@ import BoutonIcone from './BoutonIcone'
 import { ChevronDroit, ChevronRetour } from './Icones'
 import { grilleMois, libelleMois, moisDe, moisVoisin } from './calendrier'
 import { formatShortDay } from '../lib/dates'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 const LETTRES = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const DISQUE = '38px'
@@ -13,7 +15,7 @@ const DISQUE = '38px'
 const DECALAGE_DISQUE = '3px'
 
 const chevron = {
-  '&.Mui-disabled': { color: 'muted' },
+  '&.est-desactive': { color: 'muted' },
 }
 
 /**
@@ -36,38 +38,38 @@ const Calendrier = ({ mois, onMois, valeur, min, max, creneau = [], aujourdhui, 
   const horsBornes = (jour) => (Boolean(min) && jour < min) || (Boolean(max) && jour > max)
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pl: space[8] }}>
-        <Typography variant="corps-fort" component="h3" aria-live="polite">{libelleMois(mois)}</Typography>
-        <Box sx={{ display: 'flex' }}>
+    <Boite sx={{ display: 'flex', flexDirection: 'column' }}>
+      <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pl: space[8] }}>
+        <Texte variant="corps-fort" component="h3" aria-live="polite">{libelleMois(mois)}</Texte>
+        <Boite sx={{ display: 'flex' }}>
           <BoutonIcone label="Mois précédent" disabled={precedentEteint} onClick={() => onMois?.(precedent)} sx={chevron}>
             <ChevronRetour taille={20} />
           </BoutonIcone>
           <BoutonIcone label="Mois suivant" disabled={suivantEteint} onClick={() => onMois?.(suivant)} sx={chevron}>
             <ChevronDroit taille={20} />
           </BoutonIcone>
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
 
       {/* key : la grille est remontée à chaque mois, sans fondu d'un mois à l'autre. */}
-      <Box key={mois} sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: space[2] }}>
+      <Boite key={mois} sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: space[2] }}>
         {LETTRES.map((l, i) => (
-          <Typography
+          <Texte
             key={`l${i}`}
             variant="etiquette"
             aria-hidden
             sx={{ textAlign: 'center', textTransform: 'none', color: 'muted', height: '20px' }}
           >
             {l}
-          </Typography>
+          </Texte>
         ))}
         {grilleMois(mois).map((jour, i) => {
-          if (!jour) return <Box key={`v${i}`} sx={{ height: size.cible }} />
+          if (!jour) return <Boite key={`v${i}`} sx={{ height: size.cible }} />
           const choisi = jour === valeur
           const eteint = !choisi && horsBornes(jour)
           const dansCreneau = !choisi && !eteint && creneau.includes(jour)
           return (
-            <ButtonBase
+            <Appuyable
               key={jour}
               aria-label={formatShortDay(jour)}
               aria-pressed={choisi || undefined}
@@ -86,10 +88,10 @@ const Calendrier = ({ mois, onMois, valeur, min, max, creneau = [], aujourdhui, 
                   height: DISQUE,
                   borderRadius: radius.pill,
                 },
-                '&:focus-visible .disque, &.Mui-focusVisible .disque': focusContour['&:focus-visible, &.Mui-focusVisible'],
+                '&:focus-visible .disque, &:focus-visible .disque': focusContour['&:focus-visible, &:focus-visible'],
               }}
             >
-              <Box
+              <Boite
                 className="disque"
                 sx={{
                   width: DISQUE,
@@ -109,12 +111,12 @@ const Calendrier = ({ mois, onMois, valeur, min, max, creneau = [], aujourdhui, 
                 }}
               >
                 {Number(jour.slice(8))}
-              </Box>
-            </ButtonBase>
+              </Boite>
+            </Appuyable>
           )
         })}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 }
 

@@ -1,7 +1,9 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, radius, size, space, textStyles } from '../styles/tokens'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { ChevronDroit } from './Icones'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
 
 /**
  * Ligne de la liste des modules de l'Accueil : pastille de 40 px (surface,
@@ -10,7 +12,7 @@ import { ChevronDroit } from './Icones'
  * calque ink à 6 % à l'appui, sans changement de taille.
  */
 const LigneModule = ({ nom, description, logo, onClick, sx, ...rest }) => (
-  <ButtonBase
+  <Appuyable
     onClick={onClick}
     sx={{
       display: 'flex',
@@ -31,7 +33,7 @@ const LigneModule = ({ nom, description, logo, onClick, sx, ...rest }) => (
     }}
     {...rest}
   >
-    <Box
+    <Boite
       component="span"
       aria-hidden="true"
       sx={{
@@ -49,17 +51,17 @@ const LigneModule = ({ nom, description, logo, onClick, sx, ...rest }) => (
       }}
     >
       {logo
-        ? <Box component="img" src={logo} alt="" sx={{ width: '100%', height: '100%', display: 'block' }} />
+        ? <Boite component="img" src={logo} alt="" sx={{ width: '100%', height: '100%', display: 'block' }} />
         : nom?.[0]?.toUpperCase()}
-    </Box>
-    <Box component="span" sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
-      <Typography variant="corps-fort" component="span">{nom}</Typography>
+    </Boite>
+    <Boite component="span" sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
+      <Texte variant="corps-fort" component="span">{nom}</Texte>
       {description && (
-        <Typography variant="secondaire" component="span" sx={{ color: 'muted' }}>{description}</Typography>
+        <Texte variant="secondaire" component="span" sx={{ color: 'muted' }}>{description}</Texte>
       )}
-    </Box>
-    <Box component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
-  </ButtonBase>
+    </Boite>
+    <Boite component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
+  </Appuyable>
 )
 
 export default LigneModule

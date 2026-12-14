@@ -1,11 +1,8 @@
-import FitnessCenter from '@mui/icons-material/FitnessCenter'
-
 const renfo = {
   id: 'renfo',
   name: 'Renfo',
   description: 'Renforcement à la maison',
   adminOnly: false,
-  icon: FitnessCenter,
   path: '/renfo',
   routes: [
     { path: '/renfo', load: () => import('./RenfoHome'), handle: { title: 'Renfo', backTo: '/' } },

@@ -1,14 +1,16 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space, textStyles } from '../../../styles/tokens'
 import { focusContour } from '../../../ui/appui'
 import { ChevronDroit } from '../../../ui/Icones'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 /**
  * Nom de l'exercice en cours, en `titre-player` (24 px en paysage), suivi d'un chevron :
  * il ouvre la fiche de l'exercice.
  */
 const NomExercice = ({ nom, paysage = false, onClick }) => (
-  <ButtonBase
+  <Appuyable
     onClick={onClick}
     aria-label={`Voir la fiche de ${nom}`}
     sx={{
@@ -17,14 +19,14 @@ const NomExercice = ({ nom, paysage = false, onClick }) => (
       ...focusContour,
     }}
   >
-    <Typography
+    <Texte
       component="span"
       sx={{ ...textStyles['titre-player'], ...(paysage ? { fontSize: '24px', lineHeight: '28px' } : {}), minWidth: 0 }}
     >
       {nom}
-    </Typography>
-    <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={18} /></Box>
-  </ButtonBase>
+    </Texte>
+    <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={18} /></Boite>
+  </Appuyable>
 )
 
 export default NomExercice

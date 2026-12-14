@@ -1,14 +1,16 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, size, space } from '../../../styles/tokens'
 import { focusContour } from '../../../ui/appui'
 import { ChevronDroit } from '../../../ui/Icones'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 /**
  * Carte-ligne « Historique des séances » de l'accueil Renfo : 64 px, titre et
  * sous-ligne (séances du mois), chevron. Toute la carte se touche (calque du thème).
  */
 const LigneHistorique = ({ sousLigne, onClick }) => (
-  <ButtonBase
+  <Appuyable
     onClick={onClick}
     sx={{
       display: 'flex', alignItems: 'center', gap: space[12], width: '100%', minHeight: size.ligneDouble,
@@ -17,12 +19,12 @@ const LigneHistorique = ({ sousLigne, onClick }) => (
       ...focusContour,
     }}
   >
-    <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-      <Typography variant="corps-fort" component="span">Historique des séances</Typography>
-      <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{sousLigne}</Typography>
-    </Box>
-    <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Box>
-  </ButtonBase>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+      <Texte variant="corps-fort" component="span">Historique des séances</Texte>
+      <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{sousLigne}</Texte>
+    </Boite>
+    <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+  </Appuyable>
 )
 
 export default LigneHistorique

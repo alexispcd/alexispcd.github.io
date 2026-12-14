@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
@@ -15,6 +14,9 @@ import { useFinAttente } from '../../ui/useFinAttente'
 import { appuiLigne, focusContourInterieur } from '../../ui/appui'
 import { formatGoalTime, raceDistanceLabel } from './constants'
 import { lignePlan } from './historiquePlans'
+import Boite from '../../ui/Boite'
+import Appuyable from '../../ui/Appuyable'
+import Texte from '../../ui/Texte'
 
 // Ligne d'un plan passé : filet line entre deux lignes, dans les marges de 16 px.
 const LIGNE_SX = {
@@ -45,28 +47,28 @@ const LIGNE_SX = {
 const LignePlan = ({ plan, onClick }) => {
   const l = lignePlan(plan, { raceDistanceLabel, formatShortDayAnnee, formatGoalTime })
   return (
-    <ButtonBase data-ligne="" onClick={onClick} sx={LIGNE_SX}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0, gap: space[2] }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
-          <Typography variant="corps-fort" component="span" noWrap sx={{ minWidth: 0 }}>{plan.race_name}</Typography>
+    <Appuyable data-ligne="" onClick={onClick} sx={LIGNE_SX}>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0, gap: space[2] }}>
+        <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[8], minWidth: 0 }}>
+          <Texte variant="corps-fort" component="span" noWrap sx={{ minWidth: 0 }}>{plan.race_name}</Texte>
           <Pastille variante={l.termine ? 'pleine' : 'contour'}>{l.etat}</Pastille>
-        </Box>
-        <Typography variant="secondaire" component="span" sx={{ color: 'muted' }}>{l.course}</Typography>
-        <Typography variant="legende" component="span" sx={{ color: 'muted' }}>{l.suivi}</Typography>
-      </Box>
+        </Boite>
+        <Texte variant="secondaire" component="span" sx={{ color: 'muted' }}>{l.course}</Texte>
+        <Texte variant="legende" component="span" sx={{ color: 'muted' }}>{l.suivi}</Texte>
+      </Boite>
       {(l.temps || l.objectif) && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
           {l.temps
             ? (
               <>
-                <Typography component="span" sx={{ ...textStyles.chiffre, fontVariantNumeric: 'tabular-nums' }}>{l.temps}</Typography>
-                {l.objectif && <Typography variant="legende" component="span" sx={{ color: 'muted' }}>objectif {l.objectif}</Typography>}
+                <Texte component="span" sx={{ ...textStyles.chiffre, fontVariantNumeric: 'tabular-nums' }}>{l.temps}</Texte>
+                {l.objectif && <Texte variant="legende" component="span" sx={{ color: 'muted' }}>objectif {l.objectif}</Texte>}
               </>
             )
-            : <Typography variant="corps-fort" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{l.objectif}</Typography>}
-        </Box>
+            : <Texte variant="corps-fort" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{l.objectif}</Texte>}
+        </Boite>
       )}
-    </ButtonBase>
+    </Appuyable>
   )
 }
 
@@ -93,9 +95,9 @@ const HistoriquePlans = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -112,10 +114,10 @@ const HistoriquePlans = () => {
     return (
       <Page>
         <Carte sx={{ gap: space[4] }}>
-          <Typography variant="titre-barre" component="h1" sx={{ fontWeight: 700, pt: space[4], px: space[4] }}>Aucun plan terminé</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted', px: space[4], pb: space[4] }}>
+          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700, pt: space[4], px: space[4] }}>Aucun plan terminé</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted', px: space[4], pb: space[4] }}>
             Tes plans terminés ou archivés apparaîtront ici.
-          </Typography>
+          </Texte>
         </Carte>
       </Page>
     )
@@ -123,7 +125,7 @@ const HistoriquePlans = () => {
 
   return (
     <Page>
-      <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>Plans passés</Typography>
+      <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>Plans passés</Texte>
       <Carte sansMarge>
         {etat.plans.map((p) => (
           <LignePlan key={p.id} plan={p} onClick={() => navigate(`/training/plan/${p.id}`, { direction: 'forward', state: { retour: '/training/historique' } })} />

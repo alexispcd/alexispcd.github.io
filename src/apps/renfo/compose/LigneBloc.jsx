@@ -1,10 +1,12 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, size, space } from '../../../styles/tokens'
 import { DURATION, transition } from '../../../styles/motion'
 import { sansMouvement } from '../../../ui/appui'
 import { ChevronBas } from '../../../ui/Icones'
 import Depli from './Depli'
 import { ligneBouton } from './ligne'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const numeroSx = { width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }
 
@@ -24,20 +26,20 @@ const LigneBloc = ({
   const duree = ouvert ? DURATION.open : DURATION.close
   return (
     <Depli ouvert={present} appear={apparait} onExited={onExited}>
-      <Box sx={{ borderTop: `${border.filet} solid`, borderColor: 'line' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: space[12] }}>
-          <Typography variant="corps-fort" component="span" sx={{ ...numeroSx, color: 'muted' }}>{numero}</Typography>
-          <ButtonBase
+      <Boite sx={{ borderTop: `${border.filet} solid`, borderColor: 'line' }}>
+        <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12] }}>
+          <Texte variant="corps-fort" component="span" sx={{ ...numeroSx, color: 'muted' }}>{numero}</Texte>
+          <Appuyable
             ref={refBouton}
             aria-expanded={ouvert}
             aria-describedby={decritPar}
             onClick={onBasculer}
             sx={{ ...ligneBouton, gap: space[8], flex: '1 1 0', minWidth: 0, minHeight: size.cible, py: space[12] }}
           >
-            <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-              <Typography variant="corps-fort" component="span">{titre}</Typography>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+              <Texte variant="corps-fort" component="span">{titre}</Texte>
               <Depli ouvert={!ouvert}>
-                <Typography
+                <Texte
                   variant="secondaire"
                   component="span"
                   sx={{
@@ -46,10 +48,10 @@ const LigneBloc = ({
                   }}
                 >
                   {sousLigne}
-                </Typography>
+                </Texte>
               </Depli>
-            </Box>
-            <Box
+            </Boite>
+            <Boite
               component="span"
               sx={{
                 display: 'flex',
@@ -61,14 +63,14 @@ const LigneBloc = ({
               }}
             >
               <ChevronBas taille={16} />
-            </Box>
-          </ButtonBase>
-        </Box>
+            </Boite>
+          </Appuyable>
+        </Boite>
 
         <Depli ouvert={ouvert}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', pb: space[12] }}>{children}</Box>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', pb: space[12] }}>{children}</Boite>
         </Depli>
-      </Box>
+      </Boite>
     </Depli>
   )
 }

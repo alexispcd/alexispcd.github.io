@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
 import Compteur from '../ui/Compteur'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { Loupe } from '../ui/Icones'
@@ -7,6 +6,10 @@ import { focusContourInterieur } from '../ui/appui'
 import { radius, space, textStyles } from '../styles/tokens'
 import { normaliser } from './plats'
 import { blocFeuille, champ, titreFeuille } from './styles'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 /**
  * « Ajouter au congélateur » : choisir un plat (recherche, un plat par ligne), puis le
@@ -29,23 +32,23 @@ const FeuilleCongelateur = ({ ouverte, plats, onFermer, onAjouter }) => {
       lignes={[{ libelle: 'Ajouter', disabled: !choisi, onClick: () => onAjouter(choisi.id, portions) }]}
       fermerLibelle="Annuler"
     >
-      <Typography variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter au congélateur</Typography>
-      <Box sx={blocFeuille}>
-        <Box sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
+      <Texte variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter au congélateur</Texte>
+      <Boite sx={blocFeuille}>
+        <Boite sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
           <Loupe taille={20} />
-          <InputBase
+          <Champ
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
             inputProps={{ 'aria-label': 'Rechercher un plat' }}
             sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'text.primary' }}
           />
-        </Box>
-        <Box role="listbox" aria-label="Plats" sx={{ height: 208, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        </Boite>
+        <Boite role="listbox" aria-label="Plats" sx={{ height: 208, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {options.map((p) => {
             const actif = choisi?.id === p.id
             return (
-              <ButtonBase
+              <Appuyable
                 key={p.id}
                 role="option"
                 aria-selected={actif}
@@ -58,12 +61,12 @@ const FeuilleCongelateur = ({ ouverte, plats, onFermer, onAjouter }) => {
                 }}
               >
                 {p.name}
-              </ButtonBase>
+              </Appuyable>
             )
           })}
-        </Box>
-      </Box>
-      <Box sx={{ ...blocFeuille, py: 0 }}>
+        </Boite>
+      </Boite>
+      <Boite sx={{ ...blocFeuille, py: 0 }}>
         <Compteur
           libelle="Parts"
           valeur={portions}
@@ -73,7 +76,7 @@ const FeuilleCongelateur = ({ ouverte, plats, onFermer, onAjouter }) => {
           labelMoins="Une part de moins"
           labelPlus="Une part de plus"
         />
-      </Box>
+      </Boite>
     </FeuilleFlottante>
   )
 }

@@ -1,11 +1,8 @@
-import RssFeed from '@mui/icons-material/RssFeed'
-
 const veille = {
   id: 'veille',
   name: 'Veille',
   description: 'Ressources tech à suivre',
   adminOnly: false,
-  icon: RssFeed,
   path: '/veille',
   routes: [
     { path: '/veille', load: () => import('./VeillePage'), handle: { title: 'Veille', backTo: '/' } },

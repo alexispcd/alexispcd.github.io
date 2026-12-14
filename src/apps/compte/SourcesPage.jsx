@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
 import { DUREES } from '../../lib/durees'
@@ -20,6 +19,8 @@ import LogoSource from './LogoSource'
 import {
   phraseDeconnexion, sourcesAffichees, sourcesAjoutables, titreActions, titreExpiree,
 } from './sources'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 const CHEMIN = '/compte/sources'
 
@@ -28,7 +29,7 @@ const LIGNE_SX = { minHeight: '56px' }
 
 // La carte d'attente annule l'écart de la colonne : son propre écart s'ouvre et se
 // replie avec elle (comme la page Compte).
-const ATTENTE_SX = { mb: `-${space[12]}`, '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const ATTENTE_SX = { mb: `-${space[12]}`, '& .repli-interieur': { pb: space[12] } }
 
 /** État des sources du compte et, pour chacune, les noms des plans en cours qui l'utilisent. */
 const charger = async () => {
@@ -89,9 +90,9 @@ const SourcesPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.sources} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -133,9 +134,9 @@ const SourcesPage = () => {
       <BarreAttente place="carte" {...connexion.barre} sx={ATTENTE_SX} />
       <BarreAttente place="carte" {...deconnexion.barre} sx={ATTENTE_SX} />
 
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>
         Les services d'où viennent tes données. Chaque plan choisit sa source à sa création.
-      </Typography>
+      </Texte>
 
       {affichees.length > 0 && (
         <Carte sansMarge>

@@ -1,7 +1,8 @@
-import { Box, Typography } from '@mui/material'
 import Carte from './Carte'
 import BlocZone from './BlocZone'
 import { radius, space, textStyles } from '../styles/tokens'
+import Boite from './Boite'
+import Texte from './Texte'
 
 const SEPT = 'repeat(7, minmax(0, 1fr))'
 
@@ -16,9 +17,9 @@ const SEPT = 'repeat(7, minmax(0, 1fr))'
  */
 const GrilleSemaine = ({ jours, blocs, onOuvrir, vide, sx }) => (
   <Carte sx={{ gap: space[8], flexShrink: 0, ...sx }}>
-    <Box sx={{ display: 'grid', gridTemplateColumns: SEPT, gap: space[4] }}>
+    <Boite sx={{ display: 'grid', gridTemplateColumns: SEPT, gap: space[4] }}>
       {jours.map((j) => (
-        <Box
+        <Boite
           key={j.iso}
           sx={{
             display: 'flex', flexDirection: 'column', alignItems: 'center', py: space[4],
@@ -26,14 +27,14 @@ const GrilleSemaine = ({ jours, blocs, onOuvrir, vide, sx }) => (
             ...(j.aujourdhui ? { bgcolor: 'ink', color: 'on-ink' } : { color: 'muted' }),
           }}
         >
-          <Typography component="span" sx={{ ...textStyles.etiquette }}>{j.jour}</Typography>
-          <Typography component="span" variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{j.numero}</Typography>
-        </Box>
+          <Texte component="span" sx={{ ...textStyles.etiquette }}>{j.jour}</Texte>
+          <Texte component="span" variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{j.numero}</Texte>
+        </Boite>
       ))}
-    </Box>
+    </Boite>
 
     {blocs.length > 0 ? (
-      <Box sx={{ display: 'grid', gridTemplateColumns: SEPT, gap: space[4] }}>
+      <Boite sx={{ display: 'grid', gridTemplateColumns: SEPT, gap: space[4] }}>
         {blocs.map((b) => (
           <BlocZone
             key={b.id}
@@ -46,12 +47,12 @@ const GrilleSemaine = ({ jours, blocs, onOuvrir, vide, sx }) => (
             onClick={() => onOuvrir(b.id)}
           />
         ))}
-      </Box>
+      </Boite>
     ) : (
       vide && (
-        <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[8] }}>
+        <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[8] }}>
           {vide}
-        </Typography>
+        </Texte>
       )
     )}
   </Carte>

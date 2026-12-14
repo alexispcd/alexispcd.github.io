@@ -1,6 +1,7 @@
-import { Box, Typography } from '@mui/material'
 import { size, space } from '../../../styles/tokens'
 import Carte from '../../../ui/Carte'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 const numeroSx = { width: '14px', flexShrink: 0, color: 'muted', fontVariantNumeric: 'tabular-nums' }
 
@@ -12,9 +13,9 @@ const numeroSx = { width: '14px', flexShrink: 0, color: 'muted', fontVariantNume
  */
 const CarteBloc = ({ numero, titre, droite, idTitre, decritPar, children }) => (
   <Carte sx={{ pt: space[4], pb: space[4] }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: size.cible }}>
-      {numero != null && <Typography variant="corps-fort" component="span" sx={numeroSx}>{numero}</Typography>}
-      <Typography
+    <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: size.cible }}>
+      {numero != null && <Texte variant="corps-fort" component="span" sx={numeroSx}>{numero}</Texte>}
+      <Texte
         id={idTitre}
         tabIndex={-1}
         aria-describedby={decritPar}
@@ -23,9 +24,9 @@ const CarteBloc = ({ numero, titre, droite, idTitre, decritPar, children }) => (
         sx={{ flex: '1 1 0', minWidth: 0, outline: 'none' }}
       >
         {titre}
-      </Typography>
+      </Texte>
       {droite}
-    </Box>
+    </Boite>
     {children}
   </Carte>
 )

@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Box, Typography } from '@mui/material'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
 import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './barreFlottante'
 import { useBarre } from './useBarre'
 import { useBarreBasMessage } from './useMessage'
 import Apparition from './Apparition'
+import Boite from './Boite'
+import Texte from './Texte'
 
 // Boutons de la capsule : pilules concentriques à la capsule (30 - 6 = 24).
 const RAYON_BOUTON = `${RAYON_BARRE - MARGE_BARRE}px`
@@ -44,7 +45,7 @@ const BarreBas = ({ phrase, phraseId, children }) => {
   }, [])
 
   const barre = (
-    <Box
+    <Boite
       ref={ref}
       sx={{
         position: 'fixed',
@@ -65,7 +66,7 @@ const BarreBas = ({ phrase, phraseId, children }) => {
       {/* La pastille s'ouvre et se referme en hauteur : la capsule ne saute pas. */}
       <Apparition ouvert={Boolean(phrase)} sx={{ pb: space[8], maxWidth: '100%' }}>
         {phrase && (
-          <Typography
+          <Texte
             id={phraseId}
             variant="secondaire"
             sx={{
@@ -78,10 +79,10 @@ const BarreBas = ({ phrase, phraseId, children }) => {
             }}
           >
             {phrase}
-          </Typography>
+          </Texte>
         )}
       </Apparition>
-      <Box
+      <Boite
         sx={{
           ...FLOTTANT,
           alignSelf: 'stretch',
@@ -92,18 +93,18 @@ const BarreBas = ({ phrase, phraseId, children }) => {
           boxSizing: 'border-box',
           borderRadius: `${RAYON_BARRE}px`,
           pointerEvents: 'auto',
-          '& > .MuiButtonBase-root': { height: HAUTEUR_DEDANS, borderRadius: RAYON_BOUTON },
-          '& > :not(.MuiButtonBase-root)': { height: HAUTEUR_DEDANS, px: space[16], gap: '6px' },
+          '& > .appuyable': { height: HAUTEUR_DEDANS, borderRadius: RAYON_BOUTON },
+          '& > :not(.appuyable)': { height: HAUTEUR_DEDANS, px: space[16], gap: '6px' },
         }}
       >
         {children}
-      </Box>
-    </Box>
+      </Boite>
+    </Boite>
   )
 
   return (
     <>
-      <Box aria-hidden sx={{ flexShrink: 0, height: `${hauteur}px` }} />
+      <Boite aria-hidden sx={{ flexShrink: 0, height: `${hauteur}px` }} />
       {createPortal(barre, document.body)}
     </>
   )

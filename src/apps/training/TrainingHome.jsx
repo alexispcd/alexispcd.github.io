@@ -1,12 +1,13 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Box, Typography } from '@mui/material'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
 import { space } from '../../styles/tokens'
 import Page from '../../ui/Page'
 import Carte from '../../ui/Carte'
 import Bouton from '../../ui/Bouton'
+import Boite from '../../ui/Boite'
+import Texte from '../../ui/Texte'
 
 /**
  * Training sans plan en cours (lot T3) : carte « Aucun plan en cours » et « Créer un
@@ -29,12 +30,12 @@ const TrainingHome = () => {
   return (
     <Page>
       <Carte sx={{ gap: space[14] }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
-          <Typography variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucun plan en cours</Typography>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
+          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucun plan en cours</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             Choisis ta prochaine course, le plan se construit à partir de tes données.
-          </Typography>
-        </Box>
+          </Texte>
+        </Boite>
         <Bouton pleineLargeur onClick={() => navigate('/training/wizard', { direction: 'forward' })}>Créer un plan</Bouton>
       </Carte>
     </Page>

@@ -16,7 +16,7 @@ import FeuilleAjout from './FeuilleAjout'
 
 // La carte d'attente annule l'écart de la colonne : son propre écart s'ouvre et se
 // replie avec elle (comme Sources de données).
-const ATTENTE_SX = { mb: `-${space[12]}`, '& .MuiCollapse-wrapperInner': { pb: space[12] } }
+const ATTENTE_SX = { mb: `-${space[12]}`, '& .repli-interieur': { pb: space[12] } }
 
 const SAISIE_VIDE = { email: '', modules: [] }
 

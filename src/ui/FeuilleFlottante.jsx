@@ -1,9 +1,13 @@
-import { Box, ButtonBase, Modal, Slide, Typography } from '@mui/material'
+import { useRef } from 'react'
 import { SPACE_BAS, border, radius, size, space, textStyles } from '../styles/tokens'
-import { COURBE_DOUCE, DOUX, DURATION } from '../styles/motion'
+import { COURBE_DOUCE, DOUX, DURATION, EASE } from '../styles/motion'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { useReduireAnimations } from './useReduireAnimations'
 import { HAUTEUR_BARRE_HAUT } from './barreHaut'
+import Boite from './Boite'
+import Appuyable from './Appuyable'
+import Texte from './Texte'
+import Modale from './Modale'
 
 const bloc = {
   bgcolor: 'surface',
@@ -59,6 +63,7 @@ const FeuilleFlottante = ({
   children,
 }) => {
   const reduire = useReduireAnimations()
+  const feuille = useRef(null)
   const durees = reduire ? 0 : douce
     ? { enter: DOUX.ouverture, exit: DOUX.fermeture }
     : { enter: DURATION.open, exit: DURATION.close }
@@ -74,71 +79,67 @@ const FeuilleFlottante = ({
   const haut = `calc(env(safe-area-inset-top, 0px) + ${HAUTEUR_BARRE_HAUT}px)`
 
   return (
-    <Modal
-      open={Boolean(ouverte)}
-      onClose={() => onFermer?.()}
-      slotProps={{ backdrop: { transitionDuration: durees } }}
+    <Modale
+      ouverte={Boolean(ouverte)}
+      onFermer={() => onFermer?.()}
+      timeout={durees}
+      easing={douce ? COURBE_DOUCE : EASE}
+      refGlisse={feuille}
     >
-      <Slide
-        direction="up"
-        in={Boolean(ouverte)}
-        timeout={durees}
-        easing={douce ? { enter: COURBE_DOUCE, exit: COURBE_DOUCE } : undefined}
+      <Boite
+        ref={feuille}
+        role="dialog"
+        aria-modal="true"
+        aria-label={libelleAria || titre || undefined}
+        tabIndex={-1}
+        sx={{
+          position: 'absolute',
+          left: space[12],
+          right: space[12],
+          // --clavier : hauteur du clavier, posée par les apps qui la suivent (Repas) ;
+          // la feuille remonte au-dessus. Absente : 0.
+          bottom: `calc(${SPACE_BAS} + var(--clavier, 0px))`,
+          ...(ancree ? { top: haut } : { maxHeight: `calc(100% - ${SPACE_BAS} - var(--clavier, 0px) - ${haut})` }),
+          display: 'flex',
+          flexDirection: 'column',
+          gap: space[8],
+          outline: 'none',
+        }}
       >
-        <Box
-          role="dialog"
-          aria-modal="true"
-          aria-label={libelleAria || titre || undefined}
-          tabIndex={-1}
-          sx={{
-            position: 'absolute',
-            left: space[12],
-            right: space[12],
-            // --clavier : hauteur du clavier, posée par les apps qui la suivent (Repas) ;
-            // la feuille remonte au-dessus. Absente : 0.
-            bottom: `calc(${SPACE_BAS} + var(--clavier, 0px))`,
-            ...(ancree ? { top: haut } : { maxHeight: `calc(100% - ${SPACE_BAS} - var(--clavier, 0px) - ${haut})` }),
-            display: 'flex',
-            flexDirection: 'column',
-            gap: space[8],
-            outline: 'none',
-          }}
-        >
-          <Box sx={{ ...bloc, flex: ancree ? '1 1 auto' : '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-            {titre && (
-              <Typography variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>
-                {titre}
-              </Typography>
-            )}
-            {children}
-            {lignes.map((l, i) => (
-              <ButtonBase
-                key={`${i}-${l.libelle}`}
-                disabled={l.disabled}
-                onClick={() => toucher(l)}
-                {...(l.href ? { component: 'a', href: l.href, target: '_blank', rel: 'noopener' } : {})}
-                sx={{
-                  ...ligne,
-                  flexShrink: 0,
-                  color: l.disabled ? 'muted' : 'ink',
-                  borderTop: i > 0 || enTete ? `${border.filet} solid` : 'none',
-                  borderColor: 'line',
-                  gap: space[12],
-                }}
-              >
-                {l.icone}
-                {l.libelle}
-              </ButtonBase>
-            ))}
-          </Box>
-          <Box sx={{ ...bloc, flexShrink: 0 }}>
-            <ButtonBase onClick={() => onFermer?.()} sx={{ ...ligne, fontWeight: 700 }}>
-              {fermerLibelle}
-            </ButtonBase>
-          </Box>
-        </Box>
-      </Slide>
-    </Modal>
+        <Boite sx={{ ...bloc, flex: ancree ? '1 1 auto' : '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+          {titre && (
+            <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>
+              {titre}
+            </Texte>
+          )}
+          {children}
+          {lignes.map((l, i) => (
+            <Appuyable
+              key={`${i}-${l.libelle}`}
+              disabled={l.disabled}
+              onClick={() => toucher(l)}
+              {...(l.href ? { component: 'a', href: l.href, target: '_blank', rel: 'noopener' } : {})}
+              sx={{
+                ...ligne,
+                flexShrink: 0,
+                color: l.disabled ? 'muted' : 'ink',
+                borderTop: i > 0 || enTete ? `${border.filet} solid` : 'none',
+                borderColor: 'line',
+                gap: space[12],
+              }}
+            >
+              {l.icone}
+              {l.libelle}
+            </Appuyable>
+          ))}
+        </Boite>
+        <Boite sx={{ ...bloc, flexShrink: 0 }}>
+          <Appuyable onClick={() => onFermer?.()} sx={{ ...ligne, fontWeight: 700 }}>
+            {fermerLibelle}
+          </Appuyable>
+        </Boite>
+      </Boite>
+    </Modale>
   )
 }
 

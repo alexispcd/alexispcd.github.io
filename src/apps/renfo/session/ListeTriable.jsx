@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Box, Typography } from '@mui/material'
 import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { EASE } from '../../../styles/motion'
@@ -9,6 +8,8 @@ import {
 } from '../../../ui/glisser'
 import { useReduireAnimations } from '../../../ui/useReduireAnimations'
 import LigneExerciceTriable from './LigneExerciceTriable'
+import Boite from '../../../ui/Boite'
+import Texte from '../../../ui/Texte'
 
 // Le toucher qui termine un glisser n'ouvre pas la fiche.
 const GARDE_CLIC = 300
@@ -73,15 +74,15 @@ const ListeTriable = ({ lignes, onOuvrir, onDeplacer }) => {
       </SortableContext>
       <DragOverlay dropAnimation={animationRetour(!reduire)} zIndex={1150}>
         {glissee && (
-          <Box sx={{
+          <Boite sx={{
             height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center',
             gap: space[2], px: space[12], bgcolor: 'surface', borderRadius: radius.inner, color: 'ink',
             transform: TRANSFORM_SOULEVE, boxShadow: OMBRE_SOULEVEE,
             animation: reduire ? 'none' : `${soulever} 180ms ${EASE}`,
           }}>
-            <Typography variant="corps-fort" component="span">{glissee.nom}</Typography>
-            <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{glissee.dose}</Typography>
-          </Box>
+            <Texte variant="corps-fort" component="span">{glissee.nom}</Texte>
+            <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{glissee.dose}</Texte>
+          </Boite>
         )}
       </DragOverlay>
     </DndContext>

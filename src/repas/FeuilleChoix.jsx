@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Box, ButtonBase, InputBase, Typography } from '@mui/material'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { Flocon, Loupe } from '../ui/Icones'
 import { appuiLigne, focusContourInterieur } from '../ui/appui'
 import { radius, space, textStyles } from '../styles/tokens'
 import { anciennete, normaliser, platsVisibles } from './plats'
 import { blocFeuille, champ, titreFeuille } from './styles'
+import Boite from '../ui/Boite'
+import Appuyable from '../ui/Appuyable'
+import Champ from '../ui/Champ'
+import Texte from '../ui/Texte'
 
 const ligne = {
   ...textStyles['corps-fort'], flexShrink: 0, minHeight: 48, px: space[12], gap: space[8],
@@ -14,17 +17,17 @@ const ligne = {
 
 const Section = ({ titre, children }) => (
   <>
-    <Typography variant="etiquette" sx={{ color: 'muted', px: space[12], pt: space[8], pb: '2px' }}>{titre}</Typography>
+    <Texte variant="etiquette" sx={{ color: 'muted', px: space[12], pt: space[8], pb: '2px' }}>{titre}</Texte>
     {children}
   </>
 )
 
 const Ligne = ({ nom, sous, icone, onClick, fort }) => (
-  <ButtonBase onClick={onClick} sx={{ ...ligne, ...(fort ? { bgcolor: 'background.default' } : {}) }}>
+  <Appuyable onClick={onClick} sx={{ ...ligne, ...(fort ? { bgcolor: 'background.default' } : {}) }}>
     {icone}
-    <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nom}</Box>
-    {sous && <Typography component="span" variant="legende" sx={{ color: 'muted', flexShrink: 0 }}>{sous}</Typography>}
-  </ButtonBase>
+    <Boite component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nom}</Boite>
+    {sous && <Texte component="span" variant="legende" sx={{ color: 'muted', flexShrink: 0 }}>{sous}</Texte>}
+  </Appuyable>
 )
 
 /**
@@ -49,22 +52,22 @@ const FeuilleChoix = ({
 
   return (
     <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler">
-      <Box sx={titreFeuille}>
-        <Typography variant="titre-barre" component="h2">{titre}</Typography>
-        {sousTitre && <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Typography>}
-      </Box>
-      <Box sx={blocFeuille}>
-        <Box sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
+      <Boite sx={titreFeuille}>
+        <Texte variant="titre-barre" component="h2">{titre}</Texte>
+        {sousTitre && <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Texte>}
+      </Boite>
+      <Boite sx={blocFeuille}>
+        <Boite sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
           <Loupe taille={20} />
-          <InputBase
+          <Champ
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
             inputProps={{ 'aria-label': 'Rechercher un plat', enterKeyHint: 'search' }}
             sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'text.primary' }}
           />
-        </Box>
-        <Box sx={{ height: '46dvh', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', mx: `-${space[4]}` }}>
+        </Boite>
+        <Boite sx={{ height: '46dvh', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', mx: `-${space[4]}` }}>
           {!remplacement && !q && (dehors
             ? <Ligne fort nom="Ce repas n’est plus dehors" onClick={onFinDehors} />
             : <Ligne fort nom="Repas pris dehors" onClick={onDehors} />)}
@@ -76,7 +79,7 @@ const FeuilleChoix = ({
                   <Ligne
                     key={p.id}
                     nom={p.name}
-                    icone={<Box component="span" sx={{ display: 'flex', color: 'muted' }}><Flocon taille={16} /></Box>}
+                    icone={<Boite component="span" sx={{ display: 'flex', color: 'muted' }}><Flocon taille={16} /></Boite>}
                     sous={`x${stock[p.id]}${age ? ` · ${age.texte.replace('Congelé ', '')}` : ''}`}
                     onClick={() => onChoisir({ type: 'freezer', plat: p, disponibles: stock[p.id] })}
                   />
@@ -97,12 +100,12 @@ const FeuilleChoix = ({
             </Section>
           )}
           {rien && (
-            <Typography variant="secondaire" sx={{ color: 'muted', px: space[12], py: space[16] }}>
+            <Texte variant="secondaire" sx={{ color: 'muted', px: space[12], py: space[16] }}>
               {plats.length ? 'Aucun plat trouvé' : 'Aucun plat pour l’instant. Crée-les dans l’onglet Plats.'}
-            </Typography>
+            </Texte>
           )}
-        </Box>
-      </Box>
+        </Boite>
+      </Boite>
     </FeuilleFlottante>
   )
 }

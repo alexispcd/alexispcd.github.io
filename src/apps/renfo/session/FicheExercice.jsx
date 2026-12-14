@@ -1,4 +1,3 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { EXERCISE_INDEX } from '../../../../supabase/functions/_shared/strength/catalog.ts'
 import { border, radius, size, space, textStyles } from '../../../styles/tokens'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
@@ -7,6 +6,9 @@ import { appuiLigne, focusContourInterieur } from '../../../ui/appui'
 import { bandOf, photoUrl } from '../content'
 import { ligneDose } from './seance'
 import PastillesExercice from './PastillesExercice'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 const filet = `${border.filet} solid`
 
@@ -40,19 +42,19 @@ const doseTexteSx = {
 
 // Rendus internes (fonctions, pas des composants : un composant par fichier).
 const photo = (src, legende) => (
-  <Box key={legende} sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4], alignItems: 'center' }}>
-    <Box sx={{ width: '100%', aspectRatio: '4 / 3', borderRadius: radius.inner, overflow: 'hidden', bgcolor: '#ffffff' }}>
-      <Box component="img" src={src} alt={legende} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-    </Box>
-    <Typography variant="legende" sx={{ color: 'muted' }}>{legende}</Typography>
-  </Box>
+  <Boite key={legende} sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4], alignItems: 'center' }}>
+    <Boite sx={{ width: '100%', aspectRatio: '4 / 3', borderRadius: radius.inner, overflow: 'hidden', bgcolor: '#ffffff' }}>
+      <Boite component="img" src={src} alt={legende} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    </Boite>
+    <Texte variant="legende" sx={{ color: 'muted' }}>{legende}</Texte>
+  </Boite>
 )
 
 const section = (etiquette, texte) => (
-  <Box key={etiquette} sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
-    <Typography variant="etiquette" component="h3" sx={{ color: 'muted' }}>{etiquette}</Typography>
-    <Typography variant="corps">{texte}</Typography>
-  </Box>
+  <Boite key={etiquette} sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
+    <Texte variant="etiquette" component="h3" sx={{ color: 'muted' }}>{etiquette}</Texte>
+    <Texte variant="corps">{texte}</Texte>
+  </Boite>
 )
 
 /**
@@ -95,37 +97,37 @@ const FicheExercice = ({
       lignes={lignes}
     >
       {ex && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[12], p: space[16], textAlign: 'left' }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
-            <Typography component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{ex.name}</Typography>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], p: space[16], textAlign: 'left' }}>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+            <Texte component="h2" sx={{ ...textStyles['titre-barre'], fontWeight: 700 }}>{ex.name}</Texte>
             <PastillesExercice slug={dose.slug} kg={bandOf(dose, bandsUsed)} bands={bands} />
-          </Box>
+          </Boite>
           {!ajustable && (
-            <Box sx={doseTexteSx}>
-              <Typography variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+            <Boite sx={doseTexteSx}>
+              <Texte variant="secondaire" component="span" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
                 {ligneDose(dose, bandsUsed, cible.block)}
-              </Typography>
-            </Box>
+              </Texte>
+            </Boite>
           )}
           {ajustable && (
-            <ButtonBase aria-label="Ajuster l'exercice" onClick={onAjuster} sx={ligneDoseSx}>
-              <Typography variant="corps-fort" component="span" sx={{ flex: '1 1 0', minWidth: 0, fontVariantNumeric: 'tabular-nums' }}>
+            <Appuyable aria-label="Ajuster l'exercice" onClick={onAjuster} sx={ligneDoseSx}>
+              <Texte variant="corps-fort" component="span" sx={{ flex: '1 1 0', minWidth: 0, fontVariantNumeric: 'tabular-nums' }}>
                 {ligneDose(dose, bandsUsed, cible.block)}
-              </Typography>
-              <Typography variant="corps-fort" component="span">Ajuster</Typography>
-              <Box component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Box>
-            </ButtonBase>
+              </Texte>
+              <Texte variant="corps-fort" component="span">Ajuster</Texte>
+              <Boite component="span" sx={{ display: 'flex', flexShrink: 0, color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+            </Appuyable>
           )}
           {depart && (
-            <Box sx={{ display: 'flex', gap: space[12] }}>
+            <Boite sx={{ display: 'flex', gap: space[12] }}>
               {photo(depart, 'Départ')}
               {photo(photoUrl(dose.slug, 1), 'Arrivée')}
-            </Box>
+            </Boite>
           )}
           {ex.setup && section('Installation', ex.setup)}
           {section('Mouvement', ex.description)}
           {section('Conseil', ex.tip)}
-        </Box>
+        </Boite>
       )}
     </FeuilleFlottante>
   )

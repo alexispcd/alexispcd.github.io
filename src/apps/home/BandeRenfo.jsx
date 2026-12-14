@@ -1,7 +1,9 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { radius, space, textStyles } from '../../styles/tokens'
 import { focusContour } from '../../ui/appui'
 import { ChevronDroit } from '../../ui/Icones'
+import Boite from '../../ui/Boite'
+import Appuyable from '../../ui/Appuyable'
+import Texte from '../../ui/Texte'
 
 /**
  * Bande Renfo du bloc « Aujourd'hui », pleine largeur sous les widgets : initiale « R »
@@ -9,7 +11,7 @@ import { ChevronDroit } from '../../ui/Icones'
  * Toute la bande est un bouton.
  */
 const BandeRenfo = ({ ligne, titre, detail, onClick, label }) => (
-  <ButtonBase
+  <Appuyable
     onClick={onClick}
     aria-label={label}
     sx={{
@@ -27,7 +29,7 @@ const BandeRenfo = ({ ligne, titre, detail, onClick, label }) => (
       ...focusContour,
     }}
   >
-    <Box
+    <Boite
       component="span"
       aria-hidden="true"
       sx={{
@@ -44,14 +46,14 @@ const BandeRenfo = ({ ligne, titre, detail, onClick, label }) => (
       }}
     >
       R
-    </Box>
-    <Box component="span" sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
-      <Typography variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{ligne}</Typography>
-      <Typography variant="titre-barre" component="span" sx={{ fontWeight: 700 }}>{titre}</Typography>
-      {detail && <Typography variant="secondaire" component="span" sx={{ color: 'muted' }}>{detail}</Typography>}
-    </Box>
-    <Box component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Box>
-  </ButtonBase>
+    </Boite>
+    <Boite component="span" sx={{ display: 'flex', flexDirection: 'column', gap: space[2], flex: '1 1 0', minWidth: 0 }}>
+      <Texte variant="legende" component="span" sx={{ fontWeight: 600, color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{ligne}</Texte>
+      <Texte variant="titre-barre" component="span" sx={{ fontWeight: 700 }}>{titre}</Texte>
+      {detail && <Texte variant="secondaire" component="span" sx={{ color: 'muted' }}>{detail}</Texte>}
+    </Boite>
+    <Boite component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
+  </Appuyable>
 )
 
 export default BandeRenfo

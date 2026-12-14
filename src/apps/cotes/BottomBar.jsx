@@ -1,277 +1,103 @@
-import { useState, useEffect, useRef } from 'react'
-import { Box, Button, Slider, Typography } from '@mui/material'
-import TuneRounded from '@mui/icons-material/TuneRounded'
-import CloseRounded from '@mui/icons-material/CloseRounded'
-import MyLocationRounded from '@mui/icons-material/MyLocationRounded'
-import { useTheme } from '@mui/material/styles'
+import { useState } from 'react'
 import { SLIDERS, DEFAULT_PARAMS } from './utils'
-import { useBarreBasMessage } from '../../ui/useMessage'
+import BarreBas from '../../ui/BarreBas'
+import Boite from '../../ui/Boite'
+import Bouton from '../../ui/Bouton'
+import Curseur from '../../ui/Curseur'
+import FeuilleFlottante from '../../ui/FeuilleFlottante'
+import Texte from '../../ui/Texte'
+import { Position } from '../../ui/Icones'
+import { space } from '../../styles/tokens'
 
-const EASE = '0.3s ease-out'
-
-// Coins concentriques : radius externe (card) = radius interne (boutons) + inset (padding)
-const INSET = 10
-const BTN_RADIUS = 24 // boutons full pill (hauteur 48 → radius = moitié)
-const CARD_RADIUS = BTN_RADIUS + INSET // 34
-
+/**
+ * Barre du bas de Côtes, selon la phase : consigne (idle), Filtres et « Rechercher ici »
+ * (placed), Annuler (searching), Filtres et « Nouvelle recherche » (results).
+ * Les filtres s'ouvrent dans une feuille, un curseur par réglage, appliqués tout de suite.
+ */
 const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center, params, setParam }) => {
-  const theme = useTheme()
+  const [filtres, setFiltres] = useState(false)
 
-  const [filterExpanded, setFilterExpanded] = useState(false)
-
-  const filterRef = useRef(null)
-  const isClosing = useRef(false)
-  // Carte fixe du bas : le Message se pose au-dessus d'elle, filtres ouverts compris.
-  const carteRef = useRef(null)
-  useBarreBasMessage(carteRef)
-
-  const isDefault = Object.keys(DEFAULT_PARAMS).every(k => params[k] === DEFAULT_PARAMS[k])
-  const resetParams = () => Object.entries(DEFAULT_PARAMS).forEach(([k, v]) => setParam(k, v))
-
-  // Fermeture immédiate sur changement de phase : l'état se replie dès le rendu,
-  // l'effet ne fait que nettoyer le DOM et le verrou d'animation.
+  // Fermeture sur changement de phase (recherche lancée ou remise à zéro), au rendu.
   const [prevPhase, setPrevPhase] = useState(phase)
   if (phase !== prevPhase) {
     setPrevPhase(phase)
-    if (phase === 'searching' || phase === 'idle') setFilterExpanded(false)
-  }
-  useEffect(() => {
-    if (phase === 'searching' || phase === 'idle') {
-      isClosing.current = false
-      if (filterRef.current) {
-        filterRef.current.style.cssText = ''
-      }
-    }
-  }, [phase])
-
-  // Animation d'ouverture : height 0 → naturel
-  useEffect(() => {
-    if (!filterExpanded || !filterRef.current) return
-    const node = filterRef.current
-    let cancelled = false
-    node.style.transition = 'none'
-    node.style.height = '0px'
-    node.style.overflow = 'hidden'
-    const raf = requestAnimationFrame(() => {
-      if (cancelled) return
-      node.style.transition = `height ${EASE}`
-      node.style.height = `${node.scrollHeight}px`
-    })
-    return () => { cancelled = true; cancelAnimationFrame(raf) }
-  }, [filterExpanded])
-
-  // Démarre la fermeture animée (bouton, backdrop)
-  const startClose = () => {
-    const node = filterRef.current
-    if (!node) { setFilterExpanded(false); return }
-    isClosing.current = true
-    node.style.transition = 'none'
-    node.style.height = `${node.scrollHeight}px`
-    requestAnimationFrame(() => {
-      node.style.transition = `height ${EASE}`
-      node.style.height = '0px'
-    })
+    if (phase === 'searching' || phase === 'idle') setFiltres(false)
   }
 
-  // onTransitionEnd sur le contenu filtres
-  const handleTransitionEnd = (e) => {
-    if (e.target !== e.currentTarget) return
-    const node = filterRef.current
-    if (!node) return
-    if (e.propertyName === 'height') {
-      if (isClosing.current) {
-        isClosing.current = false
-        setFilterExpanded(false)
-      } else {
-        node.style.transition = ''
-        node.style.height = 'auto'
-      }
-    }
-  }
+  const isDefault = Object.keys(DEFAULT_PARAMS).every((k) => params[k] === DEFAULT_PARAMS[k])
+  const resetParams = () => Object.entries(DEFAULT_PARAMS).forEach(([k, v]) => setParam(k, v))
 
-  const btnBase = {
-    borderRadius: `${BTN_RADIUS}px`,
-    textTransform: 'none',
-    fontWeight: 500,
-    fontSize: '0.875rem',
-    height: 48,
-    border: `1px solid ${theme.palette.divider}`,
-  }
-
-  const filterBtn = (
-    <Button
-      onClick={() => filterExpanded ? startClose() : setFilterExpanded(true)}
-      sx={{
-        ...btnBase,
-        minWidth: 'unset',
-        px: 1.75,
-        color: filterExpanded ? 'text.primary' : (hasCustomParams ? 'primary.main' : 'text.secondary'),
-        borderColor: filterExpanded ? theme.palette.divider : (hasCustomParams ? 'primary.main' : theme.palette.divider),
-        position: 'relative',
-      }}
-    >
-      {filterExpanded
-        ? <CloseRounded sx={{ fontSize: 20 }} />
-        : <TuneRounded sx={{ fontSize: 20 }} />
-      }
-      {!filterExpanded && hasCustomParams && (
-        <Box sx={{
-          position: 'absolute', top: 9, right: 9,
-          width: 6, height: 6,
-          bgcolor: 'primary.main',
-          borderRadius: '50%',
-        }} />
-      )}
-    </Button>
+  const boutonFiltres = (
+    <Bouton variante="chip" onClick={() => setFiltres(true)} sx={{ flex: '1 1 0' }}>
+      {hasCustomParams ? 'Filtres modifiés' : 'Filtres'}
+    </Bouton>
   )
 
   return (
     <>
-      {/* Backdrop invisible : capte le clic extérieur pour fermer, sans assombrir */}
-      {filterExpanded && (
-        <Box
-          onClick={startClose}
-          sx={{ position: 'fixed', inset: 0, zIndex: 999 }}
-        />
-      )}
-
-      {/* Card : ne bouge jamais */}
-      <Box
-        ref={carteRef}
-        sx={{
-          position: 'fixed',
-          left: '4vw',
-          right: '4vw',
-          bottom: 'max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px))',
-          zIndex: 1001,
-          borderRadius: `${CARD_RADIUS}px`,
-          overflow: 'hidden',
-          bgcolor: 'surface', boxShadow: 'none', border: 'none',
-        }}
-      >
-        {/* Contenu filtres, hauteur animée */}
-        {filterExpanded && (
-          <Box
-            ref={filterRef}
-            onTransitionEnd={handleTransitionEnd}
-          >
-            {/* Titre */}
-            <Box sx={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              px: 2.5, pt: 1, mb: 2,
-            }}>
-              <Typography variant="titre-barre">
-                Filtres
-              </Typography>
-              {!isDefault && (
-                <Button
-                  size="small"
-                  onClick={resetParams}
-                  sx={{ textTransform: 'none', fontSize: '0.75rem', color: 'text.secondary' }}
-                >
-                  Réinitialiser
-                </Button>
-              )}
-            </Box>
-
-            {/* Sliders */}
-            <Box sx={{ px: 2.5, pb: 2 }}>
-              {SLIDERS.map(s => (
-                <Box key={s.key} sx={{ mb: 3 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
-                      {s.label}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}>
-                      {s.range
-                        ? `${s.fmt(params[s.minKey])} à ${s.fmt(params[s.maxKey])}`
-                        : s.fmt(params[s.key])
-                      }
-                    </Typography>
-                  </Box>
-
-                  {s.range ? (
-                    <Slider
-                      value={[params[s.minKey], params[s.maxKey]]}
-                      onChange={(_, v) => { setParam(s.minKey, v[0]); setParam(s.maxKey, v[1]) }}
-                      min={s.min} max={s.max} step={s.step}
-                      disableSwap size="small" sx={{ mx: 1, width: 'calc(100% - 16px)' }}
-                    />
-                  ) : (
-                    <Slider
-                      value={params[s.key]}
-                      onChange={(_, v) => setParam(s.key, v)}
-                      min={s.min} max={s.max} step={s.step}
-                      size="small" sx={{ mx: 1, width: 'calc(100% - 16px)' }}
-                    />
-                  )}
-
-                  {s.range && (
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.25 }}>
-                      <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.65rem' }}>
-                        {s.fmt(s.min)}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.65rem' }}>
-                        {s.fmt(s.max)}
-                      </Typography>
-                    </Box>
-                  )}
-                </Box>
-              ))}
-            </Box>
-          </Box>
+      <BarreBas>
+        {phase === 'idle' && (
+          <Texte variant="secondaire" sx={{ flex: '1 1 0', color: 'muted', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+            Touche la carte pour choisir un point
+          </Texte>
         )}
+        {phase === 'placed' && (
+          <>
+            {boutonFiltres}
+            <Bouton variante="ink" disabled={!center} onClick={onSearch} sx={{ flex: '2 1 0' }}>Rechercher ici</Bouton>
+          </>
+        )}
+        {phase === 'searching' && (
+          <Bouton variante="chip" onClick={onCancel} sx={{ flex: '1 1 0' }}>Annuler</Bouton>
+        )}
+        {phase === 'results' && (
+          <>
+            {boutonFiltres}
+            <Bouton variante="ink" onClick={onReset} sx={{ flex: '2 1 0', gap: space[8] }}>
+              <Position taille={18} />
+              Nouvelle recherche
+            </Bouton>
+          </>
+        )}
+      </BarreBas>
 
-        {/* Barre d'actions, toujours rendue. Inset = INSET pour coins concentriques */}
-        <Box sx={{ px: `${INSET}px`, pt: filterExpanded ? 0 : `${INSET}px`, pb: `${INSET}px` }}>
-          {phase === 'idle' && (
-            <Box sx={{ textAlign: 'center', py: 0.5 }}>
-              <Box component="span" sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>
-                Appuie sur la carte pour choisir un point
-              </Box>
-            </Box>
-          )}
-
-          {phase === 'placed' && (
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={() => { startClose(); onSearch() }}
-                disabled={!center}
-                sx={{ ...btnBase, border: 'none' }}
-              >
-                Rechercher ici
-              </Button>
-              {filterBtn}
-            </Box>
-          )}
-
-          {phase === 'searching' && (
-            <Button
-              fullWidth
-              onClick={onCancel}
-              sx={{ ...btnBase, color: 'error.main', borderColor: 'error.light' }}
-            >
-              Annuler
-            </Button>
-          )}
-
-          {phase === 'results' && (
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button
-                fullWidth
-                onClick={onReset}
-                startIcon={<MyLocationRounded sx={{ fontSize: 16 }} />}
-                sx={{ ...btnBase, color: 'text.secondary' }}
-              >
-                Nouvelle recherche
-              </Button>
-              {filterBtn}
-            </Box>
-          )}
-        </Box>
-      </Box>
+      <FeuilleFlottante
+        ouverte={filtres}
+        onFermer={() => setFiltres(false)}
+        libelleAria="Filtres de la recherche"
+        lignes={isDefault ? [] : [{ libelle: 'Réinitialiser', sansFermer: true, onClick: resetParams }]}
+      >
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[16], p: space[16] }}>
+          <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700 }}>Filtres</Texte>
+          {SLIDERS.map((s) => (
+            <Boite key={s.key} sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+              <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: space[12] }}>
+                <Texte variant="corps">{s.label}</Texte>
+                <Texte variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {s.range ? `${s.fmt(params[s.minKey])} à ${s.fmt(params[s.maxKey])}` : s.fmt(params[s.key])}
+                </Texte>
+              </Boite>
+              <Curseur
+                libelle={s.label}
+                formater={s.fmt}
+                min={s.min}
+                max={s.max}
+                pas={s.step}
+                valeur={s.range ? [params[s.minKey], params[s.maxKey]] : params[s.key]}
+                onChange={(v) => {
+                  if (s.range) { setParam(s.minKey, v[0]); setParam(s.maxKey, v[1]) } else setParam(s.key, v)
+                }}
+              />
+              {s.range && (
+                <Boite sx={{ display: 'flex', justifyContent: 'space-between', mt: `-${space[8]}` }}>
+                  <Texte variant="legende" sx={{ color: 'muted' }}>{s.fmt(s.min)}</Texte>
+                  <Texte variant="legende" sx={{ color: 'muted' }}>{s.fmt(s.max)}</Texte>
+                </Boite>
+              )}
+            </Boite>
+          ))}
+        </Boite>
+      </FeuilleFlottante>
     </>
   )
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
-import { Box, Typography } from '@mui/material'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import { HAUT_BARRE } from '../components/AppHeader'
@@ -21,27 +20,29 @@ import EnTete from './EnTete'
 import BlocRappels from './BlocRappels'
 import { dateCourte, libelleRecurrence } from './jours'
 import { enregistrerCapacites, getReglages, nouveauJeton, supprimerRecurrence } from './donnees'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
 
 const URL_FONCTION = `${import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/taches`
 
 const Titre = ({ children }) => (
-  <Typography variant="titre-section" component="h2">{children}</Typography>
+  <Texte variant="titre-section" component="h2">{children}</Texte>
 )
 
 const Bloc = ({ titre, children }) => (
-  <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+  <Boite component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
     <Titre>{titre}</Titre>
     {children}
-  </Box>
+  </Boite>
 )
 
 const Code = ({ children }) => (
-  <Typography component="code" variant="secondaire" sx={{
+  <Texte component="code" variant="secondaire" sx={{
     display: 'block', bgcolor: 'chip', borderRadius: '10px', px: space[12], py: space[8],
     fontFamily: 'ui-monospace, monospace', wordBreak: 'break-all', userSelect: 'all',
   }}>
     {children}
-  </Typography>
+  </Texte>
 )
 
 /** Réglages : points par jour, rappels, tâches récurrentes, Raccourci Siri (la déconnexion est sur la page Compte). */
@@ -93,10 +94,10 @@ const ReglagesPage = () => {
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         {entete}
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
@@ -177,9 +178,9 @@ const ReglagesPage = () => {
             sx={{ borderTop: '1px solid', borderColor: 'line' }}
           />
         </Carte>
-        <Typography variant="secondaire" sx={{ color: 'muted' }}>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>
           Une tâche vaut de 1 à 3 points selon l&apos;effort.
-        </Typography>
+        </Texte>
       </Bloc>
 
       <Bloc titre="Rappels">
@@ -203,15 +204,15 @@ const ReglagesPage = () => {
 
       <Bloc titre="Raccourci Siri">
         <Carte sx={{ gap: space[12] }}>
-          <Typography variant="secondaire" sx={{ color: 'muted' }}>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>
             Un Raccourci « Ajouter une tâche » envoie le texte dicté à cette adresse, en POST, avec le jeton
             dans l&apos;en-tête x-taches-token et le corps {'{"action":"ajouter","title":"…"}'}.
-          </Typography>
+          </Texte>
           <Code>{URL_FONCTION}</Code>
           <Bouton variante="chip" pleineLargeur onClick={() => copier(URL_FONCTION, "L'adresse")}>Copier l&apos;adresse</Bouton>
           {jeton ? (
             <>
-              <Typography variant="corps-fort">Ton jeton, affiché une seule fois</Typography>
+              <Texte variant="corps-fort">Ton jeton, affiché une seule fois</Texte>
               <Code>{jeton}</Code>
               <Bouton pleineLargeur onClick={() => copier(jeton, 'Le jeton')}>Copier le jeton</Bouton>
             </>

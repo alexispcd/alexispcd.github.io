@@ -1,11 +1,11 @@
-import { Box } from '@mui/material'
 import { libellePoints } from './jours'
+import Boite from '../ui/Boite'
 
 /** Effort d'une tâche en trois points : pleins jusqu'à son nombre de points. */
 const Points = ({ points, attenue = false }) => (
-  <Box component="span" role="img" aria-label={libellePoints(points)} sx={{ display: 'flex', gap: '3px', flex: 'none' }}>
+  <Boite component="span" role="img" aria-label={libellePoints(points)} sx={{ display: 'flex', gap: '3px', flex: 'none' }}>
     {[0, 1, 2].map((i) => (
-      <Box
+      <Boite
         key={i}
         component="span"
         sx={{
@@ -14,7 +14,7 @@ const Points = ({ points, attenue = false }) => (
         }}
       />
     ))}
-  </Box>
+  </Boite>
 )
 
 export default Points

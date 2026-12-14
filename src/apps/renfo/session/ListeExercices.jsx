@@ -1,9 +1,11 @@
-import { Box, ButtonBase, Typography } from '@mui/material'
 import { border, radius, size, space } from '../../../styles/tokens'
 import Carte from '../../../ui/Carte'
 import { ligneBouton } from '../compose/ligne'
 import ExerciseThumb from './ExerciseThumb'
 import PastillesExercice from './PastillesExercice'
+import Boite from '../../../ui/Boite'
+import Appuyable from '../../../ui/Appuyable'
+import Texte from '../../../ui/Texte'
 
 /**
  * Liste « Ajouter un exercice » et « Remplacer » (lot R7), partagée par la page
@@ -15,18 +17,18 @@ import PastillesExercice from './PastillesExercice'
  */
 const ListeExercices = ({ titre, sousLigne, sections, onChoisir, desactive = false }) => (
   <>
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], px: space[4] }}>
-      <Typography variant="titre-section" component="h1" sx={{ textWrap: 'balance' }}>{titre}</Typography>
-      <Typography variant="secondaire" sx={{ color: 'muted' }}>{sousLigne}</Typography>
-    </Box>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], px: space[4] }}>
+      <Texte variant="titre-section" component="h1" sx={{ textWrap: 'balance' }}>{titre}</Texte>
+      <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousLigne}</Texte>
+    </Boite>
     {sections.length ? sections.map((section) => (
-      <Box key={section.cle} component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
+      <Boite key={section.cle} component="section" sx={{ display: 'flex', flexDirection: 'column', gap: space[8] }}>
         {section.titre && (
-          <Typography variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>{section.titre}</Typography>
+          <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>{section.titre}</Texte>
         )}
         <Carte sx={{ py: space[4], px: space[16], gap: 0 }}>
           {section.exercices.map((ex, i) => (
-            <ButtonBase
+            <Appuyable
               key={ex.slug}
               disabled={desactive}
               onClick={() => onChoisir(ex.slug)}
@@ -36,22 +38,22 @@ const ListeExercices = ({ titre, sousLigne, sections, onChoisir, desactive = fal
                 py: space[8],
                 borderTop: i > 0 ? `${border.filet} solid` : 'none',
                 borderColor: 'line',
-                '&.Mui-disabled': { color: 'ink' },
+                '&.est-desactive': { color: 'ink' },
               }}
             >
               <ExerciseThumb slug={ex.slug} size={40} radius={radius.inner} sansContour />
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[4], flex: '1 1 0', minWidth: 0 }}>
-                <Typography variant="corps-fort" component="span">{ex.name}</Typography>
+              <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], flex: '1 1 0', minWidth: 0 }}>
+                <Texte variant="corps-fort" component="span">{ex.name}</Texte>
                 <PastillesExercice slug={ex.slug} bandeGenerique />
-              </Box>
-            </ButtonBase>
+              </Boite>
+            </Appuyable>
           ))}
         </Carte>
-      </Box>
+      </Boite>
     )) : (
-      <Typography variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+      <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
         Aucun autre exercice possible avec ton matériel.
-      </Typography>
+      </Texte>
     )}
   </>
 )

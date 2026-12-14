@@ -1,7 +1,7 @@
-import { Box } from '@mui/material'
 import { radius } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { sansMouvement } from './appui'
+import Boite from './Boite'
 
 const LARGEUR = '10px'
 
@@ -18,7 +18,7 @@ const LARGEUR = '10px'
 const BandeCote = ({ cote = null, ecart = '150px' }) => (
   <>
     {['gauche', 'droite'].map((c) => (
-      <Box
+      <Boite
         key={c}
         aria-hidden="true"
         sx={{

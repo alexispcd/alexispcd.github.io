@@ -1,84 +1,54 @@
 import { useMemo, useState } from 'react'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
-import { Box, Button, Card, Divider, Typography } from '@mui/material'
-import TaskAlt from '@mui/icons-material/TaskAlt'
-import StyleOutlined from '@mui/icons-material/StyleOutlined'
-import WarningAmber from '@mui/icons-material/WarningAmber'
 import { HAUT_BARRE } from '../../components/AppHeader'
+import CarteSysteme from '../../components/CarteSysteme'
 import { cards } from './data'
 import { EMPTY_FILTERS, addDays, buildSession, matchesFilters, todayKey } from './leitner'
-import SessionBar, { BAR_HEIGHT } from './SessionBar'
+import FeuilleFiltres from './FeuilleFiltres'
+import { nombreFiltres } from './filtres'
 import StatsPanel from './StatsPanel'
 import useProgress from './useProgress'
 import BarreAttente from '../../ui/BarreAttente'
+import BarreBas from '../../ui/BarreBas'
+import Boite from '../../ui/Boite'
+import Bouton from '../../ui/Bouton'
+import Carte from '../../ui/Carte'
+import Page from '../../ui/Page'
+import Texte from '../../ui/Texte'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import { border, space } from '../../styles/tokens'
 
-const PAGE_SX = { height: '100%', overflowY: 'auto' }
-const INNER_SX = { maxWidth: 720, mx: 'auto', px: 2.5, pt: `calc(${HAUT_BARRE} + 16px)`, pb: 6 }
-// Meme page, mais degagee sous la barre flottante : hauteur de la barre, son
-// decalage bas et une marge de respiration.
-const INNER_WITH_BAR_SX = {
-  ...INNER_SX,
-  pb: `calc(max(16px, env(safe-area-inset-bottom, 0px) + 12px) + ${BAR_HEIGHT + 24}px)`,
-}
+const filet = { borderTop: `${border.filet} solid`, borderColor: 'line' }
 
-const Eyebrow = ({ children }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-    <Typography
-      variant="overline"
-      sx={{ color: 'text.disabled', letterSpacing: '0.15em', fontSize: '0.6rem', whiteSpace: 'nowrap' }}
-    >
-      {children}
-    </Typography>
-    <Divider sx={{ flex: 1 }} />
-  </Box>
+/** Titre d'un groupe de la page, en étiquette muted (comme la page de ressenti). */
+const Etiquette = ({ children }) => (
+  <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4], mb: `-${space[4]}` }}>{children}</Texte>
 )
 
-const CountRow = ({ label, value, muted, first }) => (
-  <Box sx={{
-    display: 'flex', alignItems: 'center', gap: 1.5, py: 1.375,
-    borderTop: first ? 'none' : '1px solid', borderColor: 'divider',
-  }}>
-    {!muted && <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'primary.main', flex: 'none' }} />}
-    <Typography variant="body2" sx={{ flex: 1 }}>{label}</Typography>
-    <Typography variant="body2" fontWeight={600} sx={{ color: muted ? 'text.secondary' : 'primary.main' }}>
-      {value}
-    </Typography>
-  </Box>
-)
-
-const EmptyState = ({ icon, title, children, accent }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', py: 6 }}>
-    <Box sx={{
-      width: 44, height: 44, borderRadius: 3, mb: 2,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      bgcolor: accent ? 'primary.light' : 'divider',
-      color: accent ? 'primary.main' : 'text.secondary',
-    }}>
-      {icon}
-    </Box>
-    <Typography variant="h6" fontWeight={600}>{title}</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.6 }}>
-      {children}
-    </Typography>
-  </Box>
+// Ligne « libellé, nombre » d'une carte de comptes.
+const LigneCompte = ({ libelle, valeur, premiere }) => (
+  <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], minHeight: '44px', ...(premiere ? {} : filet) }}>
+    <Texte variant="corps" sx={{ flex: '1 1 0', minWidth: 0 }}>{libelle}</Texte>
+    <Texte variant="corps-fort" sx={{ fontVariantNumeric: 'tabular-nums' }}>{valeur}</Texte>
+  </Boite>
 )
 
 const RevisionsHome = () => {
   const navigate = useAppNavigate()
   const { rows, loading, error, reload } = useProgress()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [filtresOuverts, setFiltresOuverts] = useState(false)
   const attente = useFinAttente(loading)
 
-  // Apercu de la session du jour : memes regles que la session reelle, donc le
-  // chiffre annonce applique deja le plafond de cartes nouvelles.
+  // Aperçu de la session du jour : mêmes règles que la session réelle, donc le
+  // chiffre annoncé applique déjà le plafond de cartes nouvelles.
   const preview = useMemo(
     () => buildSession(cards, rows, { filters }),
     [rows, filters],
   )
 
-  // Echeances a venir, pour l'ecran "tout est a jour".
+  // Échéances à venir, pour l'écran « tout est à jour ».
   const upcoming = useMemo(() => {
     const today = todayKey()
     const inThreeDays = addDays(today, 3)
@@ -98,7 +68,7 @@ const RevisionsHome = () => {
   const total = preview.queue.length
   const minutes = Math.max(1, Math.round(total * 0.65))
 
-  // Repartition par theme des cartes retenues pour aujourd'hui.
+  // Répartition par thème des cartes retenues pour aujourd'hui.
   const byTheme = useMemo(() => {
     const counts = new Map()
     for (const card of preview.queue) {
@@ -107,115 +77,110 @@ const RevisionsHome = () => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1])
   }, [preview])
 
-  const start = () => navigate('/revisions/session', { state: { filters } })
+  const start = () => navigate('/revisions/session', { direction: 'forward', state: { filters } })
 
-  // Etat 1 : aucun JSON de cartes dans le bundle.
+  // Aucun jeu de cartes dans le bundle.
   if (cards.length === 0) {
     return (
-      <Box sx={PAGE_SX}>
-        <Box sx={INNER_SX}>
-          <EmptyState icon={<StyleOutlined />} title="Aucune carte">
-            Aucun jeu de cartes n&apos;est encore présent dans l&apos;application.
-            Déposez un fichier de thème pour commencer à réviser.
-          </EmptyState>
-        </Box>
-      </Box>
+      <Page>
+        <Carte sx={{ gap: space[4] }}>
+          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>Aucune carte</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>Aucun jeu de cartes n&apos;est encore présent dans l&apos;application.</Texte>
+        </Carte>
+      </Page>
     )
   }
 
   if (attente.visible) {
     return (
-      <Box sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Box>
+      </Boite>
     )
   }
 
-  // Etat 3 : le chargement de la progression a echoue.
   if (error) {
     return (
-      <Box sx={PAGE_SX}>
-        <Box sx={INNER_SX}>
-          <EmptyState icon={<WarningAmber />} title="Chargement impossible" accent>
-            {error} La progression n&apos;a pas pu être récupérée.
-          </EmptyState>
-          <Button variant="contained" fullWidth sx={{ height: 52 }} onClick={reload}>
-            Réessayer
-          </Button>
-        </Box>
-      </Box>
+      <Page>
+        <CarteSysteme
+          titre="Impossible de charger tes révisions"
+          phrase="Ta progression n'a pas pu être chargée."
+          bouton="Réessayer"
+          onClick={reload}
+        />
+      </Page>
     )
   }
 
+  const nFiltres = nombreFiltres(filters)
+  const barre = (
+    <BarreBas phrase={total === 0 ? 'Aucune carte à réviser.' : undefined}>
+      <Bouton variante="chip" onClick={() => setFiltresOuverts(true)} sx={{ flex: '1 1 0' }}>
+        {nFiltres > 0 ? `Filtres (${nFiltres})` : 'Filtres'}
+      </Bouton>
+      <Bouton variante="ink" disabled={total === 0} raisonDansBarre onClick={start} sx={{ flex: '2 1 0' }}>
+        Démarrer
+      </Bouton>
+    </BarreBas>
+  )
+
   return (
-    <Box sx={PAGE_SX}>
-      <Box sx={INNER_WITH_BAR_SX}>
+    <Page gap={space[24]} bas={barre}>
+      {total === 0 ? (
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+          <Carte sx={{ gap: space[4] }}>
+            <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>Tout est à jour</Texte>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>Aucune carte n&apos;est à réviser aujourd&apos;hui.</Texte>
+          </Carte>
+          <Carte sx={{ py: space[4] }}>
+            <LigneCompte premiere libelle="Demain" valeur={upcoming.tomorrow} />
+            <LigneCompte libelle="Dans 3 jours" valeur={upcoming.soon} />
+            <LigneCompte libelle="Jamais vues" valeur={upcoming.unseen} />
+          </Carte>
+        </Boite>
+      ) : (
+        <>
+          {/* Compteur du jour : exactement ce que la session contiendra. */}
+          <Carte sx={{ gap: space[12] }}>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+              <Texte variant="chiffre-widget">{total}</Texte>
+              <Texte variant="corps-fort">carte{total > 1 ? 's' : ''} à réviser aujourd&apos;hui</Texte>
+              <Texte variant="secondaire" sx={{ color: 'muted' }}>Environ {minutes} minute{minutes > 1 ? 's' : ''}</Texte>
+            </Boite>
+            <Boite sx={{ display: 'flex', gap: space[12], pt: space[12], ...filet }}>
+              {[['Rappels', preview.due.length], ['Nouvelles', preview.fresh.length]].map(([libelle, valeur]) => (
+                <Boite key={libelle} sx={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', gap: space[2] }}>
+                  <Texte variant="etiquette" sx={{ color: 'muted' }}>{libelle}</Texte>
+                  <Texte variant="chiffre">{valeur}</Texte>
+                </Boite>
+              ))}
+            </Boite>
+          </Carte>
 
-        {total === 0 ? (
-          /* Etat 2 : rien a reviser aujourd'hui. */
-          <>
-            <EmptyState icon={<TaskAlt />} title="Tout est à jour">
-              Aucune carte n&apos;est due aujourd&apos;hui.
-            </EmptyState>
-            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 0.75 }}>
-              <CountRow first label="Demain" value={upcoming.tomorrow} />
-              <CountRow label="Dans 3 jours" value={upcoming.soon} muted />
-              <CountRow label="Jamais vues" value={upcoming.unseen} muted />
-            </Card>
-          </>
-        ) : (
-          <>
-            {/* Compteur du jour : exactement ce que la session contiendra. */}
-            <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 3 }}>
-              <Typography variant="chiffre-widget">
-                {total}
-              </Typography>
-              <Typography variant="body1" fontWeight={500} sx={{ mt: 0.75 }}>
-                carte{total > 1 ? 's' : ''} à réviser aujourd&apos;hui
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Environ {minutes} minute{minutes > 1 ? 's' : ''}
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1.25, mt: 2.25, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                {[['rappels', preview.due.length], ['nouvelles', preview.fresh.length]].map(([label, value]) => (
-                  <Box key={label} sx={{ flex: 1 }}>
-                    <Typography sx={{ fontSize: '1.35rem', fontWeight: 600 }}>{value}</Typography>
-                    <Typography
-                      variant="overline"
-                      sx={{ display: 'block', color: 'text.secondary', letterSpacing: '0.08em', fontSize: '0.68rem' }}
-                    >
-                      {label}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Card>
+          <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+            <Etiquette>Par thème</Etiquette>
+            <Carte sx={{ py: space[4] }}>
+              {byTheme.map(([theme, count], index) => (
+                <LigneCompte key={theme} premiere={index === 0} libelle={theme} valeur={count} />
+              ))}
+            </Carte>
+          </Boite>
+        </>
+      )}
 
-            <Box sx={{ mt: 2.75 }}>
-              <Eyebrow>Par thème</Eyebrow>
-              <Card sx={{ bgcolor: 'surface', boxShadow: 'none', border: 'none', px: 2.5, py: 0.75 }}>
-                {byTheme.map(([theme, count], index) => (
-                  <CountRow key={theme} first={index === 0} label={theme} value={count} />
-                ))}
-              </Card>
-            </Box>
-          </>
-        )}
+      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12] }}>
+        <Etiquette>Répartition</Etiquette>
+        <StatsPanel cards={cards} rows={rows} />
+      </Boite>
 
-        <Box sx={{ mt: 2.75 }}>
-          <Eyebrow>Répartition</Eyebrow>
-          <StatsPanel cards={cards} rows={rows} />
-        </Box>
-
-      </Box>
-
-      <SessionBar
+      <FeuilleFiltres
+        ouverte={filtresOuverts}
+        onFermer={() => setFiltresOuverts(false)}
         filters={filters}
-        onFiltersChange={setFilters}
-        onStart={start}
-        startDisabled={total === 0}
+        onChange={setFilters}
+        total={total}
       />
-    </Box>
+    </Page>
   )
 }
 

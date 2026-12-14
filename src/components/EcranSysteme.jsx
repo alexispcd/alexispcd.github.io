@@ -1,11 +1,11 @@
-import { Box } from '@mui/material'
 import { space } from '../styles/tokens'
 import CarteSysteme from './CarteSysteme'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
+import Boite from '../ui/Boite'
 
 // Écran système plein écran : la CarteSysteme centrée, comme la connexion.
 const EcranSysteme = (props) => (
-  <Box sx={{
+  <Boite sx={{
     height: HAUTEUR_ECRAN,
     bgcolor: 'background.default',
     display: 'flex',
@@ -16,7 +16,7 @@ const EcranSysteme = (props) => (
     boxSizing: 'border-box',
   }}>
     <CarteSysteme {...props} />
-  </Box>
+  </Boite>
 )
 
 export default EcranSysteme

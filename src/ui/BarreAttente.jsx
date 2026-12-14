@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Box, Collapse, Typography } from '@mui/material'
 import { radius, size, space } from '../styles/tokens'
 import { DURATION, transition } from '../styles/motion'
 import { useReduireAnimations } from './useReduireAnimations'
 import Carte from './Carte'
 import { marquerFinChargement } from './finChargement'
 import { useMasquerCapsule } from './titrePage'
+import Boite from './Boite'
+import Texte from './Texte'
+import Repli from './Repli'
 
 // Avancement en % au temps t (ms) : vers 90 % en ralentissant, sans jamais l'atteindre.
 const avancement = (t, duree) => 90 * (1 - Math.exp(-Math.max(0, t) / (0.6 * duree)))
@@ -151,7 +153,7 @@ const BarreAttente = ({
   const libelle = phrase ?? 'Chargement'
 
   const piste = (largeur = '100%') => (
-    <Box
+    <Boite
       ref={pisteRef}
       role="progressbar"
       aria-label={libelle}
@@ -164,29 +166,28 @@ const BarreAttente = ({
         overflow: 'hidden',
       }}
     >
-      <Box ref={remplissageRef} sx={{ height: '100%', width: 0, borderRadius: radius.pill, bgcolor: 'ink' }} />
-    </Box>
+      <Boite ref={remplissageRef} sx={{ height: '100%', width: 0, borderRadius: radius.pill, bgcolor: 'ink' }} />
+    </Boite>
   )
 
   if (place === 'carte') {
     return (
-      <Collapse
-        in={visible && apparue}
+      <Repli
+        ouvert={visible && apparue}
         appear
-        unmountOnExit
         timeout={reduire ? 0 : { enter: DURATION.open, exit: DURATION.close }}
         sx={sx}
       >
         <Carte sx={{ gap: space[12] }} role={reduire ? 'status' : undefined}>
           {(phrase || detail) && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
-              {phrase && <Typography variant="corps-fort">{phrase}</Typography>}
-              {detail && <Typography variant="secondaire" sx={{ color: 'muted' }}>{detail}</Typography>}
-            </Box>
+            <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2] }}>
+              {phrase && <Texte variant="corps-fort">{phrase}</Texte>}
+              {detail && <Texte variant="secondaire" sx={{ color: 'muted' }}>{detail}</Texte>}
+            </Boite>
           )}
           {!reduire && piste()}
         </Carte>
-      </Collapse>
+      </Repli>
     )
   }
 
@@ -194,34 +195,34 @@ const BarreAttente = ({
 
   if (place === 'page') {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', ...sx }}>
+      <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', ...sx }}>
         {reduire
-          ? <Typography variant="secondaire" role="status" sx={{ color: 'muted' }}>Chargement</Typography>
+          ? <Texte variant="secondaire" role="status" sx={{ color: 'muted' }}>Chargement</Texte>
           : piste(LARGEUR_PAGE)}
-      </Box>
+      </Boite>
     )
   }
 
   if (place === 'barre') {
     return (
-      <Box sx={{ height: size.ligne, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: space[12], ...sx }}>
+      <Boite sx={{ height: size.ligne, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: space[12], ...sx }}>
         {phrase && (
-          <Typography variant="secondaire" role={reduire ? 'status' : undefined} sx={{ color: 'muted', textAlign: 'center' }}>
+          <Texte variant="secondaire" role={reduire ? 'status' : undefined} sx={{ color: 'muted', textAlign: 'center' }}>
             {phrase}
-          </Typography>
+          </Texte>
         )}
         {!reduire && piste()}
-      </Box>
+      </Boite>
     )
   }
 
   // section : la barre seule.
   if (reduire) {
     return phrase
-      ? <Typography variant="secondaire" role="status" sx={{ color: 'muted', ...sx }}>{phrase}</Typography>
+      ? <Texte variant="secondaire" role="status" sx={{ color: 'muted', ...sx }}>{phrase}</Texte>
       : null
   }
-  return <Box sx={sx}>{piste()}</Box>
+  return <Boite sx={sx}>{piste()}</Boite>
 }
 
 export default BarreAttente
