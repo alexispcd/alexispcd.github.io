@@ -1,4 +1,5 @@
 import AppHeader from '../components/AppHeader'
+import FlouHaut from '../ui/FlouHaut'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { initialeDe, useCompte } from '../lib/compteCtx'
 import { retourVersCairn } from '../lib/depuisCairn'
@@ -18,6 +19,8 @@ const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) =>
   const navigate = useAppNavigate()
 
   return (
+    <>
+    <FlouHaut />
     <AppHeader
       titre={titre}
       onBack={onBack ?? versCairn}
@@ -30,6 +33,7 @@ const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) =>
       feuilleDouce
       sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, pt: 'env(safe-area-inset-top, 0px)', viewTransitionName: 'app-header' }}
     />
+    </>
   )
 }
 

@@ -36,6 +36,7 @@ const PaceChart = ({ session }) => {
   if (g.vide) return null
 
   const zone = zoneSeance(session.type)
+  const aEffort = g.bandes.some((b) => b.genre === 'effort')
   const changerVue = (v) => {
     if (v === vue) return
     setSel(null)
@@ -133,7 +134,12 @@ const PaceChart = ({ session }) => {
 
       <Boite sx={{ display: 'flex', flexWrap: 'wrap', gap: space[12] }}>
         <Legende>
-          <Boite sx={{ width: '14px', height: '8px', borderRadius: radius.segment, bgcolor: 'track', borderTop: `${border.contour} solid`, borderColor: 'muted', boxSizing: 'border-box' }} />
+          {/* Mêmes couleurs que les bandes : celles de l'intensité s'il y a un effort. */}
+          <Boite sx={{
+            width: '14px', height: '8px', borderRadius: radius.segment, boxSizing: 'border-box',
+            bgcolor: aEffort ? `var(--zone-${zone}-tint)` : 'track',
+            borderTop: `${border.contour} solid`, borderColor: aEffort ? `var(--zone-${zone})` : 'muted',
+          }} />
           Cible
         </Legende>
         {g.reel.length > 0 && (

@@ -1,11 +1,14 @@
 /* Schibsted Grotesk, fichier variable (graisses 400 à 900), sous-ensemble latin.
-   Servi par l'app et précaché par le service worker : aucune requête externe. */
+   Servi par l'app et précaché par le service worker : aucune requête externe.
+   Fichier retouché le 15 décembre 2026 : la fonction tnum (chiffres à chasse fixe,
+   posée sur body) ne touche plus « : , . ; », qui prenaient la largeur d'un chiffre
+   (« 44 : 00 »). Le « -2 » du nom force le rechargement dans tous les caches. */
 @font-face {
   font-family: 'Schibsted Grotesk';
   font-style: normal;
   font-display: swap;
   font-weight: 400 900;
-  src: url('/fonts/schibsted-grotesk-latin-wght-normal.woff2') format('woff2');
+  src: url('/fonts/schibsted-grotesk-latin-wght-normal-2.woff2') format('woff2');
 }
 
 * {
@@ -56,10 +59,13 @@ body {
 
 /* Barre du haut fixe (boutons flottants) : capturée à part, sans animation. */
 ::view-transition-group(app-header),
-::view-transition-new(app-header) {
+::view-transition-new(app-header),
+::view-transition-group(flou-haut),
+::view-transition-new(flou-haut) {
   animation: none;
 }
-::view-transition-old(app-header) {
+::view-transition-old(app-header),
+::view-transition-old(flou-haut) {
   display: none;
 }
 

@@ -116,13 +116,15 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
   }, [sortant])
 
   // Largeur du texte, mesurée sur une copie invisible : la capsule glisse d'une
-  // largeur à l'autre.
+  // largeur à l'autre. offsetWidth arrondit à l'entier le plus proche (78,1 px donne
+  // 78) : un pixel de plus, sinon le texte déborde d'une fraction et se coupe en « … ».
+  // getBoundingClientRect suivrait l'échelle animée de la capsule.
   const refMesure = useRef(null)
   const [largeurTitre, setLargeurTitre] = useState(null)
   useLayoutEffect(() => {
     const el = refMesure.current
     if (!el) return undefined
-    const mesurer = () => setLargeurTitre(el.offsetWidth)
+    const mesurer = () => setLargeurTitre(el.offsetWidth + 1)
     mesurer()
     const observateur = new ResizeObserver(mesurer)
     observateur.observe(el)

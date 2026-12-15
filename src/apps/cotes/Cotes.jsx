@@ -14,6 +14,11 @@ import { space } from '../../styles/tokens'
 import Boite from '../../ui/Boite'
 import Texte from '../../ui/Texte'
 
+// Clé CARTO Basemaps (exigée depuis l'automne 2026, sinon les tuiles affichent « API KEY
+// REQUIRED ») : compte gratuit en usage non commercial, 5 millions de tuiles par mois.
+// Publique par nature, comme toute clé de tuiles lue par le navigateur. Vide : URL sans clé.
+const CLE_CARTO = ''
+
 const centerIcon = L.divIcon({
   html: `<div style="width:14px;height:14px;background:#3d6b51;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(61,107,81,.2)"></div>`,
   className: '',
@@ -101,11 +106,8 @@ const Cotes = () => {
           zoomControl={false}
         >
           <TileLayer
-            url={dark
-              ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-              : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-            }
-            attribution="© OpenStreetMap © Carto"
+            url={`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png${CLE_CARTO ? `?key=${CLE_CARTO}` : ''}`}
+            attribution="© OpenStreetMap, © CARTO"
           />
           <MapClickHandler onMapClick={handleMapClick} disabled={!isMapClickable} />
 

@@ -24,7 +24,7 @@ const POLICE = {
     fontStyle: 'normal',
     fontDisplay: 'swap',
     fontWeight: '400 900',
-    src: "url('/fonts/schibsted-grotesk-latin-wght-normal.woff2') format('woff2')",
+    src: "url('/fonts/schibsted-grotesk-latin-wght-normal-2.woff2') format('woff2')",
   },
   body: { fontFamily: "'Schibsted Grotesk', system-ui, sans-serif" },
 }

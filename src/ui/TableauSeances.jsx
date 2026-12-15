@@ -100,9 +100,9 @@ const Ligne = ({ ligne, derniere, glisser, onOuvrir, onSauter, onEnvoyer }) => {
           <Texte component="span" sx={principal}>{ligne.realise}</Texte>
           {ligne.realiseAllure && <Texte component="span" sx={second}>{ligne.realiseAllure}</Texte>}
         </Boite>
-        {ligne.montre
-          ? <Montre taille={16} titre="Sur la montre" />
-          : <Texte component="span" aria-label="Pas encore sur la montre" sx={{ ...textStyles.secondaire, color: 'muted' }}>-</Texte>}
+        {/* Colonne sans en-tête : rien tant que la séance n'est pas sur la montre (un
+            tiret ici se lisait comme un second « Réalisé » vide). */}
+        {ligne.montre ? <Montre taille={16} titre="Sur la montre" /> : <span />}
       </Appuyable>
     </Boite>
   )
