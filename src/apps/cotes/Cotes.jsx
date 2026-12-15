@@ -17,7 +17,7 @@ import Texte from '../../ui/Texte'
 // Clé CARTO Basemaps (exigée depuis l'automne 2026, sinon les tuiles affichent « API KEY
 // REQUIRED ») : compte gratuit en usage non commercial, 5 millions de tuiles par mois.
 // Publique par nature, comme toute clé de tuiles lue par le navigateur. Vide : URL sans clé.
-const CLE_CARTO = ''
+const CLE_CARTO = 'cb1_5qj3_1_0b66e2e82fc48c7067974b4e'
 
 const centerIcon = L.divIcon({
   html: `<div style="width:14px;height:14px;background:#3d6b51;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(61,107,81,.2)"></div>`,
