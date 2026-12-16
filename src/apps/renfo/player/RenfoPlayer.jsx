@@ -26,6 +26,7 @@ import { estRecuperation, positionDroite } from './labels'
 import { ecrirePosition } from './position'
 import { blockProgress, buildSequence, focusStep, lastAnchorBefore, nextWorkStep } from './sequence'
 import { useRequeteMedia } from '../../../ui/useRequeteMedia'
+import { MARGE_BARRE_HAUT } from '../../../ui/barreHaut'
 import Boite from '../../../ui/Boite'
 
 const SOUND_KEY = 'renfo:player_sound'
@@ -422,7 +423,9 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
       sx={{
         position: 'fixed', inset: 0, zIndex: PLAYER_Z, bgcolor: 'background.default', color: 'ink',
         display: 'flex', flexDirection: 'column', gap: paysage ? space[12] : space[16], boxSizing: 'border-box',
-        pt: `max(${paysage ? '14px' : space[16]}, env(safe-area-inset-top, 0px))`,
+        // En portrait, sous le flou qu'iOS pose sous l'heure, comme les boutons de la
+        // barre du haut (inset haut plus MARGE_BARRE_HAUT) ; en paysage, l'inset haut est nul.
+        pt: paysage ? 'max(14px, env(safe-area-inset-top, 0px))' : `calc(env(safe-area-inset-top, 0px) + ${MARGE_BARRE_HAUT}px)`,
         pb: SPACE_BAS,
         pl: `max(${marge}, env(safe-area-inset-left, 0px))`,
         pr: `max(${marge}, env(safe-area-inset-right, 0px))`,
