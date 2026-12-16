@@ -1,0 +1,128 @@
+// Avant le router : son écouteur popstate doit passer après celui des transitions de page.
+import '../lib/viewTransition'
+import { useEffect, useState } from 'react'
+import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { useApparence } from '../hooks/useApparence'
+import supabase from '../lib/supabase'
+import { fetchAccess, hasModule } from '../lib/access'
+import MessageProvider from '../ui/MessageProvider'
+import AuthGate from '../components/AuthGate'
+import FullScreenLoader from '../components/FullScreenLoader'
+import EcranSysteme from '../components/EcranSysteme'
+import Accueil from './Accueil'
+import { prechargerConnexion } from './spotify'
+import ComptePage from './ComptePage'
+import { CompteCtx } from '../lib/compteCtx'
+import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
+import StylesGlobaux from '../ui/StylesGlobaux'
+import { THEMES, ThemeCairn } from '../ui/themeCairn'
+import Boite from '../ui/Boite'
+
+// PWA Meloflow, servie sur /meloflow/ : routes dans le fragment (#/compte) pour qu'un
+// rechargement retombe toujours sur /meloflow/, que GitHub Pages sert tel quel.
+
+const Racine = () => (
+  <Boite sx={{
+    height: HAUTEUR_ECRAN, overflow: 'hidden',
+    '& > *': { overscrollBehavior: 'contain' },
+  }}>
+    <Outlet />
+  </Boite>
+)
+
+const Erreur = () => (
+  <EcranSysteme
+    titre="Cette page n'a pas pu s'afficher"
+    phrase="Recharge l'app pour reprendre."
+    bouton="Recharger"
+    onClick={() => window.location.assign('/meloflow/')}
+  />
+)
+
+const router = createHashRouter([{
+  element: <Racine />,
+  errorElement: <Erreur />,
+  children: [
+    { path: '/', element: <Accueil /> },
+    { path: '/compte', element: <ComptePage /> },
+  ],
+}])
+
+/**
+ * Droits du compte : le module Meloflow doit lui être attribué. L'état de la connexion
+ * Spotify est lu en même temps, sous la même barre : l'accueil arrive rempli.
+ */
+const Acces = ({ user, apparence, children }) => {
+  const [acces, setAcces] = useState(null)
+  const courant = acces?.userId === user.id ? acces : null
+
+  useEffect(() => {
+    let annule = false
+    Promise.all([fetchAccess(user.id), prechargerConnexion()]).then(
+      ([a]) => { if (!annule) setAcces(a) },
+      (err) => {
+        console.error('[meloflow] droits', err)
+        if (!annule) setAcces({ userId: user.id, error: true })
+      },
+    )
+    return () => { annule = true }
+  }, [user.id])
+
+  if (!courant) return <FullScreenLoader />
+  if (courant.error) {
+    return (
+      <EcranSysteme
+        titre="Tes accès n'ont pas pu être chargés"
+        phrase="Vérifie ta connexion, puis réessaie."
+        bouton="Réessayer"
+        onClick={() => window.location.reload()}
+      />
+    )
+  }
+  if (!hasModule(courant, 'meloflow')) {
+    return (
+      <EcranSysteme
+        titre="Meloflow n'est pas activé"
+        phrase="Ce module n'est pas attribué à ton compte."
+        bouton="Ouvrir le Cairn"
+        onClick={() => window.location.assign('/')}
+      />
+    )
+  }
+  return <CompteCtx.Provider value={{ user, apparence, access: courant }}>{children}</CompteCtx.Provider>
+}
+
+const App = () => {
+  const [user, setUser] = useState(null)
+  const apparence = useApparence(user)
+  const { dark } = apparence
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (isAuthRetryableFetchError(error)) return
+      setUser(data.user ?? null)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  return (
+    <ThemeCairn value={THEMES[dark ? 'dark' : 'light']}>
+      <StylesGlobaux dark={dark} />
+      <MessageProvider>
+        <AuthGate>
+          {user ? (
+            <Acces user={user} apparence={apparence}>
+              <RouterProvider router={router} />
+            </Acces>
+          ) : <FullScreenLoader />}
+        </AuthGate>
+      </MessageProvider>
+    </ThemeCairn>
+  )
+}
+
+export default App

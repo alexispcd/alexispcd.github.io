@@ -1,0 +1,51 @@
+import { callFunction } from '../lib/functions'
+import { lireStatut } from './connexion'
+
+// Appels de Meloflow à l'Edge Function spotify-oauth. Les jetons Spotify restent
+// côté serveur (source_connections) : le navigateur ne les voit jamais.
+
+const FONCTION = 'spotify-oauth'
+
+/** État de la connexion Spotify : { etat, profil }. Lève une erreur si la réponse est illisible. */
+export const lireConnexion = async () => {
+  const statut = lireStatut(await callFunction(FONCTION, { action: 'status' }))
+  if (!statut) throw new Error('État de la connexion Spotify illisible')
+  return statut
+}
+
+// Lecture lancée avec les droits, sous la barre d'ouverture, puis reprise une seule
+// fois par l'accueil. Un échec est gardé : l'accueil le montre, l'ouverture continue.
+let prechargement = null
+
+/** Lance la lecture de l'état. Ne lève jamais. */
+export const prechargerConnexion = () => {
+  const lecture = lireConnexion().then(
+    (statut) => ({ statut }),
+    (erreur) => ({ erreur }),
+  )
+  prechargement = lecture
+  return lecture
+}
+
+/** Résultat du préchargement ({ statut } ou { erreur }), une seule fois, sinon null. */
+export const reprendreConnexion = () => {
+  const lecture = prechargement
+  prechargement = null
+  return lecture
+}
+
+/**
+ * Lance l'autorisation : la fonction prépare le state et renvoie l'adresse de
+ * Spotify, puis le navigateur y part. Retour sur /meloflow/ avec
+ * ?source=spotify&connexion=ok|echec.
+ */
+export const connecterSpotify = async () => {
+  const { url } = await callFunction(FONCTION, { action: 'start', retour: '/meloflow/' })
+  if (typeof url !== 'string' || !url.startsWith('https://accounts.spotify.com/')) {
+    throw new Error('Adresse d\'autorisation Spotify absente')
+  }
+  window.location.href = url
+}
+
+/** Déconnexion locale : les jetons sont supprimés, le compte Spotify n'est pas modifié. */
+export const deconnecterSpotify = () => callFunction(FONCTION, { action: 'disconnect' })

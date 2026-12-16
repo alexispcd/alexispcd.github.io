@@ -23,14 +23,36 @@ export class RafraichissementEchoueError extends Error {
 interface ConfigRafraichissement {
   tokenUrl: string
   clientIdEnv: string
+  /** Rafraîchissement dès que le jeton expire dans moins de margeMs. */
+  margeMs: number
+  /**
+   * Vrai si la réponse peut omettre le refresh_token : l'ancien reste alors valable
+   * (Spotify). Sinon une réponse sans refresh_token est un échec (Coros).
+   */
+  refreshFacultatif?: boolean
 }
 
 const RAFRAICHISSEMENT: Record<string, ConfigRafraichissement> = {
-  coros: { tokenUrl: "https://mcpeu.coros.com/oauth2/token", clientIdEnv: "COROS_CLIENT_ID" },
+  // Jeton Coros long : rafraîchi sous 2 jours.
+  coros: { tokenUrl: "https://mcpeu.coros.com/oauth2/token", clientIdEnv: "COROS_CLIENT_ID", margeMs: 2 * 24 * 60 * 60 * 1000 },
+  // Jeton Spotify d'une heure : rafraîchi sous 5 minutes. Client PKCE, sans secret.
+  spotify: {
+    tokenUrl: "https://accounts.spotify.com/api/token",
+    clientIdEnv: "SPOTIFY_CLIENT_ID",
+    margeMs: 5 * 60 * 1000,
+    refreshFacultatif: true,
+  },
 }
 
-/** Rafraîchissement dès que le jeton expire dans moins de 2 jours. */
-const MARGE_MS = 2 * 24 * 60 * 60 * 1000
+/**
+ * Refresh token à enregistrer après un rafraîchissement : le nouveau s'il y en a un,
+ * sinon l'ancien quand la source l'autorise, sinon null (réponse incomplète).
+ */
+export const refreshSuivant = (
+  nouveau: string | undefined,
+  ancien: string,
+  facultatif: boolean,
+): string | null => nouveau || (facultatif ? ancien : null)
 
 interface LigneConnexion {
   access_token: string
@@ -46,7 +68,7 @@ interface ReponseRafraichissement {
 
 /**
  * Jeton d'accès valide du compte pour cette source. Rafraîchit le jeton s'il
- * expire dans moins de 2 jours et enregistre le nouveau refresh_token (rotation).
+ * expire bientôt (marge propre à la source) et enregistre le refresh_token suivant.
  * Lève AucuneConnexionError sans ligne, RafraichissementEchoueError si le
  * rafraîchissement échoue (la ligne n'est jamais supprimée), Error sinon.
  */
@@ -70,10 +92,10 @@ export async function getValidToken(
 
   const ligne = data as LigneConnexion
   const now = Date.now()
-  if (new Date(ligne.expires_at).getTime() - now > MARGE_MS) return ligne.access_token
-
   const config = RAFRAICHISSEMENT[provider]
   if (!config) throw new Error(`Aucune config de rafraîchissement pour ${provider}.`)
+  if (new Date(ligne.expires_at).getTime() - now > config.margeMs) return ligne.access_token
+
   const clientId = Deno.env.get(config.clientIdEnv)
   if (!clientId) throw new Error(`Variable d'environnement ${config.clientIdEnv} manquante.`)
 
@@ -100,7 +122,8 @@ export async function getValidToken(
   }
 
   const neuf = await res.json().catch(() => null) as ReponseRafraichissement | null
-  if (!neuf?.access_token || !neuf.refresh_token) {
+  const refresh = refreshSuivant(neuf?.refresh_token, ligne.refresh_token, config.refreshFacultatif === true)
+  if (!neuf?.access_token || !refresh) {
     throw new RafraichissementEchoueError(provider, "réponse sans jetons")
   }
 
@@ -109,7 +132,7 @@ export async function getValidToken(
     .from("source_connections")
     .update({
       access_token: neuf.access_token,
-      refresh_token: neuf.refresh_token, // le refresh_token tourne à chaque rafraîchissement
+      refresh_token: refresh, // Coros le fait tourner à chaque fois, Spotify parfois
       expires_at: new Date(now + expiresIn * 1000).toISOString(),
     })
     .eq("user_id", userId)
