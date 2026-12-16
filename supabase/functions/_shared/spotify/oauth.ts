@@ -7,6 +7,13 @@ export const SPOTIFY_TOKEN = "https://accounts.spotify.com/api/token"
 export const SPOTIFY_API = "https://api.spotify.com/v1"
 export const SPOTIFY_REDIRECT_URI = "https://fdijofhfrtsipsjxinbo.supabase.co/functions/v1/spotify-oauth/callback"
 
+/**
+ * Client ID de l'app Spotify d'Alexis (dashboard Spotify for Developers). Ce n'est
+ * pas un secret : il figure en clair dans l'adresse d'autorisation. Client public
+ * PKCE, aucun Client secret n'est utilisé.
+ */
+export const SPOTIFY_CLIENT_ID = "3acdcc4d613d4b0babf316734bfcd9aa"
+
 /** Chemin de Meloflow où revenir après l'autorisation, par défaut. */
 export const MELOFLOW_RETOUR = "/meloflow/"
 

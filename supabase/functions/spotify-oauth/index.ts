@@ -7,7 +7,7 @@ import { requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { cheminRetour, urlRetour } from "../_shared/sources/retour.ts"
 import {
-  lireProfil, MELOFLOW_RETOUR, SPOTIFY_API, SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN, urlAutorisation,
+  lireProfil, MELOFLOW_RETOUR, SPOTIFY_API, SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN, urlAutorisation,
 } from "../_shared/spotify/oauth.ts"
 
 // Connexion du compte Spotify pour Meloflow : status, start, disconnect (module
@@ -147,12 +147,6 @@ async function handleStatus(admin: SupabaseClient, userId: string): Promise<Resp
 
 /** Prépare un couple state/verifier et renvoie l'URL d'autorisation Spotify. */
 async function handleStart(admin: SupabaseClient, userId: string, retour: unknown): Promise<Response> {
-  const clientId = Deno.env.get("SPOTIFY_CLIENT_ID")
-  if (!clientId) {
-    console.error("[spotify-oauth] SPOTIFY_CLIENT_ID manquant")
-    return json(500, { error: "La connexion à Spotify n'a pas pu être préparée." })
-  }
-
   // Purge opportuniste des états expirés.
   const cutoff = new Date(Date.now() - STATE_TTL_MS).toISOString()
   const { error: purgeError } = await admin.from("spotify_oauth_state").delete().lt("created_at", cutoff)
@@ -171,7 +165,7 @@ async function handleStart(admin: SupabaseClient, userId: string, retour: unknow
     return json(500, { error: "La connexion à Spotify n'a pas pu être préparée." })
   }
 
-  return json(200, { url: urlAutorisation(clientId, state, codeChallenge) })
+  return json(200, { url: urlAutorisation(SPOTIFY_CLIENT_ID, state, codeChallenge) })
 }
 
 /**
@@ -229,12 +223,6 @@ async function handleCallback(req: Request): Promise<Response> {
     return redirectToApp("echec", stateRow.return_path)
   }
 
-  const clientId = Deno.env.get("SPOTIFY_CLIENT_ID")
-  if (!clientId) {
-    console.error("[spotify-oauth] SPOTIFY_CLIENT_ID manquant")
-    return redirectToApp("echec", stateRow.return_path)
-  }
-
   const tokenRes = await fetch(SPOTIFY_TOKEN, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -242,7 +230,7 @@ async function handleCallback(req: Request): Promise<Response> {
       grant_type: "authorization_code",
       code,
       redirect_uri: SPOTIFY_REDIRECT_URI,
-      client_id: clientId,
+      client_id: SPOTIFY_CLIENT_ID,
       code_verifier: stateRow.code_verifier,
     }).toString(),
   })

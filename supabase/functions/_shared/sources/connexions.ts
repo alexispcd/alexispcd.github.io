@@ -3,6 +3,7 @@
 // La config de rafraîchissement de chaque source reste ici, côté serveur.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2"
+import { SPOTIFY_CLIENT_ID } from "../spotify/oauth.ts"
 
 /** Aucune connexion enregistrée pour ce compte et cette source. */
 export class AucuneConnexionError extends Error {
@@ -22,7 +23,9 @@ export class RafraichissementEchoueError extends Error {
 
 interface ConfigRafraichissement {
   tokenUrl: string
-  clientIdEnv: string
+  /** Client ID lu dans une variable d'environnement (Coros) ou écrit en clair (Spotify, public). */
+  clientIdEnv?: string
+  clientId?: string
   /** Rafraîchissement dès que le jeton expire dans moins de margeMs. */
   margeMs: number
   /**
@@ -38,7 +41,7 @@ const RAFRAICHISSEMENT: Record<string, ConfigRafraichissement> = {
   // Jeton Spotify d'une heure : rafraîchi sous 5 minutes. Client PKCE, sans secret.
   spotify: {
     tokenUrl: "https://accounts.spotify.com/api/token",
-    clientIdEnv: "SPOTIFY_CLIENT_ID",
+    clientId: SPOTIFY_CLIENT_ID,
     margeMs: 5 * 60 * 1000,
     refreshFacultatif: true,
   },
@@ -96,8 +99,8 @@ export async function getValidToken(
   if (!config) throw new Error(`Aucune config de rafraîchissement pour ${provider}.`)
   if (new Date(ligne.expires_at).getTime() - now > config.margeMs) return ligne.access_token
 
-  const clientId = Deno.env.get(config.clientIdEnv)
-  if (!clientId) throw new Error(`Variable d'environnement ${config.clientIdEnv} manquante.`)
+  const clientId = config.clientId ?? (config.clientIdEnv ? Deno.env.get(config.clientIdEnv) : undefined)
+  if (!clientId) throw new Error(`Client ID ${provider} manquant (${config.clientIdEnv ?? "config"}).`)
 
   let res: Response
   try {
