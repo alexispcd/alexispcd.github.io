@@ -1,0 +1,358 @@
+import "@supabase/functions-js/edge-runtime.d.ts"
+import { createClient } from "@supabase/supabase-js"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { withCors } from "../_shared/cors.ts"
+import { errorMessage, internalError } from "../_shared/http.ts"
+import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
+import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
+import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
+import {
+  lirePageLikes, lireRecentes, lireTitres, type Titre, validerImport,
+} from "../_shared/meloflow/donnees.ts"
+
+// Collecte de Meloflow (lot M1). Trois entrées :
+// - cron (service role, toutes les 30 minutes) : action `collecte`, chaque compte
+//   qui a le module et une connexion Spotify ;
+// - app : `synchroniser` (le compte connecté, tout de suite) et `importer`
+//   (un paquet d'écoutes de l'export, lu dans le navigateur).
+
+const TAG = "meloflow"
+const PROVIDER = "spotify"
+/** Relecture complète des likes (pour voir ceux retirés) au plus une fois par jour. */
+const LIKES_COMPLETS_MS = 24 * 60 * 60 * 1000
+/** Titres complétés par GET /tracks à chaque synchro, 50 par appel. */
+const ENRICHIR_MAX = 500
+/** Pages de likes lues au plus par synchro (50 likes par page). */
+const PAGES_LIKES_MAX = 200
+
+const json = (status: number, body: unknown) => Response.json(body, { status })
+
+/** Erreur dite à l'utilisateur, enregistrée dans meloflow_sync. */
+class ErreurCollecte extends Error {}
+
+/** Quota de l'app Spotify épuisé : on arrête la collecte de tous les comptes. */
+class QuotaEpuise extends ErreurCollecte {}
+
+function adminClient(): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+}
+
+async function authenticate(req: Request): Promise<string | null> {
+  const authHeader = req.headers.get("Authorization")
+  if (!authHeader) return null
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: authHeader } } },
+  )
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) return null
+  return user.id
+}
+
+const roleAnnonce = (jwt: string): string | null => {
+  try {
+    const partie = jwt.split(".")[1]
+    const texte = atob(partie.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(partie.length / 4) * 4, "="))
+    const role = JSON.parse(texte)?.role
+    return typeof role === "string" ? role : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Appel du cron en service role (même règle que la fonction taches) : la clé du
+ * coffre peut différer de SUPABASE_SERVICE_ROLE_KEY ; un JWT qui se dit service_role
+ * est alors vérifié sur une table que seule la service_role peut lire.
+ */
+async function appelSysteme(req: Request): Promise<boolean> {
+  const authHeader = req.headers.get("Authorization")
+  if (!authHeader?.startsWith("Bearer ")) return false
+  const jeton = authHeader.slice("Bearer ".length)
+  if (jeton === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return true
+  if (roleAnnonce(jeton) !== "service_role") return false
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, jeton, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { error } = await client.from("spotify_oauth_state").select("state", { head: true, count: "exact" })
+  if (error) console.error(`[${TAG}] jeton service_role refusé`)
+  return !error
+}
+
+const lireBody = async (req: Request): Promise<Record<string, unknown> | null> => {
+  try {
+    const body = await req.json()
+    return body && typeof body === "object" ? body as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
+Deno.serve(withCors(async (req) => {
+  if (req.method !== "POST") return json(405, { error: "Méthode non autorisée" })
+  try {
+    const admin = adminClient()
+    if (await appelSysteme(req)) {
+      const body = await lireBody(req)
+      if (body?.action !== "collecte") return json(400, { error: "Action inconnue" })
+      return json(200, await collecte(admin))
+    }
+
+    const userId = await authenticate(req)
+    if (!userId) return json(401, { error: "Unauthorized" })
+    const refus = await requireModule(admin, userId, "meloflow")
+    if (refus) return refus
+
+    const body = await lireBody(req)
+    if (!body) return json(400, { error: "Corps de requête invalide." })
+    if (body.action === "synchroniser") {
+      const resultat = await synchroniser(admin, userId)
+      return json(200, resultat)
+    }
+    if (body.action === "importer") return await importer(admin, userId, body.ecoutes)
+    return json(400, { error: "Action inconnue" })
+  } catch (err) {
+    return internalError(TAG, err)
+  }
+}))
+
+// ── Appels Spotify ───────────────────────────────────────────────────────────
+
+/**
+ * GET sur l'API Spotify. Un 429 de débit attend Retry-After (5 s au plus) puis
+ * réessaie une fois ; un 429 QUOTA_EXCEEDED arrête tout. Lève ErreurCollecte avec
+ * une phrase lisible sur tout autre échec.
+ */
+async function spotify(jeton: string, chemin: string, essai = 0): Promise<unknown> {
+  let res: Response
+  try {
+    res = await fetch(`${SPOTIFY_API}${chemin}`, { headers: { Authorization: `Bearer ${jeton}` } })
+  } catch (err) {
+    console.error(`[${TAG}] Spotify injoignable:`, chemin.split("?")[0], errorMessage(err))
+    throw new ErreurCollecte("Spotify n'a pas répondu.")
+  }
+  if (res.status === 429) {
+    const corps = await res.json().catch(() => null) as { reason?: string } | null
+    if (corps?.reason === "QUOTA_EXCEEDED") throw new QuotaEpuise("Le quota de l'app Spotify est épuisé pour aujourd'hui.")
+    const attente = Math.min(Number(res.headers.get("Retry-After") ?? "1"), 5)
+    if (essai === 0 && Number.isFinite(attente)) {
+      await new Promise((r) => setTimeout(r, Math.max(attente, 1) * 1000))
+      return spotify(jeton, chemin, 1)
+    }
+    throw new ErreurCollecte("Spotify limite les appels, la collecte reprendra plus tard.")
+  }
+  if (res.status === 401) throw new ErreurCollecte("La connexion à Spotify a expiré.")
+  if (res.status === 403) throw new ErreurCollecte("Spotify refuse ce compte.")
+  if (!res.ok) {
+    console.error(`[${TAG}] Spotify ${res.status}:`, chemin.split("?")[0])
+    throw new ErreurCollecte("Spotify n'a pas répondu.")
+  }
+  return await res.json().catch(() => null)
+}
+
+// ── Écritures ────────────────────────────────────────────────────────────────
+
+/** Titres complets de l'API : remplacent ce qu'on avait (noms de l'export compris). */
+async function enregistrerTitres(admin: SupabaseClient, titres: Titre[]): Promise<void> {
+  if (titres.length === 0) return
+  const enrichi_le = new Date().toISOString()
+  for (let i = 0; i < titres.length; i += 500) {
+    const { error } = await admin
+      .from("meloflow_tracks")
+      .upsert(titres.slice(i, i + 500).map((t) => ({ ...t, enrichi_le })), { onConflict: "id" })
+    if (error) throw new Error(`meloflow_tracks: ${error.message}`)
+  }
+}
+
+// ── Synchro d'un compte ──────────────────────────────────────────────────────
+
+interface EtatSync {
+  derniere_ecoute: string | null
+  likes_complets_le: string | null
+}
+
+export interface ResultatSynchro {
+  etat: "ok" | "absente" | "erreur"
+  ecoutes: number
+  likes: number
+  enrichis: number
+  erreur?: string
+}
+
+async function lireEtat(admin: SupabaseClient, userId: string): Promise<EtatSync> {
+  const { data, error } = await admin
+    .from("meloflow_sync")
+    .select("derniere_ecoute, likes_complets_le")
+    .eq("user_id", userId)
+    .maybeSingle()
+  if (error) throw new Error(`meloflow_sync: ${error.message}`)
+  return (data as EtatSync | null) ?? { derniere_ecoute: null, likes_complets_le: null }
+}
+
+async function ecrireEtat(admin: SupabaseClient, userId: string, champs: Record<string, unknown>): Promise<void> {
+  const { error } = await admin.from("meloflow_sync").upsert({ user_id: userId, ...champs }, { onConflict: "user_id" })
+  if (error) console.error(`[${TAG}] meloflow_sync:`, error.message)
+}
+
+/** Écoutes récentes depuis le curseur. Renvoie le nombre d'écoutes ajoutées. */
+async function collecterRecentes(admin: SupabaseClient, userId: string, jeton: string, etat: EtatSync): Promise<number> {
+  const after = etat.derniere_ecoute ? `&after=${Date.parse(etat.derniere_ecoute)}` : ""
+  const recentes = lireRecentes(await spotify(jeton, `/me/player/recently-played?limit=50${after}`))
+  if (recentes.ecoutes.length === 0) return 0
+  await enregistrerTitres(admin, recentes.titres)
+  const { data, error } = await admin.rpc("meloflow_ajouter_recentes", { p_user_id: userId, p_ecoutes: recentes.ecoutes })
+  if (error) throw new Error(`meloflow_ajouter_recentes: ${error.message}`)
+  await ecrireEtat(admin, userId, { derniere_ecoute: new Date(recentes.curseur!).toISOString() })
+  return typeof data === "number" ? data : 0
+}
+
+/**
+ * Likes. Relecture complète au plus une fois par jour (les likes retirés
+ * disparaissent), sinon les pages les plus récentes jusqu'au dernier like connu.
+ * Renvoie le nombre de likes lus.
+ */
+async function collecterLikes(admin: SupabaseClient, userId: string, jeton: string, etat: EtatSync): Promise<number> {
+  const complet = !etat.likes_complets_le || Date.now() - Date.parse(etat.likes_complets_le) > LIKES_COMPLETS_MS
+
+  let dernierConnu: string | null = null
+  if (!complet) {
+    const { data, error } = await admin
+      .from("meloflow_likes").select("ajoute_le").eq("user_id", userId)
+      .order("ajoute_le", { ascending: false }).limit(1).maybeSingle()
+    if (error) throw new Error(`meloflow_likes: ${error.message}`)
+    dernierConnu = (data as { ajoute_le: string } | null)?.ajoute_le ?? null
+  }
+
+  const lus: { titre: Titre; ajoute_le: string }[] = []
+  let fini = false
+  for (let page = 0; page < PAGES_LIKES_MAX && !fini; page++) {
+    const { likes, suite } = lirePageLikes(await spotify(jeton, `/me/tracks?limit=50&offset=${page * 50}`))
+    for (const like of likes) {
+      if (!complet && dernierConnu && Date.parse(like.ajoute_le) <= Date.parse(dernierConnu)) {
+        fini = true
+        break
+      }
+      lus.push(like)
+    }
+    if (!suite) fini = true
+  }
+  // Relecture complète coupée par la limite de pages : on ne retire rien.
+  const toutLu = fini
+
+  await enregistrerTitres(admin, [...new Map(lus.map((l) => [l.titre.id, l.titre])).values()])
+  for (let i = 0; i < lus.length; i += 1000) {
+    const { error } = await admin.from("meloflow_likes").upsert(
+      lus.slice(i, i + 1000).map((l) => ({ user_id: userId, track_id: l.titre.id, ajoute_le: l.ajoute_le })),
+      { onConflict: "user_id,track_id" },
+    )
+    if (error) throw new Error(`meloflow_likes: ${error.message}`)
+  }
+
+  if (complet && toutLu) {
+    const garder = new Set(lus.map((l) => l.titre.id))
+    const { data, error } = await admin.from("meloflow_likes").select("track_id").eq("user_id", userId)
+    if (error) throw new Error(`meloflow_likes: ${error.message}`)
+    const retires = ((data ?? []) as { track_id: string }[]).map((l) => l.track_id).filter((id) => !garder.has(id))
+    for (let i = 0; i < retires.length; i += 200) {
+      const { error: delError } = await admin.from("meloflow_likes").delete()
+        .eq("user_id", userId).in("track_id", retires.slice(i, i + 200))
+      if (delError) throw new Error(`meloflow_likes: ${delError.message}`)
+    }
+    await ecrireEtat(admin, userId, { likes_complets_le: new Date().toISOString() })
+  }
+  return lus.length
+}
+
+/** Titres venus de l'export, complétés par GET /tracks (album, image, durée, ISRC). */
+async function enrichir(admin: SupabaseClient, jeton: string): Promise<number> {
+  const { data, error } = await admin
+    .from("meloflow_tracks").select("id").is("enrichi_le", null)
+    .order("cree_le").limit(ENRICHIR_MAX)
+  if (error) throw new Error(`meloflow_tracks: ${error.message}`)
+  const ids = ((data ?? []) as { id: string }[]).map((t) => t.id)
+  let enrichis = 0
+  for (let i = 0; i < ids.length; i += 50) {
+    const lot = ids.slice(i, i + 50)
+    const titres = lireTitres(await spotify(jeton, `/tracks?ids=${lot.join(",")}`))
+    await enregistrerTitres(admin, titres)
+    // Un titre que Spotify ne rend plus garde ses noms : marqué pour ne pas le redemander.
+    const absents = lot.filter((id) => !titres.some((t) => t.id === id))
+    if (absents.length > 0) {
+      await admin.from("meloflow_tracks").update({ enrichi_le: new Date().toISOString() }).in("id", absents)
+    }
+    enrichis += titres.length
+  }
+  return enrichis
+}
+
+/** Synchro complète d'un compte : écoutes récentes, likes, puis titres à compléter. */
+async function synchroniser(admin: SupabaseClient, userId: string): Promise<ResultatSynchro> {
+  let jeton: string
+  try {
+    jeton = await getValidToken(admin, userId, PROVIDER)
+  } catch (err) {
+    if (err instanceof AucuneConnexionError) return { etat: "absente", ecoutes: 0, likes: 0, enrichis: 0 }
+    if (err instanceof RafraichissementEchoueError) {
+      const erreur = "La connexion à Spotify a expiré."
+      await ecrireEtat(admin, userId, { erreur, erreur_le: new Date().toISOString() })
+      return { etat: "erreur", ecoutes: 0, likes: 0, enrichis: 0, erreur }
+    }
+    throw err
+  }
+
+  const resultat: ResultatSynchro = { etat: "ok", ecoutes: 0, likes: 0, enrichis: 0 }
+  try {
+    const etat = await lireEtat(admin, userId)
+    resultat.ecoutes = await collecterRecentes(admin, userId, jeton, etat)
+    resultat.likes = await collecterLikes(admin, userId, jeton, etat)
+    resultat.enrichis = await enrichir(admin, jeton)
+    await ecrireEtat(admin, userId, { synchro_le: new Date().toISOString(), erreur: null, erreur_le: null })
+  } catch (err) {
+    if (!(err instanceof ErreurCollecte)) console.error(`[${TAG}] synchro:`, errorMessage(err))
+    const erreur = err instanceof ErreurCollecte ? err.message : "La collecte n'a pas abouti."
+    await ecrireEtat(admin, userId, { erreur, erreur_le: new Date().toISOString() })
+    if (err instanceof QuotaEpuise) throw err
+    return { ...resultat, etat: "erreur", erreur }
+  }
+  return resultat
+}
+
+/** Cron : chaque compte avec le module meloflow et une connexion Spotify, l'un après l'autre. */
+async function collecte(admin: SupabaseClient): Promise<Record<string, unknown>> {
+  const { data, error } = await admin.from("source_connections").select("user_id").eq("provider", PROVIDER)
+  if (error) throw new Error(`source_connections: ${error.message}`)
+  let comptes = 0
+  let ecoutes = 0
+  let erreurs = 0
+  for (const { user_id } of (data ?? []) as { user_id: string }[]) {
+    const acces = await loadAccess(admin, user_id)
+    if (!hasModule(acces, "meloflow")) continue
+    comptes++
+    try {
+      const r = await synchroniser(admin, user_id)
+      ecoutes += r.ecoutes
+      if (r.etat === "erreur") erreurs++
+    } catch (err) {
+      if (err instanceof QuotaEpuise) {
+        console.error(`[${TAG}] collecte arrêtée : quota Spotify épuisé`)
+        return { comptes, ecoutes, erreurs: erreurs + 1, quota: true }
+      }
+      erreurs++
+      console.error(`[${TAG}] collecte d'un compte:`, errorMessage(err))
+    }
+  }
+  return { comptes, ecoutes, erreurs }
+}
+
+// ── Import ───────────────────────────────────────────────────────────────────
+
+async function importer(admin: SupabaseClient, userId: string, brut: unknown): Promise<Response> {
+  const ecoutes = validerImport(brut)
+  if (!ecoutes) return json(400, { error: "Paquet d'écoutes invalide." })
+  if (ecoutes.length === 0) return json(200, { recues: 0, ajoutees: 0 })
+  const { data, error } = await admin.rpc("meloflow_importer", { p_user_id: userId, p_ecoutes: ecoutes })
+  if (error) {
+    console.error(`[${TAG}] import:`, error.message)
+    return json(500, { error: "Ce paquet d'écoutes n'a pas pu être enregistré." })
+  }
+  return json(200, { recues: ecoutes.length, ajoutees: typeof data === "number" ? data : 0 })
+}

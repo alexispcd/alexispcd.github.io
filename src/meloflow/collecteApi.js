@@ -1,0 +1,40 @@
+import supabase from '../lib/supabase'
+import { callFunction } from '../lib/functions'
+
+// Données de la collecte de Meloflow : lecture directe des tables (chaque compte ne
+// voit que ses lignes) et appels à l'Edge Function meloflow.
+
+const FONCTION = 'meloflow'
+
+const verifier = ({ error, ...reste }) => {
+  if (error) throw error
+  return reste
+}
+
+/** { ecoutes, premiere, likes, synchroLe, erreur, luLe } du compte connecté (luLe : instant de la lecture, en ms). */
+export const lireCollecte = async () => {
+  const [ecoutes, premiere, likes, sync] = await Promise.all([
+    supabase.from('meloflow_plays').select('*', { count: 'exact', head: true }),
+    supabase.from('meloflow_plays').select('ecoute_le').order('ecoute_le', { ascending: true }).limit(1),
+    supabase.from('meloflow_likes').select('*', { count: 'exact', head: true }),
+    supabase.from('meloflow_sync').select('synchro_le, erreur').maybeSingle(),
+  ].map((p) => p.then(verifier)))
+  return {
+    ecoutes: ecoutes.count ?? 0,
+    premiere: premiere.data?.[0]?.ecoute_le ?? null,
+    likes: likes.count ?? 0,
+    synchroLe: sync.data?.synchro_le ?? null,
+    erreur: sync.data?.erreur ?? null,
+    luLe: Date.now(),
+  }
+}
+
+/** Collecte tout de suite : écoutes récentes, likes et titres à compléter. */
+export const synchroniser = async () => {
+  const r = await callFunction(FONCTION, { action: 'synchroniser' })
+  if (r?.etat === 'erreur') throw new Error(r.erreur || 'La collecte n\'a pas abouti.')
+  return r
+}
+
+/** Envoie un paquet d'écoutes de l'export : { recues, ajoutees }. */
+export const importerPaquet = (ecoutes) => callFunction(FONCTION, { action: 'importer', ecoutes })

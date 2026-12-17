@@ -17,7 +17,10 @@ import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import EnTete from './EnTete'
 import { carteConnexion, lireRetourSpotify } from './connexion'
-import { connecterSpotify, deconnecterSpotify, lireConnexion, reprendreConnexion } from './spotify'
+import { connecterSpotify, deconnecterSpotify, lireAccueil, reprendreConnexion } from './spotify'
+import { useAppNavigate } from '../hooks/useAppNavigate'
+import Collecte from './Collecte'
+import { lireCollecte, synchroniser } from './collecteApi'
 
 // La carte d'attente annule l'écart de la colonne : son propre écart s'ouvre et se
 // replie avec elle (comme Sources de données).
@@ -48,15 +51,17 @@ const Avatar = ({ profil }) => (
 )
 
 /**
- * Accueil de Meloflow (lot M0) : l'état de la connexion Spotify. Sans compte relié,
- * expiré ou refusé : une carte avec l'action qui débloque. Connecté : le profil, et
- * sa feuille pour déconnecter. Les statistiques et la playlist du mois viendront ici.
+ * Accueil de Meloflow : l'état de la connexion Spotify. Sans compte relié, expiré ou
+ * refusé : une carte avec l'action qui débloque. Connecté : le profil (sa feuille pour
+ * déconnecter), puis la collecte (lot M1). Les statistiques et la playlist du mois
+ * viendront ici.
  */
 const Accueil = () => {
   const [chargement, setChargement] = useState(() => ({ status: 'loading', essai: 0, lecture: reprendreConnexion() }))
   const attente = useFinAttente(chargement.status === 'loading')
   const [feuille, setFeuille] = useState(null) // 'compte' | 'confirmation' | null
   const { afficher } = useMessage()
+  const navigate = useAppNavigate()
 
   const connexion = useAction({
     attente: 'Connexion à Spotify',
@@ -67,6 +72,11 @@ const Accueil = () => {
     attente: 'Déconnexion de Spotify',
     duree: DUREES.sources,
     echec: 'La déconnexion de Spotify n\'a pas abouti. Réessaie.',
+  })
+  const miseAJour = useAction({
+    attente: 'Mise à jour depuis Spotify',
+    duree: DUREES.synchroMeloflow,
+    echec: (err) => err?.message || 'La mise à jour n\'a pas abouti. Réessaie.',
   })
 
   // Échec du retour d'autorisation : dit une fois. Réussite : la page montre le profil.
@@ -79,14 +89,14 @@ const Accueil = () => {
   useEffect(() => {
     if (chargement.status !== 'loading') return undefined
     let annule = false
-    const lecture = chargement.lecture ?? lireConnexion().then((statut) => ({ statut }), (erreur) => ({ erreur }))
-    lecture.then(({ statut, erreur }) => {
+    const lecture = chargement.lecture ?? lireAccueil()
+    lecture.then(({ statut, collecte, erreur }) => {
       if (annule) return
       if (erreur) {
         console.error('[meloflow] connexion :', erreur)
         setChargement((c) => ({ ...c, status: 'error', lecture: null }))
       } else {
-        setChargement((c) => ({ ...c, status: 'ready', statut, lecture: null }))
+        setChargement((c) => ({ ...c, status: 'ready', statut, collecte, lecture: null }))
       }
     })
     return () => { annule = true }
@@ -95,9 +105,10 @@ const Accueil = () => {
   // Retour au premier plan : après l'autorisation dans une feuille Safari (app installée),
   // l'état est relu sans barre ; un échec garde ce qui est affiché.
   useAuRetour(async () => {
-    const statut = await lireConnexion()
-    setChargement((c) => (c.status === 'ready' ? { ...c, statut } : c))
-  }, { desactive: chargement.status !== 'ready' || connexion.enCours || deconnexion.enCours })
+    const { statut, collecte, erreur } = await lireAccueil()
+    if (erreur) return
+    setChargement((c) => (c.status === 'ready' ? { ...c, statut, collecte: collecte ?? c.collecte } : c))
+  }, { desactive: chargement.status !== 'ready' || connexion.enCours || deconnexion.enCours || miseAJour.enCours })
 
   const relire = () => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1, lecture: null }))
 
@@ -128,7 +139,7 @@ const Accueil = () => {
 
   const { etat, profil } = chargement.statut
   const carte = carteConnexion(etat)
-  const occupe = connexion.enCours || deconnexion.enCours
+  const occupe = connexion.enCours || deconnexion.enCours || miseAJour.enCours
   const nom = profil?.nom ?? 'Compte Spotify'
 
   const deconnecter = async () => {
@@ -136,11 +147,31 @@ const Accueil = () => {
     if (ok) setChargement((c) => ({ ...c, statut: { etat: 'absente', profil: null } }))
   }
 
+  // Collecte tout de suite, puis relit les chiffres (même si elle a échoué : l'erreur
+  // est enregistrée avec eux).
+  const mettreAJour = async () => {
+    await miseAJour.lancer(synchroniser)
+    try {
+      const collecte = await lireCollecte()
+      setChargement((c) => ({ ...c, collecte }))
+    } catch (err) {
+      console.error('[meloflow] collecte :', err)
+    }
+  }
+
   return (
     <Page>
-      <EnTete titre="Meloflow" />
+      <EnTete
+        titre="Meloflow"
+        // Connecté : les actions de la collecte dans les trois points.
+        actions={carte ? undefined : [
+          { label: 'Mettre à jour maintenant', onClick: mettreAJour, disabled: occupe },
+          { label: 'Importer ton historique', onClick: () => navigate('/import', { direction: 'forward' }), disabled: occupe },
+        ]}
+      />
       <BarreAttente place="carte" {...connexion.barre} sx={ATTENTE_SX} />
       <BarreAttente place="carte" {...deconnexion.barre} sx={ATTENTE_SX} />
+      <BarreAttente place="carte" {...miseAJour.barre} sx={ATTENTE_SX} />
 
       {carte ? (
         <CarteSysteme
@@ -167,9 +198,7 @@ const Accueil = () => {
               sx={{ minHeight: '56px' }}
             />
           </Carte>
-          <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
-            Tes statistiques et la playlist de chaque mois arrivent aux prochaines étapes.
-          </Texte>
+          <Collecte collecte={chargement.collecte} />
         </>
       )}
 

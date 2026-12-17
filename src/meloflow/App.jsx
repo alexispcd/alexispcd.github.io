@@ -13,6 +13,7 @@ import EcranSysteme from '../components/EcranSysteme'
 import Accueil from './Accueil'
 import { prechargerConnexion } from './spotify'
 import ComptePage from './ComptePage'
+import Import from './Import'
 import { CompteCtx } from '../lib/compteCtx'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 import StylesGlobaux from '../ui/StylesGlobaux'
@@ -46,6 +47,7 @@ const router = createHashRouter([{
   children: [
     { path: '/', element: <Accueil /> },
     { path: '/compte', element: <ComptePage /> },
+    { path: '/import', element: <Import /> },
   ],
 }])
 

@@ -1,5 +1,6 @@
 import { callFunction } from '../lib/functions'
 import { lireStatut } from './connexion'
+import { lireCollecte } from './collecteApi'
 
 // Appels de Meloflow à l'Edge Function spotify-oauth. Les jetons Spotify restent
 // côté serveur (source_connections) : le navigateur ne les voit jamais.
@@ -13,16 +14,28 @@ export const lireConnexion = async () => {
   return statut
 }
 
+/**
+ * Tout ce que montre l'accueil : { statut, collecte } ou { erreur }. Ne lève jamais.
+ * Un échec des chiffres de la collecte laisse `collecte` à null sans bloquer l'accueil.
+ */
+export const lireAccueil = () => Promise.all([
+  lireConnexion(),
+  lireCollecte().catch((err) => {
+    console.error('[meloflow] collecte :', err)
+    return null
+  }),
+]).then(
+  ([statut, collecte]) => ({ statut, collecte }),
+  (erreur) => ({ erreur }),
+)
+
 // Lecture lancée avec les droits, sous la barre d'ouverture, puis reprise une seule
 // fois par l'accueil. Un échec est gardé : l'accueil le montre, l'ouverture continue.
 let prechargement = null
 
-/** Lance la lecture de l'état. Ne lève jamais. */
+/** Lance la lecture de l'accueil. Ne lève jamais. */
 export const prechargerConnexion = () => {
-  const lecture = lireConnexion().then(
-    (statut) => ({ statut }),
-    (erreur) => ({ erreur }),
-  )
+  const lecture = lireAccueil()
   prechargement = lecture
   return lecture
 }

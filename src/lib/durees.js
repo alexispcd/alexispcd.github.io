@@ -20,4 +20,5 @@ export const DUREES = {
   connexion: 1000, // vérification du code de connexion
   rechercheCotes: 4000, // recherche de côtes (Overpass puis altitudes)
   resumeArticle: 4000, // fiche d'un article de la Veille (summarize-article)
+  synchroMeloflow: 5000, // collecte Spotify à la demande (meloflow, synchroniser)
 }
