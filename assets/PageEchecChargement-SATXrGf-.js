@@ -1,0 +1,1 @@
+import{ft as e,i as t}from"./StylesGlobaux-CgeEa5Ew.js";import{o as n}from"./compteCtx-CAB6wJF5.js";var r=e(),i=({titre:e,onReessayer:i})=>(0,r.jsx)(n,{children:(0,r.jsx)(t,{titre:e,phrase:`Les données n'ont pas pu être chargées.`,bouton:`Réessayer`,onClick:i})});export{i as t};

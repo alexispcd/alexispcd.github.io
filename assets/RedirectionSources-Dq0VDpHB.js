@@ -1,0 +1,1 @@
+import{ft as e}from"./StylesGlobaux-CgeEa5Ew.js";import{et as t,st as n}from"./compteCtx-CAB6wJF5.js";var r=e(),i=()=>{let{search:e}=n();return(0,r.jsx)(t,{to:{pathname:`/compte/sources`,search:e},replace:!0})};export{i as default};
