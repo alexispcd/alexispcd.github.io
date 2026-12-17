@@ -1,1 +1,0 @@
-import{ft as e,i as t}from"./StylesGlobaux-Bas_63p8.js";import{a as n}from"./compteCtx-B-yiV-F_.js";var r=e(),i=({titre:e,onReessayer:i})=>(0,r.jsx)(n,{children:(0,r.jsx)(t,{titre:e,phrase:`Les données n'ont pas pu être chargées.`,bouton:`Réessayer`,onClick:i})});export{i as t};
