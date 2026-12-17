@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { DUREES } from '../lib/durees'
 import { initialeDe, useCompte } from '../lib/compteCtx'
@@ -14,8 +14,8 @@ import Onglet from './Onglet'
 import CarteSpotify from './CarteSpotify'
 import { ATTENTE_SX } from './styles'
 import { Pochette } from './Stats'
-import { compter, resumeCollecte } from './collecte'
-import { lireCollecte, synchroniser } from './collecteApi'
+import { compter, lignesEnrichissement, resumeCollecte } from './collecte'
+import { lireCollecte, lireEnrichissementBrut, synchroniser } from './collecteApi'
 import { majMagasin } from './magasin'
 import { chargerStats, periodeMemorisee } from './statsCharge'
 import { deconnecterSpotify } from './spotify'
@@ -24,15 +24,31 @@ const Etiquette = ({ children }) => (
   <Texte variant="etiquette" sx={{ color: 'muted', px: space[4], pt: space[8] }}>{children}</Texte>
 )
 
+const ligneInfoSx = {
+  display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '56px', px: space[16], py: space[8],
+  '& + &': { borderTop: '1px solid var(--line)' },
+}
+
 /**
  * Onglet Réglages : compte Spotify (profil, mise à jour, import, déconnexion),
- * état de la collecte, puis le compte du Cairn (page Compte : apparence,
+ * état de la collecte, avancement des genres et du tempo (lot M4, lu à
+ * l'ouverture, rien n'apparaît si la lecture échoue), puis le compte du Cairn (page Compte : apparence,
  * déconnexion). Sans compte Spotify utilisable : la carte qui débloque.
  */
 const OngletReglages = () => {
   const navigate = useAppNavigate()
   const { user } = useCompte()
   const [feuille, setFeuille] = useState(false)
+  const [enrichissement, setEnrichissement] = useState(null)
+
+  useEffect(() => {
+    let annule = false
+    lireEnrichissementBrut().then(
+      (brut) => { if (!annule) setEnrichissement(lignesEnrichissement(brut)) },
+      (err) => console.error('[meloflow] enrichissement :', err),
+    )
+    return () => { annule = true }
+  }, [])
   const deconnexion = useAction({
     attente: 'Déconnexion de Spotify',
     duree: DUREES.sources,
@@ -101,6 +117,27 @@ const OngletReglages = () => {
               <Texte variant="secondaire" sx={{ fontWeight: 600, px: space[4] }}>
                 Dernière collecte en échec : {resume.erreur}
               </Texte>
+            )}
+
+            {connecte && enrichissement && (
+              <>
+                <Etiquette>ENRICHISSEMENT</Etiquette>
+                <Carte sansMarge>
+                  <Boite sx={ligneInfoSx}>
+                    <Texte variant="corps">Genres</Texte>
+                    <Texte variant="legende" sx={{ color: 'muted' }}>{enrichissement.genres}</Texte>
+                  </Boite>
+                  <Boite sx={ligneInfoSx}>
+                    <Texte variant="corps">Tempo</Texte>
+                    <Texte variant="legende" sx={{ color: 'muted' }}>{enrichissement.tempo}</Texte>
+                  </Boite>
+                </Carte>
+                {enrichissement.enCours && (
+                  <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+                    Complété petit à petit toutes les 30 minutes : MusicBrainz n'accepte qu'une demande par seconde.
+                  </Texte>
+                )}
+              </>
             )}
 
             <Etiquette>COMPTE</Etiquette>

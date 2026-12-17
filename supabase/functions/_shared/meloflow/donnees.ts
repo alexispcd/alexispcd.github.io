@@ -126,6 +126,18 @@ export interface Artiste {
   id: string
   nom: string
   image: string | null
+  /** Genres donnés par Spotify (souvent vides depuis 2025), en minuscules. */
+  genres: string[]
+}
+
+/** Genres lisibles d'une liste brute : minuscules, sans doublon, 10 au plus. */
+export const lireGenres = (brut: unknown): string[] => {
+  if (!Array.isArray(brut)) return []
+  const genres = brut
+    .map((g) => (typeof g === "string" ? g : (g as { name?: unknown })?.name))
+    .filter((g): g is string => typeof g === "string" && g.trim().length > 0 && g.length <= 60)
+    .map((g) => g.trim().toLowerCase())
+  return [...new Set(genres)].slice(0, 10)
 }
 
 /** Réponse de GET /artists?ids= : les artistes lisibles, avec leur photo la plus proche de 300 px. */
@@ -139,7 +151,7 @@ export const lireArtistes = (brut: unknown): Artiste[] => {
     const r = a as Record<string, unknown>
     const id = texte(r.id)
     const nom = texte(r.name)
-    if (id && nom) artistes.push({ id, nom, image: imageAlbum(r.images) })
+    if (id && nom) artistes.push({ id, nom, image: imageAlbum(r.images), genres: lireGenres(r.genres) })
   }
   return artistes
 }
@@ -232,10 +244,13 @@ export const validerPlaylist = (brut: Record<string, unknown>): DemandePlaylist 
   const r = brut.reglages && typeof brut.reglages === "object" ? brut.reglages as Record<string, unknown> : {}
   const reglages: Record<string, unknown> = {}
   if (r.mode === "signature" || r.mode === "plus") reglages.mode = r.mode
-  if (r.ordre === "vecu" || r.ordre === "score") reglages.ordre = r.ordre
+  if (r.ordre === "vecu" || r.ordre === "score" || r.ordre === "tempo") reglages.ordre = r.ordre
   if (typeof r.taille === "number" && [20, 30, 50].includes(r.taille)) reglages.taille = r.taille
   if (typeof r.maxArtiste === "boolean") reglages.maxArtiste = r.maxArtiste
   if (typeof r.sansPrecedente === "boolean") reglages.sansPrecedente = r.sansPrecedente
+  if (Array.isArray(r.genres)) {
+    reglages.genres = r.genres.filter((g): g is string => typeof g === "string" && g.length > 0 && g.length <= 60).slice(0, 10)
+  }
   const image = typeof brut.image === "string" && brut.image.length <= IMAGE_MAX && BASE64.test(brut.image)
     ? brut.image
     : null
@@ -259,4 +274,61 @@ export const descriptionPlaylist = (reglages: Record<string, unknown>): string =
 export const idPlaylist = (brut: unknown): string | null => {
   const id = (brut as { id?: unknown } | null)?.id
   return typeof id === "string" && /^[0-9A-Za-z]{22}$/.test(id) ? id : null
+}
+
+// ── Enrichissement (lot M4) ──────────────────────────────────────────────────
+
+/** ISRC tel que Deezer et MusicBrainz l'attendent : 12 caractères, sinon null. */
+export const isrcValide = (isrc: unknown): string | null =>
+  typeof isrc === "string" && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc.toUpperCase()) ? isrc.toUpperCase() : null
+
+/**
+ * BPM d'une réponse de Deezer (GET /track/isrc:XXX) : arrondi au dixième, null
+ * si Deezer ne connaît pas le titre ou n'a pas de BPM (il renvoie alors 0).
+ */
+export const lireBpmDeezer = (brut: unknown): number | null => {
+  const bpm = (brut as { bpm?: unknown } | null)?.bpm
+  return typeof bpm === "number" && Number.isFinite(bpm) && bpm >= 30 && bpm <= 300 ? Math.round(bpm * 10) / 10 : null
+}
+
+/** Nom comparable : minuscules, sans accent ni ponctuation. */
+export const nomComparable = (nom: string): string =>
+  nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")
+
+const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * MBID de l'artiste dans une réponse MusicBrainz (GET /isrc/XXX?inc=artist-credits) :
+ * le crédit dont le nom correspond à `nom`, dans le premier enregistrement qui en a
+ * un. null si aucun ne correspond (on ne devine pas).
+ */
+export const lireArtisteMB = (brut: unknown, nom: string): string | null => {
+  const cible = nomComparable(nom)
+  if (!cible) return null
+  const enregistrements = (brut as { recordings?: unknown } | null)?.recordings
+  if (!Array.isArray(enregistrements)) return null
+  for (const e of enregistrements) {
+    const credits = (e as { "artist-credit"?: unknown })?.["artist-credit"]
+    if (!Array.isArray(credits)) continue
+    for (const c of credits) {
+      const artiste = (c as { name?: unknown; artist?: { id?: unknown; name?: unknown } })
+      const noms = [artiste?.name, artiste?.artist?.name].filter((n): n is string => typeof n === "string")
+      const id = artiste?.artist?.id
+      if (typeof id === "string" && MBID.test(id) && noms.some((n) => nomComparable(n) === cible)) return id
+    }
+  }
+  return null
+}
+
+/**
+ * Genres d'un artiste MusicBrainz (GET /artist/MBID?inc=genres) : les plus votés
+ * d'abord, 6 au plus, en minuscules.
+ */
+export const lireGenresMB = (brut: unknown): string[] => {
+  const genres = (brut as { genres?: unknown } | null)?.genres
+  if (!Array.isArray(genres)) return []
+  const tries = genres
+    .filter((g): g is { name: string; count?: number } => typeof g?.name === "string")
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.name.localeCompare(b.name))
+  return lireGenres(tries.map((g) => g.name)).slice(0, 6)
 }

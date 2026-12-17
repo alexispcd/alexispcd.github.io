@@ -154,6 +154,53 @@ export const lireStats = (brut) => {
     })),
     serie: Array.isArray(brut.serie) ? brut.serie : [],
     chaleur: Array.isArray(brut.chaleur) ? brut.chaleur : [],
+    genres: (Array.isArray(brut.genres) ? brut.genres : [])
+      .filter((g) => typeof g?.nom === 'string')
+      .map((g) => ({ nom: g.nom, ms: n(g.ms) })),
+    genresMs: n(brut.genres_ms),
+    tempo: (Array.isArray(brut.tempo) ? brut.tempo : [])
+      .filter((t) => Array.isArray(t) && t.length === 2)
+      .map(([tranche, nb]) => ({ tranche: n(tranche), n: n(nb) })),
+    tempoEcoutes: n(brut.tempo_ecoutes),
+    tempoMedian: brut.tempo_median == null ? null : n(brut.tempo_median),
+  }
+}
+
+/** « Hip hop », « R&b » : un genre en minuscules, avec sa première lettre en capitale. */
+export const nomGenre = (genre) => (genre ? genre.charAt(0).toLocaleUpperCase('fr-FR') + genre.slice(1) : '')
+
+/**
+ * Lignes de la section Genres : part du temps d'écoute classé où le genre
+ * apparaît (un titre compte pour chacun de ses genres), et la part de l'écoute
+ * classée. null si rien n'est classé.
+ */
+export const lignesGenres = (stats) => {
+  if (!stats.genresMs || stats.genres.length === 0) return null
+  return {
+    lignes: stats.genres.slice(0, 6).map((g) => ({
+      nom: nomGenre(g.nom),
+      pct: Math.min(100, Math.round((g.ms / stats.genresMs) * 100)),
+    })),
+    classee: stats.ms > 0 ? Math.min(100, Math.round((stats.genresMs / stats.ms) * 100)) : 0,
+  }
+}
+
+/** Tranches de 10 BPM de 60 à 200 (les autres rabattues aux bords), sans trou. */
+export const barresTempo = (stats) => {
+  if (stats.tempoEcoutes === 0) return null
+  const MIN = 60
+  const MAX = 190
+  const parTranche = new Map()
+  for (const { tranche, n } of stats.tempo) {
+    const t = Math.min(MAX, Math.max(MIN, tranche))
+    parTranche.set(t, (parTranche.get(t) ?? 0) + n)
+  }
+  const barres = []
+  for (let t = MIN; t <= MAX; t += 10) barres.push({ tranche: t, n: parTranche.get(t) ?? 0 })
+  return {
+    barres,
+    median: stats.tempoMedian,
+    connu: stats.ecoutes > 0 ? Math.min(100, Math.round((stats.tempoEcoutes / stats.ecoutes) * 100)) : 0,
   }
 }
 

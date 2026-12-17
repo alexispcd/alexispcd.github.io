@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  bornesMois, etatPlaylist, lignesPochette, lireCandidats, moisDepuisAdresse, moisVoisin, nomPlaylist, noter,
+  bornesMois, etatPlaylist, genresDuMois, lignesPochette, phraseOrdre, lireCandidats, moisDepuisAdresse, moisVoisin, nomPlaylist, noter,
   phrasePrecedente, pochettesDe, resumeSelection, selectionner, sousLigne, REGLAGES_DEFAUT,
 } from './playlist.js'
 
@@ -91,4 +91,25 @@ test('mois : adresse, voisins et bornes', () => {
   assert.deepEqual(bornesMois('2026-12-01', '2026-12-17', { premiere: '2026-12-17T08:00:00Z', premierLike: '2019-03-01T00:00:00Z' }), { avant: true, apres: false })
   assert.deepEqual(bornesMois('2019-03-01', '2026-12-17', { premiere: null, premierLike: '2019-03-05T00:00:00Z' }), { avant: false, apres: true })
   assert.deepEqual(bornesMois('2026-12-01', '2026-12-17', {}), { avant: false, apres: false })
+})
+
+test('genres : filtre (sans genre connu, le titre reste) et genres du mois', () => {
+  const d = donnees([
+    c('rap', 9, { genres: ['hip hop', 'trap'] }), c('rock', 8, { genres: ['rock'] }), c('inconnu', 7),
+  ])
+  assert.deepEqual(genresDuMois(d.candidats), ['hip hop', 'trap', 'rock'])
+  const notes = noter(d, 'plus')
+  const r = { ...REGLAGES_DEFAUT, ordre: 'score' }
+  assert.deepEqual(selectionner(notes, { ...r, genres: ['trap'] }).map((t) => t.id), ['rap', 'inconnu'])
+  assert.deepEqual(selectionner(notes, { ...r, genres: [] }).map((t) => t.id), ['rap', 'rock', 'inconnu'])
+})
+
+test('ordre Tempo : du plus calme au plus rapide, sans BPM à la fin', () => {
+  const d = donnees([c('vite', 9, { bpm: 150 }), c('sans', 8), c('lent', 7, { bpm: 86.5 }), c('zero', 6, { bpm: 0 })])
+  const choisis = selectionner(noter(d, 'plus'), { ...REGLAGES_DEFAUT, ordre: 'tempo' })
+  assert.deepEqual(choisis.map((t) => t.id), ['lent', 'vite', 'sans', 'zero'])
+  assert.equal(sousLigne(choisis[0], 'tempo'), 'lent · 87 BPM')
+  assert.equal(sousLigne(choisis[2], 'tempo'), 'sans · BPM inconnu')
+  assert.equal(phraseOrdre('tempo', choisis), 'Du plus calme au plus rapide. 2 titres sans BPM connu : à la fin.')
+  assert.equal(phraseOrdre('tempo', choisis.slice(0, 2)), 'Du plus calme au plus rapide.')
 })

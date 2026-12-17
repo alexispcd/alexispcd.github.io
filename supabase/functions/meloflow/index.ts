@@ -7,13 +7,15 @@ import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
 import {
-  descriptionPlaylist, idPlaylist, lireArtistes, lirePageLikes, lireRecentes, lireTitres, nomPlaylist, type Titre,
+  descriptionPlaylist, idPlaylist, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes, lireRecentes, lireTitres, nomPlaylist, type Titre,
   validerImport, validerPlaylist,
 } from "../_shared/meloflow/donnees.ts"
 
-// Collecte de Meloflow (lot M1) et playlist du mois (lot M3). Entrées :
+// Collecte de Meloflow (lot M1), playlist du mois (lot M3) et enrichissement
+// (lot M4). Entrées :
 // - cron (service role, toutes les 30 minutes) : action `collecte`, chaque compte
-//   qui a le module et une connexion Spotify ;
+//   qui a le module et une connexion Spotify ; action `enrichir`, BPM de Deezer
+//   et genres de MusicBrainz, communs à tous les comptes ;
 // - app : `synchroniser` (le compte connecté, tout de suite), `importer`
 //   (un paquet d'écoutes de l'export, lu dans le navigateur) et `playlist`
 //   (crée ou met à jour sur Spotify la playlist d'un mois).
@@ -99,8 +101,9 @@ Deno.serve(withCors(async (req) => {
     const admin = adminClient()
     if (await appelSysteme(req)) {
       const body = await lireBody(req)
-      if (body?.action !== "collecte") return json(400, { error: "Action inconnue" })
-      return json(200, await collecte(admin))
+      if (body?.action === "collecte") return json(200, await collecte(admin))
+      if (body?.action === "enrichir") return json(200, await enrichirExterne(admin))
+      return json(400, { error: "Action inconnue" })
     }
 
     const userId = await authenticate(req)
@@ -327,7 +330,7 @@ async function enrichirArtistes(admin: SupabaseClient, jeton: string): Promise<n
     // Un artiste que Spotify ne rend pas est noté sans photo, pour ne pas le redemander tout de suite.
     const lignes = lot.map((id) => {
       const a = artistes.find((x) => x.id === id)
-      return { id, nom: a?.nom ?? null, image: a?.image ?? null, lu_le }
+      return { id, nom: a?.nom ?? null, image: a?.image ?? null, genres_spotify: a?.genres ?? [], lu_le }
     })
     const { error: upError } = await admin.from("meloflow_artists").upsert(lignes, { onConflict: "id" })
     if (upError) throw new Error(`meloflow_artists: ${upError.message}`)
@@ -395,6 +398,119 @@ async function collecte(admin: SupabaseClient): Promise<Record<string, unknown>>
     }
   }
   return { comptes, ecoutes, erreurs }
+}
+
+// ── Enrichissement (lot M4) ──────────────────────────────────────────────────
+
+/** Titres lus sur Deezer par passage (environ 120 ms chacun, sous son quota de 50 par 5 s). */
+const DEEZER_MAX = 250
+const DEEZER_PAUSE_MS = 120
+/** Artistes lus sur MusicBrainz par passage (deux demandes chacun, une par seconde au plus). */
+const MB_MAX = 20
+const MB_PAUSE_MS = 1100
+/** Temps laissé à chaque source par passage, sous la limite de la fonction. */
+const BUDGET_MS = 50_000
+/** MusicBrainz demande un User-Agent qui dit qui appelle et comment le joindre. */
+const MB_AGENT = "Meloflow/1.88 ( https://alexispcd.github.io )"
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Source qui refuse (quota, panne) : on arrête cette source pour ce passage. */
+class SourceIndisponible extends Error {}
+
+async function lireJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+  let res: Response
+  try {
+    res = await fetch(url, { headers: { Accept: "application/json", ...headers } })
+  } catch (err) {
+    throw new SourceIndisponible(`injoignable (${errorMessage(err)})`)
+  }
+  if (res.status === 429 || res.status === 503 || res.status >= 500) throw new SourceIndisponible(`HTTP ${res.status}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new SourceIndisponible(`HTTP ${res.status}`)
+  const corps = await res.json().catch(() => null) as { error?: { code?: number } } | null
+  // Deezer répond 200 avec une erreur : 4 (quota) arrête, 800 (introuvable) n'est qu'une absence.
+  if (corps?.error?.code === 4) throw new SourceIndisponible("quota Deezer")
+  return corps
+}
+
+/** BPM des titres les plus écoutés qui n'en ont pas encore été lus (Deezer, par l'ISRC). */
+async function enrichirBpm(admin: SupabaseClient): Promise<number> {
+  const { data, error } = await admin.rpc("meloflow_titres_sans_bpm", { p_limite: DEEZER_MAX })
+  if (error) throw new Error(`meloflow_titres_sans_bpm: ${error.message}`)
+  const depart = Date.now()
+  let lus = 0
+  for (const { id, isrc } of (data ?? []) as { id: string; isrc: string }[]) {
+    if (Date.now() - depart > BUDGET_MS) break
+    const code = isrcValide(isrc)
+    let bpm: number | null = null
+    if (code) {
+      try {
+        bpm = lireBpmDeezer(await lireJson(`https://api.deezer.com/track/isrc:${code}`))
+      } catch (err) {
+        console.error(`[${TAG}] Deezer:`, errorMessage(err))
+        break
+      }
+    }
+    const { error: upError } = await admin.from("meloflow_tracks")
+      .update({ bpm, deezer_lu_le: new Date().toISOString() }).eq("id", id)
+    if (upError) throw new Error(`meloflow_tracks: ${upError.message}`)
+    lus++
+    await pause(DEEZER_PAUSE_MS)
+  }
+  return lus
+}
+
+/**
+ * Genres des artistes les plus écoutés qui n'en ont pas encore été lus : l'ISRC
+ * d'un de leurs titres donne l'artiste sur MusicBrainz (crédit au même nom),
+ * puis ses genres. Sans ISRC ni correspondance : lu, sans genre.
+ */
+async function enrichirGenres(admin: SupabaseClient): Promise<number> {
+  const { data, error } = await admin.rpc("meloflow_artistes_sans_genres", { p_limite: MB_MAX })
+  if (error) throw new Error(`meloflow_artistes_sans_genres: ${error.message}`)
+  const entetes = { "User-Agent": MB_AGENT }
+  const depart = Date.now()
+  let lus = 0
+  for (const { id, nom, isrc } of (data ?? []) as { id: string; nom: string | null; isrc: string | null }[]) {
+    if (Date.now() - depart > BUDGET_MS) break
+    const code = isrcValide(isrc)
+    let mbid: string | null = null
+    let genres: string[] = []
+    try {
+      if (code && nom) {
+        mbid = lireArtisteMB(await lireJson(`https://musicbrainz.org/ws/2/isrc/${code}?inc=artist-credits&fmt=json`, entetes), nom)
+        await pause(MB_PAUSE_MS)
+      }
+      if (mbid) {
+        genres = lireGenresMB(await lireJson(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres&fmt=json`, entetes))
+        await pause(MB_PAUSE_MS)
+      }
+    } catch (err) {
+      console.error(`[${TAG}] MusicBrainz:`, errorMessage(err))
+      break
+    }
+    const { error: upError } = await admin.from("meloflow_artists")
+      .update({ mbid, genres_mb: genres, genres_lu_le: new Date().toISOString() }).eq("id", id)
+    if (upError) throw new Error(`meloflow_artists: ${upError.message}`)
+    lus++
+  }
+  return lus
+}
+
+/** Cron : BPM puis genres, chacun dans son temps ; un échec de l'un n'arrête pas l'autre. */
+async function enrichirExterne(admin: SupabaseClient): Promise<Record<string, unknown>> {
+  const [bpm, genres] = await Promise.all([
+    enrichirBpm(admin).catch((err) => {
+      console.error(`[${TAG}] BPM:`, errorMessage(err))
+      return -1
+    }),
+    enrichirGenres(admin).catch((err) => {
+      console.error(`[${TAG}] genres:`, errorMessage(err))
+      return -1
+    }),
+  ])
+  return { bpm, genres }
 }
 
 // ── Import ───────────────────────────────────────────────────────────────────

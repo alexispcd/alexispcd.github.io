@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert"
 import {
-  descriptionPlaylist, idPlaylist, IMPORT_MAX, lireArtistes, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
+  descriptionPlaylist, idPlaylist, IMPORT_MAX, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
   PLAYLIST_MAX, titreDepuisSpotify, validerImport, validerPlaylist,
 } from "./donnees.ts"
 
@@ -89,14 +89,14 @@ Deno.test("validerImport : corps refusé", () => {
 
 Deno.test("lireArtistes : id, nom et photo de 300 px", () => {
   const artistes = lireArtistes({ artists: [
-    { id: "a1", name: " Nekfeu ", images: [{ url: "https://i/640", width: 640 }, { url: "https://i/320", width: 320 }, { url: "https://i/160", width: 160 }] },
+    { id: "a1", name: " Nekfeu ", genres: ["French Hip Hop", "rap", "rap", 3], images: [{ url: "https://i/640", width: 640 }, { url: "https://i/320", width: 320 }, { url: "https://i/160", width: 160 }] },
     { id: "a2", name: "Sans photo", images: [] },
     null,
     { name: "Sans id" },
   ] })
   assertEquals(artistes, [
-    { id: "a1", nom: "Nekfeu", image: "https://i/320" },
-    { id: "a2", nom: "Sans photo", image: null },
+    { id: "a1", nom: "Nekfeu", image: "https://i/320", genres: ["french hip hop", "rap"] },
+    { id: "a2", nom: "Sans photo", image: null, genres: [] },
   ])
   assertEquals(lireArtistes({}), [])
 })
@@ -139,4 +139,45 @@ Deno.test("textes et id de la playlist", () => {
   assertEquals(idPlaylist({ id: ID }), ID)
   assertEquals(idPlaylist({ id: "x" }), null)
   assertEquals(idPlaylist(null), null)
+})
+
+Deno.test("isrcValide : 12 caractères, en majuscules", () => {
+  assertEquals(isrcValide("frdcv2200640"), "FRDCV2200640")
+  assertEquals(isrcValide("FRDCV220064"), null)
+  assertEquals(isrcValide(null), null)
+})
+
+Deno.test("lireBpmDeezer : 0 ou absent donne null, arrondi au dixième", () => {
+  assertEquals(lireBpmDeezer({ bpm: 144.05 }), 144.1)
+  assertEquals(lireBpmDeezer({ bpm: 0 }), null)
+  assertEquals(lireBpmDeezer({ error: { code: 800 } }), null)
+  assertEquals(lireBpmDeezer(null), null)
+})
+
+const MB_ID = "5f1adfe1-4d07-4141-b181-79e5d379d539"
+
+Deno.test("lireArtisteMB : le crédit dont le nom correspond, sans deviner", () => {
+  const brut = { recordings: [
+    { "artist-credit": [] },
+    { "artist-credit": [
+      { name: "Damso", artist: { id: "11111111-1111-1111-1111-111111111111", name: "Damso" } },
+      { name: "Hamza", artist: { id: MB_ID, name: "HAMZA" } },
+    ] },
+  ] }
+  assertEquals(lireArtisteMB(brut, "Hamza"), MB_ID)
+  assertEquals(lireArtisteMB({ recordings: [{ "artist-credit": [{ name: "Bigflo & Oli", artist: { id: MB_ID } }] }] }, "Bigflo & Oli"), MB_ID)
+  assertEquals(lireArtisteMB(brut, "Orelsan"), null)
+  assertEquals(lireArtisteMB({ error: "Not Found" }, "Hamza"), null)
+})
+
+Deno.test("lireGenresMB : les plus votés d'abord, 6 au plus", () => {
+  assertEquals(lireGenresMB({ genres: [
+    { name: "trap", count: 2 }, { name: "Hip Hop", count: 3 }, { name: "pop rap", count: 2 }, { nom: "x" },
+  ] }), ["hip hop", "pop rap", "trap"])
+  assertEquals(lireGenresMB({}), [])
+})
+
+Deno.test("validerPlaylist : ordre tempo et genres gardés", () => {
+  const d = validerPlaylist({ mois: "2026-11-01", titres: [ID], reglages: { ordre: "tempo", genres: ["hip hop", 4, ""] } })
+  assertEquals(d?.reglages, { ordre: "tempo", genres: ["hip hop"] })
 })

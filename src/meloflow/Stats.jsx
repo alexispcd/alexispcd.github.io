@@ -8,7 +8,7 @@ import Appuyable from '../ui/Appuyable'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import {
-  bornes, cellulesBandeau, decaler, duree, grilleChaleur, libellePeriode, periodeCourante, reperes, serieComplete,
+  barresTempo, bornes, cellulesBandeau, lignesGenres, decaler, duree, grilleChaleur, libellePeriode, periodeCourante, reperes, serieComplete,
 } from './stats'
 
 const nombre = new Intl.NumberFormat('fr-FR')
@@ -146,6 +146,59 @@ const Chaleur = ({ stats }) => {
   )
 }
 
+/** Genres : part du temps d'écoute classé où chaque genre apparaît (lot M4). */
+const Genres = ({ stats }) => {
+  const vue = lignesGenres(stats)
+  if (!vue) return null
+  return (
+    <Carte sx={{ gap: space[12] }}>
+      {vue.lignes.map((g, i) => (
+        <Boite key={g.nom} sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
+          <Boite sx={{ display: 'flex', justifyContent: 'space-between', gap: space[8] }}>
+            <Texte variant="corps-fort" noWrap>{g.nom}</Texte>
+            <Texte variant="secondaire" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{`${g.pct} %`}</Texte>
+          </Boite>
+          <Boite sx={{ height: '8px', borderRadius: '4px', bgcolor: 'track' }}>
+            <Boite sx={{ width: `${g.pct}%`, height: '100%', borderRadius: '4px', bgcolor: i === 0 ? 'ink' : 'bar' }} />
+          </Boite>
+        </Boite>
+      ))}
+      <Texte variant="legende" sx={{ color: 'muted' }}>
+        {`Part de ton temps d'écoute où le genre apparaît, d'après l'artiste principal de chaque titre (Spotify, MusicBrainz). ${vue.classee} % de ton écoute est classée.`}
+      </Texte>
+    </Carte>
+  )
+}
+
+/** Tempo : écoutes par tranche de 10 BPM (Deezer), la tranche de la médiane en ink. */
+const Tempo = ({ stats }) => {
+  const vue = barresTempo(stats)
+  if (!vue) return null
+  const max = Math.max(...vue.barres.map((b) => b.n), 1)
+  const trancheMediane = vue.median == null ? null : Math.min(190, Math.max(60, Math.floor(vue.median / 10) * 10))
+  return (
+    <Carte sx={{ gap: space[8] }}>
+      <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+        <Texte variant="etiquette" sx={{ color: 'muted' }}>BPM DE TES ÉCOUTES</Texte>
+        {vue.median != null && <Texte variant="etiquette" sx={{ color: 'muted' }}>{`MÉDIANE ${vue.median}`}</Texte>}
+      </Boite>
+      <Boite role="img" aria-label={`Tempo de tes écoutes, médiane ${vue.median ?? 'inconnue'} BPM`} sx={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '64px' }}>
+        {vue.barres.map((b) => (
+          <Boite key={b.tranche} sx={{
+            flex: 1, borderRadius: '3px',
+            height: b.n > 0 ? `${Math.max(3, Math.round((64 * b.n) / max))}px` : '2px',
+            bgcolor: b.tranche === trancheMediane ? 'ink' : b.n > 0 ? 'bar' : 'track',
+          }} />
+        ))}
+      </Boite>
+      <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+        {['60', '100', '140', '190+'].map((t) => <Texte key={t} variant="legende" sx={{ color: 'muted' }}>{t}</Texte>)}
+      </Boite>
+      <Texte variant="legende" sx={{ color: 'muted' }}>{`BPM connu pour ${vue.connu} % de tes écoutes (Deezer).`}</Texte>
+    </Carte>
+  )
+}
+
 /**
  * Statistiques de l'accueil (lot M2, variante A) : période, chiffres, top 5 titres
  * et artistes (« Tout voir » ouvre la liste de 50), temps par jour, mois ou année,
@@ -177,6 +230,8 @@ const Stats = ({ stats, periode, aujourdhui, premiere, onPeriode, onToutVoir, en
           <Section titre="Artistes" onToutVoir={stats.topArtistes.length > 5 ? () => onToutVoir('artistes') : undefined}>
             <Carte sansMarge><LignesArtistes artistes={stats.topArtistes.slice(0, 5)} /></Carte>
           </Section>
+          {lignesGenres(stats) && <Section titre="Genres"><Genres stats={stats} /></Section>}
+          {barresTempo(stats) && <Section titre="Tempo"><Tempo stats={stats} /></Section>}
           <Section titre="Habitudes">
             <Barres periode={periode} stats={stats} aujourdhui={aujourdhui} />
             <Chaleur stats={stats} />

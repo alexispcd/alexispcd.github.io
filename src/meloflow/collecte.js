@@ -50,3 +50,21 @@ export const bilanImport = ({ recues, ajoutees, ignorees }) => {
   if (ignorees > 0) morceaux.push(`${compter(ignorees, 'ligne ignorée', 'lignes ignorées')} (titres locaux ou illisibles).`)
   return morceaux.join(' ')
 }
+
+/**
+ * Lignes « Genres » et « Tempo » de la carte Enrichissement (lot M4), depuis la
+ * réponse de meloflow_enrichissement, ou null si elle est illisible. Pendant la
+ * lecture : ce qui est trouvé, puis l'avancement.
+ */
+export const lignesEnrichissement = (brut) => {
+  if (!brut || typeof brut !== 'object') return null
+  const n = (v) => Number(v) || 0
+  const ligne = (trouves, lus, total, nom, source) => (lus < total
+    ? `${compter(trouves, nom)} · lecture ${nombre.format(lus)} sur ${nombre.format(total)} · ${source}`
+    : `${nombre.format(trouves)} ${nom}${total > 1 ? 's' : ''} sur ${nombre.format(total)} · ${source}`)
+  return {
+    genres: ligne(n(brut.artistes_genres), n(brut.artistes_lus), n(brut.artistes), 'artiste', 'MusicBrainz et Spotify'),
+    tempo: ligne(n(brut.titres_bpm), n(brut.titres_lus), n(brut.titres), 'titre', 'Deezer'),
+    enCours: n(brut.artistes_lus) < n(brut.artistes) || n(brut.titres_lus) < n(brut.titres),
+  }
+}

@@ -53,6 +53,13 @@ export const lireCandidatsBruts = async (mois) => {
   return data
 }
 
+/** Avancement des genres et des BPM (lot M4), lu par meloflow_enrichissement : réponse brute. */
+export const lireEnrichissementBrut = async () => {
+  const { data, error } = await supabase.rpc('meloflow_enrichissement')
+  if (error) throw error
+  return data
+}
+
 /** Playlists créées, de la plus récente à la plus ancienne. */
 export const lirePlaylists = async () => {
   const { data, error } = await supabase

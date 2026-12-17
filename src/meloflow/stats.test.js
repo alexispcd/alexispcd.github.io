@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   aujourdhuiParis, bornes, cellulesBandeau, decaler, duree, evolution, grilleChaleur, libellePeriode,
-  libellePrecedente, lireStats, periodeCourante, reperes, serieComplete,
+  barresTempo, libellePrecedente, lignesGenres, lireStats, nomGenre, periodeCourante, reperes, serieComplete,
 } from './stats.js'
 
 const esp = (s) => s.replace(/\s/g, ' ')
@@ -83,4 +83,21 @@ test('lireStats et cellulesBandeau', () => {
   assert.equal(esp(c[1].sous), '1 024 écoutes')
   assert.equal(c[2].sous, '16 %')
   assert.equal(lireStats(null), null)
+})
+
+test('genres et tempo', () => {
+  const s = lireStats({
+    type: 'mois', ecoutes: 10, ms: 1000, genres: [{ nom: 'hip hop', ms: 600 }, { nom: 'r&b', ms: 150 }, { x: 1 }], genres_ms: 800,
+    tempo: [[40, 1], [90, 3], [140, 5], [230, 1]], tempo_ecoutes: 10, tempo_median: 138,
+  })
+  assert.equal(nomGenre('r&b'), 'R&b')
+  assert.deepEqual(lignesGenres(s), { lignes: [{ nom: 'Hip hop', pct: 75 }, { nom: 'R&b', pct: 19 }], classee: 80 })
+  const t = barresTempo(s)
+  assert.equal(t.barres.length, 14)
+  assert.deepEqual(t.barres[0], { tranche: 60, n: 1 })
+  assert.deepEqual(t.barres.at(-1), { tranche: 190, n: 1 })
+  assert.equal(t.median, 138)
+  assert.equal(t.connu, 100)
+  assert.equal(lignesGenres(lireStats({ type: 'mois' })), null)
+  assert.equal(barresTempo(lireStats({ type: 'mois' })), null)
 })

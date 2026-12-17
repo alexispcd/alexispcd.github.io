@@ -14,6 +14,7 @@ import BoutonIcone from '../ui/BoutonIcone'
 import ControleSegmente from '../ui/ControleSegmente'
 import Interrupteur from '../ui/Interrupteur'
 import Pastille from '../ui/Pastille'
+import PastilleACocher from '../ui/PastilleACocher'
 import Appuyable from '../ui/Appuyable'
 import { ChevronDroit, ChevronRetour, Croix, LienExterne } from '../ui/Icones'
 import { useAction } from '../ui/useAction'
@@ -28,9 +29,9 @@ import { majMagasin } from './magasin'
 import { dessinerPochette } from './pochette'
 import {
   REGLAGES_DEFAUT, adresseDuMois, bornesMois, lienSpotify, lireCandidats, moisDepuisAdresse, moisVoisin, nomPlaylist,
-  noter, phrasePrecedente, pochettesDe, resumeSelection, selectionner, sousLigne,
+  genresDuMois, noter, phraseOrdre, phrasePrecedente, pochettesDe, resumeSelection, selectionner, sousLigne,
 } from './playlist'
-import { aujourdhuiParis, libellePeriode } from './stats'
+import { aujourdhuiParis, libellePeriode, nomGenre } from './stats'
 
 const CLE_REGLAGES = 'meloflow-reglages-playlist'
 
@@ -53,7 +54,7 @@ const garderReglages = (r) => {
 }
 
 const MODES = [{ valeur: 'plus', libelle: 'Les plus écoutés' }, { valeur: 'signature', libelle: 'Signature' }]
-const ORDRES = [{ valeur: 'vecu', libelle: 'Vécu' }, { valeur: 'score', libelle: 'Score' }]
+const ORDRES = [{ valeur: 'vecu', libelle: 'Vécu' }, { valeur: 'score', libelle: 'Score' }, { valeur: 'tempo', libelle: 'Tempo' }]
 const TAILLES = [{ valeur: 20, libelle: '20' }, { valeur: 30, libelle: '30' }, { valeur: 50, libelle: '50' }]
 
 const PHRASE_MODE = {
@@ -65,6 +66,8 @@ const ligneSx = {
   display: 'flex', alignItems: 'center', gap: space[12], minHeight: '56px', px: space[16], py: space[8],
   '& + &': { borderTop: '1px solid var(--line)' },
 }
+
+const blocSx = { ...ligneSx, flexDirection: 'column', alignItems: 'stretch', gap: space[8], py: space[12] }
 
 const LigneReglage = ({ libelle, sous, children }) => (
   <Boite sx={ligneSx}>
@@ -129,10 +132,20 @@ const PlaylistMois = () => {
   const donnees = etat.donnees
   const retiresDuMois = useMemo(() => retires[mois] ?? [], [retires, mois])
   const notes = useMemo(() => (donnees ? noter(donnees, reglages.mode) : []), [donnees, reglages.mode])
-  const titres = useMemo(() => (donnees ? selectionner(notes, reglages, {
+  const genresMois = useMemo(() => (donnees ? genresDuMois(donnees.candidats) : []), [donnees])
+  // Genres gardés qui existent ce mois-ci : un genre absent filtrerait tout.
+  const genresChoisis = useMemo(
+    () => (reglages.genres ?? []).filter((g) => genresMois.includes(g)),
+    [reglages.genres, genresMois],
+  )
+  const titres = useMemo(() => (donnees ? selectionner(notes, { ...reglages, genres: genresChoisis }, {
     retires: retiresDuMois,
     precedente: donnees.precedente?.titres ?? [],
-  }) : []), [notes, reglages, donnees, retiresDuMois])
+  }) : []), [notes, reglages, genresChoisis, donnees, retiresDuMois])
+
+  const basculerGenre = (g) => changerReglages({
+    genres: genresChoisis.includes(g) ? genresChoisis.filter((x) => x !== g) : [...genresChoisis, g],
+  })
 
   const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
   const allerAuMois = (m) => navigate(`/playlist/${adresseDuMois(m)}`, { replace: true })
@@ -143,7 +156,7 @@ const PlaylistMois = () => {
     const pochettes = pochettesDe(titres)
     const { ok, valeur } = await creation.lancer(async () => {
       const image = await dessinerPochette(pochettes, mois)
-      return creerPlaylist({ mois, titres: titres.map((t) => t.id), pochettes, reglages, image })
+      return creerPlaylist({ mois, titres: titres.map((t) => t.id), pochettes, reglages: { ...reglages, genres: genresChoisis }, image })
     })
     if (!ok) return
     setEtat((e) => (e.donnees?.mois === mois ? {
@@ -212,16 +225,31 @@ const PlaylistMois = () => {
       <ControleSegmente options={MODES} valeur={reglages.mode} onChange={(mode) => changerReglages({ mode })} label="Sélection" />
       <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{PHRASE_MODE[reglages.mode]}</Texte>
       <Carte sansMarge>
+        {genresMois.length > 0 && (
+          <Boite sx={blocSx}>
+            <Boite sx={{ display: 'flex', justifyContent: 'space-between', gap: space[8] }}>
+              <Texte variant="corps">Genres</Texte>
+              <Texte variant="legende" sx={{ color: 'muted' }}>Genres du mois</Texte>
+            </Boite>
+            <Boite sx={{ display: 'flex', gap: space[8], overflowX: 'auto', mx: `-${space[16]}`, px: space[16], scrollbarWidth: 'none' }}>
+              <PastilleACocher choisie={genresChoisis.length === 0} onClick={() => changerReglages({ genres: [] })}>Tous</PastilleACocher>
+              {genresMois.map((g) => (
+                <PastilleACocher key={g} choisie={genresChoisis.includes(g)} onClick={() => basculerGenre(g)}>{nomGenre(g)}</PastilleACocher>
+              ))}
+            </Boite>
+            <Texte variant="legende" sx={{ color: 'muted' }}>Un titre sans genre connu reste proposé.</Texte>
+          </Boite>
+        )}
         <LigneReglage libelle="Titres">
           <Boite sx={{ width: '170px' }}>
             <ControleSegmente options={TAILLES} valeur={reglages.taille} onChange={(taille) => changerReglages({ taille })} label="Titres" />
           </Boite>
         </LigneReglage>
-        <LigneReglage libelle="Ordre" sous={reglages.ordre === 'vecu' ? 'Dans l\'ordre où tu les as découverts' : 'Les mieux notés d\'abord'}>
-          <Boite sx={{ width: '170px' }}>
-            <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changerReglages({ ordre })} label="Ordre" />
-          </Boite>
-        </LigneReglage>
+        <Boite sx={blocSx}>
+          <Texte variant="corps">Ordre</Texte>
+          <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changerReglages({ ordre })} label="Ordre" />
+          <Texte variant="legende" sx={{ color: 'muted' }}>{phraseOrdre(reglages.ordre, titres)}</Texte>
+        </Boite>
         <LigneReglage libelle="2 titres max par artiste">
           <Interrupteur
             checked={reglages.maxArtiste}
@@ -271,7 +299,7 @@ const PlaylistMois = () => {
                 <Pochette image={t.image} />
                 <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
-                  <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigne(t)}</Texte>
+                  <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigne(t, reglages.ordre)}</Texte>
                 </Boite>
                 {t.etiquette && <Pastille variante="contour">{t.etiquette}</Pastille>}
                 <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => retirer(t.id)} sx={{ color: 'muted', mr: '-10px' }}>
