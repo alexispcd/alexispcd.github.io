@@ -121,6 +121,29 @@ export const lireTitres = (brut: unknown): Titre[] => {
   return liste.map(titreDepuisSpotify).filter((t): t is Titre => t !== null)
 }
 
+/** Ligne de meloflow_artists. */
+export interface Artiste {
+  id: string
+  nom: string
+  image: string | null
+}
+
+/** Réponse de GET /artists?ids= : les artistes lisibles, avec leur photo la plus proche de 300 px. */
+export const lireArtistes = (brut: unknown): Artiste[] => {
+  const liste = brut && typeof brut === "object" && Array.isArray((brut as { artists?: unknown }).artists)
+    ? (brut as { artists: unknown[] }).artists
+    : []
+  const artistes: Artiste[] = []
+  for (const a of liste) {
+    if (!a || typeof a !== "object") continue
+    const r = a as Record<string, unknown>
+    const id = texte(r.id)
+    const nom = texte(r.name)
+    if (id && nom) artistes.push({ id, nom, image: imageAlbum(r.images) })
+  }
+  return artistes
+}
+
 // ── Import de l'export ───────────────────────────────────────────────────────
 
 /** Paquet d'import le plus gros accepté par la fonction. */

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert"
-import { IMPORT_MAX, lirePageLikes, lireRecentes, lireTitres, titreDepuisSpotify, validerImport } from "./donnees.ts"
+import { IMPORT_MAX, lireArtistes, lirePageLikes, lireRecentes, lireTitres, titreDepuisSpotify, validerImport } from "./donnees.ts"
 
 const TRACK = {
   type: "track",
@@ -82,4 +82,18 @@ Deno.test("validerImport : lignes valides gardées, autres ignorées", () => {
 Deno.test("validerImport : corps refusé", () => {
   assertEquals(validerImport({}), null)
   assertEquals(validerImport(new Array(IMPORT_MAX + 1).fill({})), null)
+})
+
+Deno.test("lireArtistes : id, nom et photo de 300 px", () => {
+  const artistes = lireArtistes({ artists: [
+    { id: "a1", name: " Nekfeu ", images: [{ url: "https://i/640", width: 640 }, { url: "https://i/320", width: 320 }, { url: "https://i/160", width: 160 }] },
+    { id: "a2", name: "Sans photo", images: [] },
+    null,
+    { name: "Sans id" },
+  ] })
+  assertEquals(artistes, [
+    { id: "a1", nom: "Nekfeu", image: "https://i/320" },
+    { id: "a2", nom: "Sans photo", image: null },
+  ])
+  assertEquals(lireArtistes({}), [])
 })

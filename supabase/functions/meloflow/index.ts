@@ -7,7 +7,7 @@ import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
 import {
-  lirePageLikes, lireRecentes, lireTitres, type Titre, validerImport,
+  lireArtistes, lirePageLikes, lireRecentes, lireTitres, type Titre, validerImport,
 } from "../_shared/meloflow/donnees.ts"
 
 // Collecte de Meloflow (lot M1). Trois entrées :
@@ -22,6 +22,10 @@ const PROVIDER = "spotify"
 const LIKES_COMPLETS_MS = 24 * 60 * 60 * 1000
 /** Titres complétés par GET /tracks à chaque synchro, 50 par appel. */
 const ENRICHIR_MAX = 500
+/** Artistes complétés par GET /artists à chaque synchro, 50 par appel. */
+const ARTISTES_MAX = 500
+/** Photo d'un artiste relue après 30 jours (elle change parfois). */
+const ARTISTE_FRAIS_MS = 30 * 24 * 60 * 60 * 1000
 /** Pages de likes lues au plus par synchro (50 likes par page). */
 const PAGES_LIKES_MAX = 200
 
@@ -284,6 +288,34 @@ async function enrichir(admin: SupabaseClient, jeton: string): Promise<number> {
   return enrichis
 }
 
+/**
+ * Photos des artistes (GET /artists) : artistes des titres sans ligne dans
+ * meloflow_artists, ou lue il y a plus de 30 jours. Renvoie le nombre d'artistes lus.
+ */
+async function enrichirArtistes(admin: SupabaseClient, jeton: string): Promise<number> {
+  const { data, error } = await admin.rpc("meloflow_artistes_a_lire", {
+    p_avant: new Date(Date.now() - ARTISTE_FRAIS_MS).toISOString(),
+    p_limite: ARTISTES_MAX,
+  })
+  if (error) throw new Error(`meloflow_artistes_a_lire: ${error.message}`)
+  const ids = ((data ?? []) as { id: string }[]).map((a) => a.id).filter((id) => /^[0-9A-Za-z]{22}$/.test(id))
+  let lus = 0
+  for (let i = 0; i < ids.length; i += 50) {
+    const lot = ids.slice(i, i + 50)
+    const artistes = lireArtistes(await spotify(jeton, `/artists?ids=${lot.join(",")}`))
+    const lu_le = new Date().toISOString()
+    // Un artiste que Spotify ne rend pas est noté sans photo, pour ne pas le redemander tout de suite.
+    const lignes = lot.map((id) => {
+      const a = artistes.find((x) => x.id === id)
+      return { id, nom: a?.nom ?? null, image: a?.image ?? null, lu_le }
+    })
+    const { error: upError } = await admin.from("meloflow_artists").upsert(lignes, { onConflict: "id" })
+    if (upError) throw new Error(`meloflow_artists: ${upError.message}`)
+    lus += artistes.length
+  }
+  return lus
+}
+
 /** Synchro complète d'un compte : écoutes récentes, likes, puis titres à compléter. */
 async function synchroniser(admin: SupabaseClient, userId: string): Promise<ResultatSynchro> {
   let jeton: string
@@ -305,6 +337,8 @@ async function synchroniser(admin: SupabaseClient, userId: string): Promise<Resu
     resultat.ecoutes = await collecterRecentes(admin, userId, jeton, etat)
     resultat.likes = await collecterLikes(admin, userId, jeton, etat)
     resultat.enrichis = await enrichir(admin, jeton)
+    // Photos des artistes : un échec ne bloque pas la collecte (photo absente).
+    await enrichirArtistes(admin, jeton).catch((err) => console.error(`[${TAG}] photos des artistes:`, errorMessage(err)))
     await ecrireEtat(admin, userId, { synchro_le: new Date().toISOString(), erreur: null, erreur_le: null })
   } catch (err) {
     if (!(err instanceof ErreurCollecte)) console.error(`[${TAG}] synchro:`, errorMessage(err))
