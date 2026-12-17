@@ -1,0 +1,1 @@
+import{St as e,_t as t,b as n}from"./StylesGlobaux-Bas_63p8.js";import{T as r}from"./compteCtx-B-yiV-F_.js";var i=e(t(),1),a=`Cette séance n'existe plus.`,o=`Ce plan n'existe plus.`,s=()=>{let e=r(),{afficher:t}=n();return(0,i.useCallback)((n,r)=>{t(r),e(n,{replace:!0,direction:`back`})},[e,t])};export{a as n,s as r,o as t};
