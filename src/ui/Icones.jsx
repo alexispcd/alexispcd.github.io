@@ -208,3 +208,25 @@ export const Haltere = (props) => (
     <line x1="2" y1="12" x2="4" y2="12" /><line x1="20" y1="12" x2="22" y2="12" />
   </Trait>
 )
+
+// Playlist : onglet Playlists de Meloflow (liste et note).
+export const Playlist = (props) => (
+  <Trait {...props}>
+    <path d="M3 6h12M3 12h12M3 18h7M17 18V8l4-1" />
+    <circle cx="15" cy="18" r="2" />
+  </Trait>
+)
+
+// Graphique : onglet Stats de Meloflow (barres).
+export const Graphique = (props) => (
+  <Trait {...props}><path d="M4 20V12M10 20V5M16 20v-9M22 20H2" /></Trait>
+)
+
+// Curseurs : onglet Réglages de Meloflow.
+export const Curseurs = (props) => (
+  <Trait {...props}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </Trait>
+)

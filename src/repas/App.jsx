@@ -12,7 +12,7 @@ import MessageProvider from '../ui/MessageProvider'
 import AuthGate from '../components/AuthGate'
 import ChargementRepas from './ChargementRepas'
 import EcranSysteme from '../components/EcranSysteme'
-import BarreOnglets from './BarreOnglets'
+import BarreOnglets from '../ui/BarreOnglets'
 import EnTete from './EnTete'
 import { abonnerActions, lireActions } from './actionsOnglet'
 import Menus from './Menus'
@@ -52,7 +52,7 @@ const Racine = () => {
     }}>
       {index >= 0 && <EnTete titre={ONGLETS[index].libelle} actions={actions} sensTitre={sens} />}
       <Outlet />
-      {index >= 0 && <BarreOnglets />}
+      {index >= 0 && <BarreOnglets onglets={ONGLETS} />}
     </Boite>
   )
 }

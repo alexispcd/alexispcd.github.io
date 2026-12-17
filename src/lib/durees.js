@@ -21,4 +21,6 @@ export const DUREES = {
   rechercheCotes: 4000, // recherche de côtes (Overpass puis altitudes)
   resumeArticle: 4000, // fiche d'un article de la Veille (summarize-article)
   synchroMeloflow: 5000, // collecte Spotify à la demande (meloflow, synchroniser)
+  playlistMeloflow: 4000, // playlist du mois créée sur Spotify (meloflow, playlist)
+  candidatsMeloflow: 1200, // candidats de la playlist d'un mois (meloflow_candidats)
 }

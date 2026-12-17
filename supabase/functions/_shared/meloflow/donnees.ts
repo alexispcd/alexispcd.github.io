@@ -195,3 +195,68 @@ export const validerImport = (brut: unknown): EcouteExport[] | null => {
   }
   return valides
 }
+
+// ── Playlist du mois (lot M3) ────────────────────────────────────────────────
+
+/** Titres au plus dans une playlist du mois (le front en propose 50 au plus). */
+export const PLAYLIST_MAX = 100
+/** Image de pochette en base64 : Spotify refuse au-delà de 256 Ko. */
+export const IMAGE_MAX = 256 * 1024
+const MOIS = /^\d{4}-(0[1-9]|1[0-2])-01$/
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+const POCHETTE = /^https:\/\/i\.scdn\.co\/image\/[0-9a-f]+$/
+
+export interface DemandePlaylist {
+  mois: string
+  titres: string[]
+  pochettes: string[]
+  reglages: Record<string, unknown>
+  image: string | null
+}
+
+/**
+ * Demande de création de la playlist d'un mois, envoyée par le front :
+ * { mois: "AAAA-MM-01", titres: [ids], pochettes?: [url i.scdn.co], reglages?,
+ * image?: JPEG en base64 }. Titres sans doublon, 1 à PLAYLIST_MAX ; une image
+ * illisible ou trop lourde est ignorée (Spotify garde sa mosaïque). -> null si
+ * la demande est invalide.
+ */
+export const validerPlaylist = (brut: Record<string, unknown>): DemandePlaylist | null => {
+  const mois = typeof brut.mois === "string" && MOIS.test(brut.mois) ? brut.mois : null
+  if (!mois || !Array.isArray(brut.titres)) return null
+  const titres = [...new Set(brut.titres.filter((t): t is string => typeof t === "string" && ID_TITRE.test(t)))]
+  if (titres.length === 0 || titres.length !== brut.titres.length || titres.length > PLAYLIST_MAX) return null
+  const pochettes = Array.isArray(brut.pochettes)
+    ? brut.pochettes.filter((p): p is string => typeof p === "string" && POCHETTE.test(p)).slice(0, 4)
+    : []
+  const r = brut.reglages && typeof brut.reglages === "object" ? brut.reglages as Record<string, unknown> : {}
+  const reglages: Record<string, unknown> = {}
+  if (r.mode === "signature" || r.mode === "plus") reglages.mode = r.mode
+  if (r.ordre === "vecu" || r.ordre === "score") reglages.ordre = r.ordre
+  if (typeof r.taille === "number" && [20, 30, 50].includes(r.taille)) reglages.taille = r.taille
+  if (typeof r.maxArtiste === "boolean") reglages.maxArtiste = r.maxArtiste
+  if (typeof r.sansPrecedente === "boolean") reglages.sansPrecedente = r.sansPrecedente
+  const image = typeof brut.image === "string" && brut.image.length <= IMAGE_MAX && BASE64.test(brut.image)
+    ? brut.image
+    : null
+  return { mois, titres, pochettes, reglages, image }
+}
+
+/** « Meloflow · Novembre 2026 » pour « 2026-11-01 ». */
+export const nomPlaylist = (mois: string): string => {
+  const NOMS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
+  const [a, m] = mois.split("-").map(Number)
+  return `Meloflow · ${NOMS[m - 1]} ${a}`
+}
+
+/** Description de la playlist sur Spotify, selon les réglages. */
+export const descriptionPlaylist = (reglages: Record<string, unknown>): string => {
+  const mode = reglages.mode === "plus" ? "les plus écoutés du mois" : "la signature du mois"
+  return `Créée par Meloflow : ${mode}.`
+}
+
+/** Id d'une playlist créée par POST /me/playlists, ou null. */
+export const idPlaylist = (brut: unknown): string | null => {
+  const id = (brut as { id?: unknown } | null)?.id
+  return typeof id === "string" && /^[0-9A-Za-z]{22}$/.test(id) ? id : null
+}

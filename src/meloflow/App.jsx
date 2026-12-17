@@ -1,7 +1,7 @@
 // Avant le router : son écouteur popstate doit passer après celui des transitions de page.
 import '../lib/viewTransition'
 import { useEffect, useState } from 'react'
-import { createHashRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useApparence } from '../hooks/useApparence'
 import supabase from '../lib/supabase'
@@ -10,11 +10,20 @@ import MessageProvider from '../ui/MessageProvider'
 import AuthGate from '../components/AuthGate'
 import FullScreenLoader from '../components/FullScreenLoader'
 import EcranSysteme from '../components/EcranSysteme'
-import Accueil from './Accueil'
 import { prechargerConnexion } from './spotify'
 import ComptePage from './ComptePage'
 import Import from './Import'
 import Tops from './Tops'
+import OngletPlaylists from './OngletPlaylists'
+import OngletStats from './OngletStats'
+import OngletReglages from './OngletReglages'
+import PlaylistMois from './PlaylistMois'
+import BarreOnglets from '../ui/BarreOnglets'
+import { useAuRetour } from '../ui/useAuRetour'
+import { useMessage } from '../ui/useMessage'
+import { ONGLETS } from './onglets'
+import { charger, oublier, relireSansBarre, useMagasin } from './magasin'
+import { lireRetourSpotify } from './connexion'
 import { CompteCtx } from '../lib/compteCtx'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 import StylesGlobaux from '../ui/StylesGlobaux'
@@ -24,14 +33,48 @@ import Boite from '../ui/Boite'
 // PWA Meloflow, servie sur /meloflow/ : routes dans le fragment (#/compte) pour qu'un
 // rechargement retombe toujours sur /meloflow/, que GitHub Pages sert tel quel.
 
-const Racine = () => (
-  <Boite sx={{
-    height: HAUTEUR_ECRAN, overflow: 'hidden',
-    '& > *': { overscrollBehavior: 'contain' },
-  }}>
-    <Outlet />
-  </Boite>
-)
+// Retour de l'autorisation Spotify, lu une fois au chargement puis retiré de l'adresse.
+// L'échec n'est dit qu'une fois.
+const retourSpotify = lireRetourSpotify(window.location.search)
+let echecADire = retourSpotify ? !retourSpotify.ok : false
+if (retourSpotify) {
+  const { pathname, hash } = window.location
+  window.history.replaceState(window.history.state, '', `${pathname}${retourSpotify.search}${hash}`)
+}
+
+/**
+ * Racine : état partagé lu une fois (repris de l'ouverture), relu sans barre au
+ * retour au premier plan (après l'autorisation dans une feuille Safari, app
+ * installée), barre d'onglets sur les trois onglets seulement.
+ */
+const Racine = () => {
+  const { pathname } = useLocation()
+  const { status } = useMagasin()
+  const { afficher } = useMessage()
+  const onglet = ONGLETS.some((o) => o.chemin === pathname)
+
+  useEffect(() => {
+    if (status === 'loading') charger()
+  }, [status])
+
+  useEffect(() => {
+    if (!echecADire) return
+    echecADire = false
+    afficher('La connexion à Spotify n\'a pas abouti. Réessaie.')
+  }, [afficher])
+
+  useAuRetour(relireSansBarre, { desactive: status !== 'ready' })
+
+  return (
+    <Boite sx={{
+      height: HAUTEUR_ECRAN, overflow: 'hidden',
+      '& > *': { overscrollBehavior: 'contain' },
+    }}>
+      <Outlet />
+      {onglet && <BarreOnglets onglets={ONGLETS} />}
+    </Boite>
+  )
+}
 
 const Erreur = () => (
   <EcranSysteme
@@ -46,7 +89,10 @@ const router = createHashRouter([{
   element: <Racine />,
   errorElement: <Erreur />,
   children: [
-    { path: '/', element: <Accueil /> },
+    { path: '/', element: <OngletPlaylists /> },
+    { path: '/stats', element: <OngletStats /> },
+    { path: '/reglages', element: <OngletReglages /> },
+    { path: '/playlist/:mois?', element: <PlaylistMois /> },
     { path: '/compte', element: <ComptePage /> },
     { path: '/import', element: <Import /> },
     { path: '/tops/:quoi', element: <Tops /> },
@@ -63,6 +109,7 @@ const Acces = ({ user, apparence, children }) => {
 
   useEffect(() => {
     let annule = false
+    oublier()
     Promise.all([fetchAccess(user.id), prechargerConnexion()]).then(
       ([a]) => { if (!annule) setAcces(a) },
       (err) => {

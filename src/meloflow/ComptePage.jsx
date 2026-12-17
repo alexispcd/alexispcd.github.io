@@ -7,18 +7,17 @@ import EnTete from './EnTete'
 
 /**
  * Page Compte de Meloflow, la même que celle du Cairn (ses lignes ouvrent les pages du Cairn) : ouverte
- * par le bouton à l'initiale de la barre du haut ; le chevron revient à la page d'où
- * on l'a ouverte.
+ * depuis l'onglet Réglages ; le chevron revient à la page d'où on l'a ouverte.
  */
 const ComptePage = () => {
   const { user, apparence, access } = useCompte()
   const navigate = useAppNavigate()
   const location = useLocation()
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => (location.key === 'default' ? navigate('/reglages', { replace: true, direction: 'back' }) : navigate(-1))
 
   return (
     <Page>
-      <EnTete titre="Compte" onBack={retour} sansCompte />
+      <EnTete titre="Compte" onBack={retour} />
       <ContenuCompte
         user={user}
         apparence={apparence}

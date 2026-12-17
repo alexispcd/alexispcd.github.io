@@ -7,14 +7,16 @@ import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
 import {
-  lireArtistes, lirePageLikes, lireRecentes, lireTitres, type Titre, validerImport,
+  descriptionPlaylist, idPlaylist, lireArtistes, lirePageLikes, lireRecentes, lireTitres, nomPlaylist, type Titre,
+  validerImport, validerPlaylist,
 } from "../_shared/meloflow/donnees.ts"
 
-// Collecte de Meloflow (lot M1). Trois entrées :
+// Collecte de Meloflow (lot M1) et playlist du mois (lot M3). Entrées :
 // - cron (service role, toutes les 30 minutes) : action `collecte`, chaque compte
 //   qui a le module et une connexion Spotify ;
-// - app : `synchroniser` (le compte connecté, tout de suite) et `importer`
-//   (un paquet d'écoutes de l'export, lu dans le navigateur).
+// - app : `synchroniser` (le compte connecté, tout de suite), `importer`
+//   (un paquet d'écoutes de l'export, lu dans le navigateur) et `playlist`
+//   (crée ou met à jour sur Spotify la playlist d'un mois).
 
 const TAG = "meloflow"
 const PROVIDER = "spotify"
@@ -113,6 +115,7 @@ Deno.serve(withCors(async (req) => {
       return json(200, resultat)
     }
     if (body.action === "importer") return await importer(admin, userId, body.ecoutes)
+    if (body.action === "playlist") return await playlist(admin, userId, body)
     return json(400, { error: "Action inconnue" })
   } catch (err) {
     return internalError(TAG, err)
@@ -121,15 +124,31 @@ Deno.serve(withCors(async (req) => {
 
 // ── Appels Spotify ───────────────────────────────────────────────────────────
 
+interface Ecriture {
+  methode: "POST" | "PUT"
+  corps: string
+  type?: string
+}
+
+/** Playlist introuvable ou plus modifiable sur Spotify (404). */
+class Introuvable extends ErreurCollecte {}
+
 /**
- * GET sur l'API Spotify. Un 429 de débit attend Retry-After (5 s au plus) puis
- * réessaie une fois ; un 429 QUOTA_EXCEEDED arrête tout. Lève ErreurCollecte avec
- * une phrase lisible sur tout autre échec.
+ * Appel à l'API Spotify (GET, ou l'écriture donnée). Un 429 de débit attend
+ * Retry-After (5 s au plus) puis réessaie une fois ; un 429 QUOTA_EXCEEDED arrête
+ * tout. Lève ErreurCollecte avec une phrase lisible sur tout autre échec.
  */
-async function spotify(jeton: string, chemin: string, essai = 0): Promise<unknown> {
+async function spotify(jeton: string, chemin: string, essai = 0, ecriture?: Ecriture): Promise<unknown> {
   let res: Response
   try {
-    res = await fetch(`${SPOTIFY_API}${chemin}`, { headers: { Authorization: `Bearer ${jeton}` } })
+    res = await fetch(`${SPOTIFY_API}${chemin}`, {
+      method: ecriture?.methode ?? "GET",
+      headers: {
+        Authorization: `Bearer ${jeton}`,
+        ...(ecriture ? { "Content-Type": ecriture.type ?? "application/json" } : {}),
+      },
+      body: ecriture?.corps,
+    })
   } catch (err) {
     console.error(`[${TAG}] Spotify injoignable:`, chemin.split("?")[0], errorMessage(err))
     throw new ErreurCollecte("Spotify n'a pas répondu.")
@@ -140,12 +159,13 @@ async function spotify(jeton: string, chemin: string, essai = 0): Promise<unknow
     const attente = Math.min(Number(res.headers.get("Retry-After") ?? "1"), 5)
     if (essai === 0 && Number.isFinite(attente)) {
       await new Promise((r) => setTimeout(r, Math.max(attente, 1) * 1000))
-      return spotify(jeton, chemin, 1)
+      return spotify(jeton, chemin, 1, ecriture)
     }
     throw new ErreurCollecte("Spotify limite les appels, la collecte reprendra plus tard.")
   }
   if (res.status === 401) throw new ErreurCollecte("La connexion à Spotify a expiré.")
   if (res.status === 403) throw new ErreurCollecte("Spotify refuse ce compte.")
+  if (res.status === 404 && ecriture) throw new Introuvable("Playlist introuvable sur Spotify.")
   if (!res.ok) {
     console.error(`[${TAG}] Spotify ${res.status}:`, chemin.split("?")[0])
     throw new ErreurCollecte("Spotify n'a pas répondu.")
@@ -389,4 +409,93 @@ async function importer(admin: SupabaseClient, userId: string, brut: unknown): P
     return json(500, { error: "Ce paquet d'écoutes n'a pas pu être enregistré." })
   }
   return json(200, { recues: ecoutes.length, ajoutees: typeof data === "number" ? data : 0 })
+}
+
+// ── Playlist du mois (lot M3) ────────────────────────────────────────────────
+
+const ecrire = (jeton: string, chemin: string, ecriture: Ecriture) => spotify(jeton, chemin, 0, ecriture)
+
+/** Titres de la playlist, par paquets de 100 : le premier remplace, les suivants s'ajoutent. */
+async function poserTitres(jeton: string, id: string, titres: string[], remplacer: boolean): Promise<void> {
+  for (let i = 0; i < titres.length; i += 100) {
+    const uris = titres.slice(i, i + 100).map((t) => `spotify:track:${t}`)
+    await ecrire(jeton, `/playlists/${id}/items`, {
+      methode: i === 0 && remplacer ? "PUT" : "POST",
+      corps: JSON.stringify({ uris }),
+    })
+  }
+}
+
+/**
+ * Crée la playlist du mois sur Spotify (privée), ou remplace ses titres si elle
+ * existe déjà (une seule par mois ; recréée si Spotify ne la trouve plus), pose
+ * la pochette (un échec ne bloque pas), puis l'enregistre dans meloflow_playlists.
+ * Réponse { spotify_id, nom, titres, cree }.
+ */
+async function playlist(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
+  const demande = validerPlaylist(body)
+  if (!demande) return json(400, { error: "Playlist invalide." })
+
+  let jeton: string
+  try {
+    jeton = await getValidToken(admin, userId, PROVIDER)
+  } catch (err) {
+    if (err instanceof AucuneConnexionError || err instanceof RafraichissementEchoueError) {
+      return json(409, { error: "Reconnecte Spotify pour créer ta playlist.", code: "spotify_a_reconnecter" })
+    }
+    throw err
+  }
+
+  const { data: existante, error } = await admin
+    .from("meloflow_playlists").select("spotify_id, cree_le")
+    .eq("user_id", userId).eq("mois", demande.mois).maybeSingle()
+  if (error) throw new Error(`meloflow_playlists: ${error.message}`)
+
+  const nom = nomPlaylist(demande.mois)
+  let id = (existante as { spotify_id: string } | null)?.spotify_id ?? null
+  let cree = false
+  try {
+    if (id) {
+      try {
+        await poserTitres(jeton, id, demande.titres, true)
+      } catch (err) {
+        if (!(err instanceof Introuvable)) throw err
+        id = null
+      }
+    }
+    if (!id) {
+      id = idPlaylist(await ecrire(jeton, "/me/playlists", {
+        methode: "POST",
+        corps: JSON.stringify({ name: nom, description: descriptionPlaylist(demande.reglages), public: false }),
+      }))
+      if (!id) throw new ErreurCollecte("Spotify n'a pas créé la playlist.")
+      cree = true
+      await poserTitres(jeton, id, demande.titres, false)
+    }
+  } catch (err) {
+    if (!(err instanceof ErreurCollecte)) throw err
+    console.error(`[${TAG}] playlist:`, err.message)
+    return json(502, { error: "Spotify n'a pas enregistré la playlist. Réessaie." })
+  }
+
+  if (demande.image) {
+    await ecrire(jeton, `/playlists/${id}/images`, { methode: "PUT", corps: demande.image, type: "image/jpeg" })
+      .catch((err) => console.error(`[${TAG}] pochette:`, errorMessage(err)))
+  }
+
+  const maintenant = new Date().toISOString()
+  const { error: upError } = await admin.from("meloflow_playlists").upsert({
+    user_id: userId,
+    mois: demande.mois,
+    spotify_id: id,
+    nom,
+    titres: demande.titres,
+    pochettes: demande.pochettes,
+    reglages: demande.reglages,
+    maj_le: maintenant,
+    ...(cree ? { cree_le: maintenant } : {}),
+  }, { onConflict: "user_id,mois" })
+  if (upError) throw new Error(`meloflow_playlists: ${upError.message}`)
+
+  return json(200, { spotify_id: id, nom, titres: demande.titres.length, cree })
 }

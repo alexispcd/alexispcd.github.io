@@ -45,3 +45,26 @@ export const lireStatsBrutes = async ({ type, debut }) => {
   if (error) throw error
   return data
 }
+
+/** Candidats de la playlist d'un mois (« AAAA-MM-01 »), lus par meloflow_candidats : réponse brute. */
+export const lireCandidatsBruts = async (mois) => {
+  const { data, error } = await supabase.rpc('meloflow_candidats', { p_mois: mois })
+  if (error) throw error
+  return data
+}
+
+/** Playlists créées, de la plus récente à la plus ancienne. */
+export const lirePlaylists = async () => {
+  const { data, error } = await supabase
+    .from('meloflow_playlists')
+    .select('mois, spotify_id, nom, titres, pochettes, maj_le')
+    .order('mois', { ascending: false })
+  if (error) throw error
+  return data ?? []
+}
+
+/**
+ * Crée ou met à jour sur Spotify la playlist d'un mois :
+ * { mois, titres, pochettes, reglages, image } -> { spotify_id, nom, titres, cree }.
+ */
+export const creerPlaylist = (demande) => callFunction(FONCTION, { action: 'playlist', ...demande })

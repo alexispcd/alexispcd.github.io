@@ -1,5 +1,8 @@
 import { assertEquals } from "jsr:@std/assert"
-import { IMPORT_MAX, lireArtistes, lirePageLikes, lireRecentes, lireTitres, titreDepuisSpotify, validerImport } from "./donnees.ts"
+import {
+  descriptionPlaylist, idPlaylist, IMPORT_MAX, lireArtistes, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
+  PLAYLIST_MAX, titreDepuisSpotify, validerImport, validerPlaylist,
+} from "./donnees.ts"
 
 const TRACK = {
   type: "track",
@@ -96,4 +99,44 @@ Deno.test("lireArtistes : id, nom et photo de 300 px", () => {
     { id: "a2", nom: "Sans photo", image: null },
   ])
   assertEquals(lireArtistes({}), [])
+})
+
+const ID = "4uLU6hMCjMI75M1A2tKUQC"
+const ID2 = "0VjIjW4GlUZAMYd2vXMi3b"
+
+Deno.test("validerPlaylist : demande valide, réglages et pochettes filtrés", () => {
+  assertEquals(validerPlaylist({
+    mois: "2026-11-01",
+    titres: [ID, ID2],
+    pochettes: ["https://i.scdn.co/image/ab67616d00001e02ff", "https://evil/x", 3],
+    reglages: { mode: "signature", ordre: "vecu", taille: 30, maxArtiste: true, sansPrecedente: false, autre: 1 },
+    image: "QUJD",
+  }), {
+    mois: "2026-11-01",
+    titres: [ID, ID2],
+    pochettes: ["https://i.scdn.co/image/ab67616d00001e02ff"],
+    reglages: { mode: "signature", ordre: "vecu", taille: 30, maxArtiste: true, sansPrecedente: false },
+    image: "QUJD",
+  })
+})
+
+Deno.test("validerPlaylist : refus", () => {
+  assertEquals(validerPlaylist({ mois: "2026-11-02", titres: [ID] }), null)
+  assertEquals(validerPlaylist({ mois: "2026-11-01", titres: [] }), null)
+  assertEquals(validerPlaylist({ mois: "2026-11-01", titres: [ID, "mauvais"] }), null)
+  assertEquals(validerPlaylist({ mois: "2026-11-01", titres: [ID, ID] }), null)
+  assertEquals(validerPlaylist({ mois: "2026-11-01", titres: Array(PLAYLIST_MAX + 1).fill(0).map((_, i) => `${ID.slice(0, 19)}${String(i).padStart(3, "0")}`) }), null)
+})
+
+Deno.test("validerPlaylist : image illisible ignorée", () => {
+  assertEquals(validerPlaylist({ mois: "2026-11-01", titres: [ID], image: "pas du base64 !" })?.image, null)
+})
+
+Deno.test("textes et id de la playlist", () => {
+  assertEquals(nomPlaylist("2026-08-01"), "Meloflow · Août 2026")
+  assertEquals(descriptionPlaylist({ mode: "plus" }), "Créée par Meloflow : les plus écoutés du mois.")
+  assertEquals(descriptionPlaylist({}), "Créée par Meloflow : la signature du mois.")
+  assertEquals(idPlaylist({ id: ID }), ID)
+  assertEquals(idPlaylist({ id: "x" }), null)
+  assertEquals(idPlaylist(null), null)
 })

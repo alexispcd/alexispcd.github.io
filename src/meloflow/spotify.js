@@ -1,6 +1,6 @@
 import { callFunction } from '../lib/functions'
 import { lireStatut } from './connexion'
-import { lireCollecte } from './collecteApi'
+import { lireCollecte, lirePlaylists } from './collecteApi'
 import { chargerStats, periodeMemorisee } from './statsCharge'
 
 // Appels de Meloflow à l'Edge Function spotify-oauth. Les jetons Spotify restent
@@ -16,9 +16,9 @@ export const lireConnexion = async () => {
 }
 
 /**
- * Tout ce que montre l'accueil : { statut, collecte, stats } ou { erreur }. Ne lève
- * jamais. Un échec de la collecte ou des statistiques les laisse à null sans bloquer
- * l'accueil.
+ * Tout ce que montrent les onglets : { statut, collecte, stats, playlists } ou
+ * { erreur }. Ne lève jamais. Un échec de la collecte, des statistiques ou des
+ * playlists les laisse à null sans bloquer les onglets.
  */
 export const lireAccueil = () => Promise.all([
   lireConnexion(),
@@ -27,8 +27,12 @@ export const lireAccueil = () => Promise.all([
     return null
   }),
   chargerStats(periodeMemorisee()),
+  lirePlaylists().catch((err) => {
+    console.error('[meloflow] playlists :', err)
+    return null
+  }),
 ]).then(
-  ([statut, collecte, stats]) => ({ statut, collecte, stats }),
+  ([statut, collecte, stats, playlists]) => ({ statut, collecte, stats, playlists }),
   (erreur) => ({ erreur }),
 )
 
