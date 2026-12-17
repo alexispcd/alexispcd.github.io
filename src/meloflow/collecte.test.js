@@ -44,5 +44,8 @@ test('lignesEnrichissement', () => {
   assert.equal(esp(l.genres), '212 artistes · lecture 300 sur 719 · MusicBrainz et Spotify')
   assert.equal(esp(l.tempo), '640 titres sur 1 528 · Deezer')
   assert.equal(l.enCours, true)
+  assert.equal(l.energie, null)
+  const e = lignesEnrichissement({ artistes: 1, artistes_lus: 1, titres: 1528, titres_lus: 1528, titres_bpm: 640, titres_energie: 1412 })
+  assert.equal(esp(e.energie), '1 412 titres sur 1 528 · volume Deezer, tempo et genres')
   assert.equal(lignesEnrichissement(null), null)
 })

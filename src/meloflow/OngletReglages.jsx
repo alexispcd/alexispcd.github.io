@@ -131,12 +131,22 @@ const OngletReglages = () => {
                     <Texte variant="corps">Tempo</Texte>
                     <Texte variant="legende" sx={{ color: 'muted' }}>{enrichissement.tempo}</Texte>
                   </Boite>
+                  {enrichissement.energie && (
+                    <Boite sx={ligneInfoSx}>
+                      <Texte variant="corps">Énergie</Texte>
+                      <Texte variant="legende" sx={{ color: 'muted' }}>{enrichissement.energie}</Texte>
+                    </Boite>
+                  )}
                 </Carte>
                 {enrichissement.enCours && (
                   <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
                     Complété petit à petit toutes les 30 minutes : MusicBrainz n'accepte qu'une demande par seconde.
                   </Texte>
                 )}
+                <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+                  Énergie des moods : volume du titre (Deezer) 60 %, tempo quand il est connu 25 %, genre de l'artiste
+                  15 %. Elle est ensuite rangée de 0 à 100 sur ta bibliothèque : chaque mood garde environ un quart de tes titres.
+                </Texte>
               </>
             )}
 

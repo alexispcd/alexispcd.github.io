@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert"
 import {
   descriptionPlaylist, idPlaylist, IMPORT_MAX, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
-  PLAYLIST_MAX, titreDepuisSpotify, validerImport, validerPlaylist,
+  lireVolumeDeezer, nomPlaylistMood, PLAYLIST_MAX, titreDepuisSpotify, validerImport, validerPlaylist, validerPlaylistMood,
 } from "./donnees.ts"
 
 const TRACK = {
@@ -180,4 +180,28 @@ Deno.test("lireGenresMB : les plus votés d'abord, 6 au plus", () => {
 Deno.test("validerPlaylist : ordre tempo et genres gardés", () => {
   const d = validerPlaylist({ mois: "2026-11-01", titres: [ID], reglages: { ordre: "tempo", genres: ["hip hop", 4, ""] } })
   assertEquals(d?.reglages, { ordre: "tempo", genres: ["hip hop"] })
+})
+
+Deno.test("lireVolumeDeezer : gain arrondi, absent ou nul donne null", () => {
+  assertEquals(lireVolumeDeezer({ gain: -9.47 }), -9.5)
+  assertEquals(lireVolumeDeezer({ gain: 0 }), null)
+  assertEquals(lireVolumeDeezer({ bpm: 120 }), null)
+  assertEquals(lireVolumeDeezer({ gain: -99 }), null)
+  assertEquals(lireVolumeDeezer(null), null)
+})
+
+Deno.test("validerPlaylistMood : mood connu, titres valides, réglages nettoyés", () => {
+  const id = "4uLU6hMCjMI75M1A2tKUQC"
+  const d = validerPlaylistMood({
+    mood: "energique",
+    titres: [id],
+    reglages: { energie: [50, 75], source: "likes", taille: 40, ordre: "montee", genres: ["drill"], pirate: 1 },
+  })
+  assertEquals(d?.mood, "energique")
+  assertEquals(d?.titres, [id])
+  assertEquals(d?.reglages, { energie: [50, 75], source: "likes", taille: 40, ordre: "montee", genres: ["drill"] })
+  assertEquals(validerPlaylistMood({ mood: "joie", titres: [id] }), null)
+  assertEquals(validerPlaylistMood({ mood: "calme", titres: [] }), null)
+  assertEquals(validerPlaylistMood({ mood: "calme", titres: [id], reglages: { energie: [80, 20] } })?.reglages, {})
+  assertEquals(nomPlaylistMood("afond"), "Meloflow · À fond")
 })

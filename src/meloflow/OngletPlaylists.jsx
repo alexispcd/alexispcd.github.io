@@ -10,26 +10,45 @@ import Texte from '../ui/Texte'
 import Onglet from './Onglet'
 import CarteSpotify from './CarteSpotify'
 import Mosaique from './Mosaique'
+import CartesMoods from './CartesMoods'
 import { adresseDuMois, etatPlaylist } from './playlist'
 import { aujourdhuiParis, libellePeriode } from './stats'
+import { moodDe } from './moods'
+
+const ligneSx = {
+  display: 'flex', alignItems: 'center', gap: space[12], minHeight: '64px', px: space[16], py: space[8],
+  textAlign: 'left', width: '100%', justifyContent: 'flex-start',
+  '& + &': { borderTop: '1px solid var(--line)' },
+  ...appuiLigne,
+}
+
+/** « Mood · 40 titres · mis à jour le 17 déc. » */
+const etatMood = (p) => {
+  const n = p.titres?.length ?? 0
+  const le = p.maj_le ? new Date(p.maj_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : null
+  return `Mood · ${n} titre${n > 1 ? 's' : ''}${le ? ` · mise à jour le ${le}` : ''}`
+}
 
 /**
  * Onglet Playlists (lot M3, choix d'Alexis du 17 décembre 2026) : la playlist du
- * mois en cours en tête, puis les playlists déjà créées, de la plus récente à la
- * plus ancienne. Chacune ouvre le créateur de son mois.
+ * mois en cours en tête, les moods (maquette du 17 décembre 2026), puis les
+ * playlists déjà créées : moods d'abord, puis les mois du plus récent au plus
+ * ancien. Chacune ouvre son créateur.
  */
 const OngletPlaylists = () => {
   const navigate = useAppNavigate()
   const ouvrir = (mois) => navigate(`/playlist/${adresseDuMois(mois)}`, { direction: 'forward' })
+  const ouvrirMood = (id) => navigate(`/mood/${id}`, { direction: 'forward' })
   const mois = `${aujourdhuiParis().slice(0, 7)}-01`
 
   return (
     <Onglet titre="Playlists">
-      {({ statut, playlists }) => {
+      {({ statut, playlists, moods }) => {
         if (statut.etat !== 'connectee') return <CarteSpotify etat={statut.etat} />
         const liste = playlists ?? []
         const duMois = liste.find((p) => p.mois === mois) ?? null
         const passees = liste.filter((p) => p.mois !== mois)
+        const deMood = (moods ?? []).filter((p) => moodDe(p.mood))
         return (
           <>
             <Carte sx={{ gap: space[16] }}>
@@ -48,24 +67,27 @@ const OngletPlaylists = () => {
               </Bouton>
             </Carte>
 
+            <CartesMoods onOuvrir={ouvrirMood} />
+
             <Texte variant="titre-section" component="h2" sx={{ px: space[4], pt: space[8] }}>Tes playlists</Texte>
-            {passees.length === 0 ? (
+            {passees.length === 0 && deMood.length === 0 ? (
               <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
                 Les playlists que tu crées s&apos;ajoutent ici. Tu peux aussi préparer celle d&apos;un mois passé depuis le créateur.
               </Texte>
             ) : (
               <Carte sansMarge>
+                {deMood.map((p) => (
+                  <Appuyable key={p.mood} onClick={() => ouvrirMood(p.mood)} sx={ligneSx}>
+                    <Mosaique images={p.pochettes ?? []} taille={44} />
+                    <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                      <Texte variant="corps-fort" noWrap>{moodDe(p.mood).nom}</Texte>
+                      <Texte variant="secondaire" sx={{ color: 'muted' }}>{etatMood(p)}</Texte>
+                    </Boite>
+                    <Boite component="span" sx={{ display: 'flex', color: 'muted' }}><ChevronDroit taille={16} /></Boite>
+                  </Appuyable>
+                ))}
                 {passees.map((p) => (
-                  <Appuyable
-                    key={p.mois}
-                    onClick={() => ouvrir(p.mois)}
-                    sx={{
-                      display: 'flex', alignItems: 'center', gap: space[12], minHeight: '64px', px: space[16], py: space[8],
-                      textAlign: 'left', width: '100%', justifyContent: 'flex-start',
-                      '& + &': { borderTop: '1px solid var(--line)' },
-                      ...appuiLigne,
-                    }}
-                  >
+                  <Appuyable key={p.mois} onClick={() => ouvrir(p.mois)} sx={ligneSx}>
                     <Mosaique images={p.pochettes ?? []} taille={44} />
                     <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                       <Texte variant="corps-fort" noWrap>{libellePeriode({ type: 'mois', debut: p.mois })}</Texte>

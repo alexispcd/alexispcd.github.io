@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { lireAccueil, reprendreConnexion } from './spotify'
+import { lireReserveBrute } from './collecteApi'
+import { avecEnergie, lireReserve } from './moods'
 
 // État partagé par les trois onglets de Meloflow : connexion Spotify, collecte,
-// statistiques de la période gardée et playlists créées. Lu une fois sous la barre
+// statistiques de la période gardée, playlists créées (du mois et de mood) et
+// réserve des moods (lue à la demande). Lu une fois sous la barre
 // d'ouverture (prechargerConnexion), repris ici, relu au retour au premier plan.
 
-let etat = { status: 'loading', statut: null, collecte: null, stats: null, playlists: null }
+let etat = { status: 'loading', statut: null, collecte: null, stats: null, playlists: null, moods: null, reserve: null }
 let lecture = null
+let lectureReserve = null
 const abonnes = new Set()
 
 const poser = (suivant) => {
@@ -17,7 +21,8 @@ const poser = (suivant) => {
 /** Oublie tout (changement de compte) : la prochaine lecture repart de zéro. */
 export const oublier = () => {
   lecture = null
-  poser({ status: 'loading', statut: null, collecte: null, stats: null, playlists: null })
+  lectureReserve = null
+  poser({ status: 'loading', statut: null, collecte: null, stats: null, playlists: null, moods: null, reserve: null })
 }
 
 /** Change une partie de l'état : objet ou fonction de l'état courant. */
@@ -51,7 +56,26 @@ export const relireSansBarre = async () => {
     collecte: r.collecte ?? e.collecte,
     stats: r.stats ?? e.stats,
     playlists: r.playlists ?? e.playlists,
+    moods: r.moods ?? e.moods,
   }))
+}
+
+/**
+ * Réserve de titres des moods (titres avec leur énergie), lue une fois à la
+ * demande puis gardée pour la session. Un échec est levé et la lecture pourra
+ * être relancée.
+ */
+export const chargerReserve = () => {
+  if (etat.reserve) return Promise.resolve(etat.reserve)
+  if (lectureReserve) return lectureReserve
+  lectureReserve = lireReserveBrute().then((brut) => {
+    const titres = lireReserve(brut)
+    if (!titres) throw new Error('Réserve illisible')
+    const reserve = avecEnergie(titres)
+    majMagasin({ reserve })
+    return reserve
+  }).finally(() => { lectureReserve = null })
+  return lectureReserve
 }
 
 const abonner = (f) => {

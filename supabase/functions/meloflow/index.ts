@@ -7,8 +7,8 @@ import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
 import {
-  descriptionPlaylist, idPlaylist, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes, lireRecentes, lireTitres, nomPlaylist, type Titre,
-  validerImport, validerPlaylist,
+  descriptionMood, descriptionPlaylist, idPlaylist, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes,
+  lireRecentes, lireTitres, lireVolumeDeezer, nomPlaylist, nomPlaylistMood, type Titre, validerImport, validerPlaylist, validerPlaylistMood,
 } from "../_shared/meloflow/donnees.ts"
 
 // Collecte de Meloflow (lot M1), playlist du mois (lot M3) et enrichissement
@@ -17,8 +17,8 @@ import {
 //   qui a le module et une connexion Spotify ; action `enrichir`, BPM de Deezer
 //   et genres de MusicBrainz, communs à tous les comptes ;
 // - app : `synchroniser` (le compte connecté, tout de suite), `importer`
-//   (un paquet d'écoutes de l'export, lu dans le navigateur) et `playlist`
-//   (crée ou met à jour sur Spotify la playlist d'un mois).
+//   (un paquet d'écoutes de l'export, lu dans le navigateur), `playlist`
+//   (crée ou met à jour sur Spotify la playlist d'un mois) et `mood` (celle d'un mood).
 
 const TAG = "meloflow"
 const PROVIDER = "spotify"
@@ -119,6 +119,7 @@ Deno.serve(withCors(async (req) => {
     }
     if (body.action === "importer") return await importer(admin, userId, body.ecoutes)
     if (body.action === "playlist") return await playlist(admin, userId, body)
+    if (body.action === "mood") return await playlistMood(admin, userId, body)
     return json(400, { error: "Action inconnue" })
   } catch (err) {
     return internalError(TAG, err)
@@ -434,7 +435,7 @@ async function lireJson(url: string, headers: Record<string, string> = {}): Prom
   return corps
 }
 
-/** BPM des titres les plus écoutés qui n'en ont pas encore été lus (Deezer, par l'ISRC). */
+/** BPM et volume des titres les plus écoutés qui n'ont pas encore été lus sur Deezer (par l'ISRC). */
 async function enrichirBpm(admin: SupabaseClient): Promise<number> {
   const { data, error } = await admin.rpc("meloflow_titres_sans_bpm", { p_limite: DEEZER_MAX })
   if (error) throw new Error(`meloflow_titres_sans_bpm: ${error.message}`)
@@ -444,16 +445,19 @@ async function enrichirBpm(admin: SupabaseClient): Promise<number> {
     if (Date.now() - depart > BUDGET_MS) break
     const code = isrcValide(isrc)
     let bpm: number | null = null
+    let volume: number | null = null
     if (code) {
       try {
-        bpm = lireBpmDeezer(await lireJson(`https://api.deezer.com/track/isrc:${code}`))
+        const reponse = await lireJson(`https://api.deezer.com/track/isrc:${code}`)
+        bpm = lireBpmDeezer(reponse)
+        volume = lireVolumeDeezer(reponse)
       } catch (err) {
         console.error(`[${TAG}] Deezer:`, errorMessage(err))
         break
       }
     }
     const { error: upError } = await admin.from("meloflow_tracks")
-      .update({ bpm, deezer_lu_le: new Date().toISOString() }).eq("id", id)
+      .update({ bpm, volume, deezer_lu_le: new Date().toISOString() }).eq("id", id)
     if (upError) throw new Error(`meloflow_tracks: ${upError.message}`)
     lus++
     await pause(DEEZER_PAUSE_MS)
@@ -542,16 +546,24 @@ async function poserTitres(jeton: string, id: string, titres: string[], remplace
   }
 }
 
-/**
- * Crée la playlist du mois sur Spotify (privée), ou remplace ses titres si elle
- * existe déjà (une seule par mois ; recréée si Spotify ne la trouve plus), pose
- * la pochette (un échec ne bloque pas), puis l'enregistre dans meloflow_playlists.
- * Réponse { spotify_id, nom, titres, cree }.
- */
-async function playlist(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
-  const demande = validerPlaylist(body)
-  if (!demande) return json(400, { error: "Playlist invalide." })
+interface Cible {
+  /** Table où garder la playlist, et la clé qui la désigne pour ce compte. */
+  table: "meloflow_playlists" | "meloflow_moods"
+  cle: Record<string, string>
+  nom: string
+  description: string
+  titres: string[]
+  pochettes: string[]
+  reglages: Record<string, unknown>
+  image: string | null
+}
 
+/**
+ * Crée une playlist sur Spotify (privée), ou remplace ses titres si elle existe
+ * déjà dans sa table (recréée si Spotify ne la trouve plus), pose la pochette (un
+ * échec ne bloque pas), puis l'enregistre. Réponse { spotify_id, nom, titres, cree }.
+ */
+async function poserPlaylist(admin: SupabaseClient, userId: string, cible: Cible): Promise<Response> {
   let jeton: string
   try {
     jeton = await getValidToken(admin, userId, PROVIDER)
@@ -562,18 +574,17 @@ async function playlist(admin: SupabaseClient, userId: string, body: Record<stri
     throw err
   }
 
-  const { data: existante, error } = await admin
-    .from("meloflow_playlists").select("spotify_id, cree_le")
-    .eq("user_id", userId).eq("mois", demande.mois).maybeSingle()
-  if (error) throw new Error(`meloflow_playlists: ${error.message}`)
+  let lecture = admin.from(cible.table).select("spotify_id").eq("user_id", userId)
+  for (const [champ, valeur] of Object.entries(cible.cle)) lecture = lecture.eq(champ, valeur)
+  const { data: existante, error } = await lecture.maybeSingle()
+  if (error) throw new Error(`${cible.table}: ${error.message}`)
 
-  const nom = nomPlaylist(demande.mois)
   let id = (existante as { spotify_id: string } | null)?.spotify_id ?? null
   let cree = false
   try {
     if (id) {
       try {
-        await poserTitres(jeton, id, demande.titres, true)
+        await poserTitres(jeton, id, cible.titres, true)
       } catch (err) {
         if (!(err instanceof Introuvable)) throw err
         id = null
@@ -582,11 +593,11 @@ async function playlist(admin: SupabaseClient, userId: string, body: Record<stri
     if (!id) {
       id = idPlaylist(await ecrire(jeton, "/me/playlists", {
         methode: "POST",
-        corps: JSON.stringify({ name: nom, description: descriptionPlaylist(demande.reglages), public: false }),
+        corps: JSON.stringify({ name: cible.nom, description: cible.description, public: false }),
       }))
       if (!id) throw new ErreurCollecte("Spotify n'a pas créé la playlist.")
       cree = true
-      await poserTitres(jeton, id, demande.titres, false)
+      await poserTitres(jeton, id, cible.titres, false)
     }
   } catch (err) {
     if (!(err instanceof ErreurCollecte)) throw err
@@ -594,24 +605,56 @@ async function playlist(admin: SupabaseClient, userId: string, body: Record<stri
     return json(502, { error: "Spotify n'a pas enregistré la playlist. Réessaie." })
   }
 
-  if (demande.image) {
-    await ecrire(jeton, `/playlists/${id}/images`, { methode: "PUT", corps: demande.image, type: "image/jpeg" })
+  if (cible.image) {
+    await ecrire(jeton, `/playlists/${id}/images`, { methode: "PUT", corps: cible.image, type: "image/jpeg" })
       .catch((err) => console.error(`[${TAG}] pochette:`, errorMessage(err)))
   }
 
   const maintenant = new Date().toISOString()
-  const { error: upError } = await admin.from("meloflow_playlists").upsert({
+  const { error: upError } = await admin.from(cible.table).upsert({
     user_id: userId,
-    mois: demande.mois,
+    ...cible.cle,
     spotify_id: id,
-    nom,
+    nom: cible.nom,
+    titres: cible.titres,
+    pochettes: cible.pochettes,
+    reglages: cible.reglages,
+    maj_le: maintenant,
+    ...(cree ? { cree_le: maintenant } : {}),
+  }, { onConflict: `user_id,${Object.keys(cible.cle).join(",")}` })
+  if (upError) throw new Error(`${cible.table}: ${upError.message}`)
+
+  return json(200, { spotify_id: id, nom: cible.nom, titres: cible.titres.length, cree })
+}
+
+/** Playlist d'un mois (lot M3) : une seule par mois, « Meloflow · Novembre 2026 ». */
+async function playlist(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
+  const demande = validerPlaylist(body)
+  if (!demande) return json(400, { error: "Playlist invalide." })
+  return await poserPlaylist(admin, userId, {
+    table: "meloflow_playlists",
+    cle: { mois: demande.mois },
+    nom: nomPlaylist(demande.mois),
+    description: descriptionPlaylist(demande.reglages),
     titres: demande.titres,
     pochettes: demande.pochettes,
     reglages: demande.reglages,
-    maj_le: maintenant,
-    ...(cree ? { cree_le: maintenant } : {}),
-  }, { onConflict: "user_id,mois" })
-  if (upError) throw new Error(`meloflow_playlists: ${upError.message}`)
+    image: demande.image,
+  })
+}
 
-  return json(200, { spotify_id: id, nom, titres: demande.titres.length, cree })
+/** Playlist d'un mood : une seule par mood, « Meloflow · Énergique ». */
+async function playlistMood(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
+  const demande = validerPlaylistMood(body)
+  if (!demande) return json(400, { error: "Playlist invalide." })
+  return await poserPlaylist(admin, userId, {
+    table: "meloflow_moods",
+    cle: { mood: demande.mood },
+    nom: nomPlaylistMood(demande.mood),
+    description: descriptionMood(demande.mood),
+    titres: demande.titres,
+    pochettes: demande.pochettes,
+    reglages: demande.reglages,
+    image: demande.image,
+  })
 }

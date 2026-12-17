@@ -23,4 +23,5 @@ export const DUREES = {
   synchroMeloflow: 5000, // collecte Spotify à la demande (meloflow, synchroniser)
   playlistMeloflow: 4000, // playlist du mois créée sur Spotify (meloflow, playlist)
   candidatsMeloflow: 1200, // candidats de la playlist d'un mois (meloflow_candidats)
+  reserveMeloflow: 1500, // réserve des moods (meloflow_reserve, à mesurer)
 }

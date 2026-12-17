@@ -75,3 +75,26 @@ export const lirePlaylists = async () => {
  * { mois, titres, pochettes, reglages, image } -> { spotify_id, nom, titres, cree }.
  */
 export const creerPlaylist = (demande) => callFunction(FONCTION, { action: 'playlist', ...demande })
+
+/** Réserve de titres du compte pour les moods, lue par meloflow_reserve : réponse brute. */
+export const lireReserveBrute = async () => {
+  const { data, error } = await supabase.rpc('meloflow_reserve')
+  if (error) throw error
+  return data
+}
+
+/** Playlists de mood créées, de la plus récemment mise à jour à la plus ancienne. */
+export const lireMoods = async () => {
+  const { data, error } = await supabase
+    .from('meloflow_moods')
+    .select('mood, spotify_id, nom, titres, pochettes, reglages, maj_le')
+    .order('maj_le', { ascending: false })
+  if (error) throw error
+  return data ?? []
+}
+
+/**
+ * Crée ou met à jour sur Spotify la playlist d'un mood :
+ * { mood, titres, pochettes, reglages, image } -> { spotify_id, nom, titres, cree }.
+ */
+export const creerPlaylistMood = (demande) => callFunction(FONCTION, { action: 'mood', ...demande })

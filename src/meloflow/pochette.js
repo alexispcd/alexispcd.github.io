@@ -1,10 +1,10 @@
 import { lignesPochette } from './playlist'
 
-// Pochette de la playlist du mois, dessinée dans le navigateur : mosaïque de 4
-// pochettes d'album (une seule en plein s'il y en a moins), le mois et l'année en
-// bas à gauche. JPEG en base64 de moins de 256 Ko, comme Spotify l'exige. Une
-// pochette qui ne se charge pas, ou un canvas que le navigateur refuse de lire,
-// donne null : Spotify garde alors sa propre mosaïque.
+// Pochette d'une playlist, dessinée dans le navigateur : mosaïque de 4 pochettes
+// d'album (une seule en plein s'il y en a moins), le mois et l'année en bas à
+// gauche (ou le nom du mood et « Meloflow »). JPEG en base64 de moins de 256 Ko,
+// comme Spotify l'exige. Une pochette qui ne se charge pas, ou un canvas que le
+// navigateur refuse de lire, donne null : Spotify garde alors sa propre mosaïque.
 
 const TAILLE = 640
 const MAX_BASE64 = 250 * 1024
@@ -17,7 +17,10 @@ const charger = (src) => new Promise((resolve, reject) => {
   img.src = src
 })
 
-/** JPEG en base64 (sans l'en-tête data:), ou null. Ne lève jamais. */
+/**
+ * JPEG en base64 (sans l'en-tête data:), ou null. Ne lève jamais. `mois` :
+ * « AAAA-MM-01 », ou les deux lignes du texte (playlist de mood).
+ */
 export const dessinerPochette = async (images, mois) => {
   try {
     if (images.length === 0) return null
@@ -37,7 +40,7 @@ export const dessinerPochette = async (images, mois) => {
     ctx.fillStyle = voile
     ctx.fillRect(0, 0, TAILLE, TAILLE)
 
-    const [nom, annee] = lignesPochette(mois)
+    const [nom, annee] = Array.isArray(mois) ? mois : lignesPochette(mois)
     await document.fonts?.ready
     ctx.fillStyle = '#fff'
     ctx.textBaseline = 'alphabetic'

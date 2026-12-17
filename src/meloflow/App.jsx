@@ -18,6 +18,7 @@ import OngletPlaylists from './OngletPlaylists'
 import OngletStats from './OngletStats'
 import OngletReglages from './OngletReglages'
 import PlaylistMois from './PlaylistMois'
+import PlaylistMood from './PlaylistMood'
 import BarreOnglets from '../ui/BarreOnglets'
 import { useAuRetour } from '../ui/useAuRetour'
 import { useMessage } from '../ui/useMessage'
@@ -93,6 +94,7 @@ const router = createHashRouter([{
     { path: '/stats', element: <OngletStats /> },
     { path: '/reglages', element: <OngletReglages /> },
     { path: '/playlist/:mois?', element: <PlaylistMois /> },
+    { path: '/mood/:id', element: <PlaylistMood /> },
     { path: '/compte', element: <ComptePage /> },
     { path: '/import', element: <Import /> },
     { path: '/tops/:quoi', element: <Tops /> },

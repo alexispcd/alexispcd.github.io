@@ -65,6 +65,8 @@ export const lignesEnrichissement = (brut) => {
   return {
     genres: ligne(n(brut.artistes_genres), n(brut.artistes_lus), n(brut.artistes), 'artiste', 'MusicBrainz et Spotify'),
     tempo: ligne(n(brut.titres_bpm), n(brut.titres_lus), n(brut.titres), 'titre', 'Deezer'),
+    energie: brut.titres_energie == null ? null
+      : ligne(n(brut.titres_energie), n(brut.titres_lus), n(brut.titres), 'titre', 'volume Deezer, tempo et genres'),
     enCours: n(brut.artistes_lus) < n(brut.artistes) || n(brut.titres_lus) < n(brut.titres),
   }
 }

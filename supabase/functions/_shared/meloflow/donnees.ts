@@ -291,6 +291,17 @@ export const lireBpmDeezer = (brut: unknown): number | null => {
   return typeof bpm === "number" && Number.isFinite(bpm) && bpm >= 30 && bpm <= 300 ? Math.round(bpm * 10) / 10 : null
 }
 
+/**
+ * Volume d'un titre dans une réponse de Deezer (champ `gain`, en dB, de -40 à 10) :
+ * arrondi au dixième, null si absent. Plus il est haut, plus le titre est fort.
+ */
+export const lireVolumeDeezer = (brut: unknown): number | null => {
+  const gain = (brut as { gain?: unknown } | null)?.gain
+  return typeof gain === "number" && Number.isFinite(gain) && gain !== 0 && gain >= -40 && gain <= 10
+    ? Math.round(gain * 10) / 10
+    : null
+}
+
 /** Nom comparable : minuscules, sans accent ni ponctuation. */
 export const nomComparable = (nom: string): string =>
   nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")
@@ -332,3 +343,59 @@ export const lireGenresMB = (brut: unknown): string[] => {
     .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.name.localeCompare(b.name))
   return lireGenres(tries.map((g) => g.name)).slice(0, 6)
 }
+
+// ── Playlists par mood ───────────────────────────────────────────────────────
+
+/** Moods de Meloflow et leur nom sur Spotify. */
+export const MOODS: Record<string, string> = {
+  calme: "Calme",
+  pose: "Posé",
+  energique: "Énergique",
+  afond: "À fond",
+  nuit: "Nuit",
+  love: "Love",
+  oldschool: "Old school",
+  surmesure: "Sur mesure",
+}
+
+export interface DemandeMood {
+  mood: string
+  titres: string[]
+  pochettes: string[]
+  reglages: Record<string, unknown>
+  image: string | null
+}
+
+const borne = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 100 ? v : null
+
+/**
+ * Demande de création d'une playlist de mood : { mood, titres: [ids], pochettes?,
+ * reglages?, image? }. Mêmes règles que la playlist du mois pour les titres, les
+ * pochettes et l'image. -> null si la demande est invalide.
+ */
+export const validerPlaylistMood = (brut: Record<string, unknown>): DemandeMood | null => {
+  const mood = typeof brut.mood === "string" && Object.hasOwn(MOODS, brut.mood) ? brut.mood : null
+  if (!mood) return null
+  const base = validerPlaylist({ ...brut, mois: "2000-01-01", reglages: {} })
+  if (!base) return null
+  const r = brut.reglages && typeof brut.reglages === "object" ? brut.reglages as Record<string, unknown> : {}
+  const reglages: Record<string, unknown> = {}
+  if (Array.isArray(r.energie) && r.energie.length === 2) {
+    const [a, b] = r.energie.map(borne)
+    if (a !== null && b !== null && a <= b) reglages.energie = [a, b]
+  }
+  if (r.source === "tout" || r.source === "likes" || r.source === "recent") reglages.source = r.source
+  if (typeof r.taille === "number" && [20, 40, 60].includes(r.taille)) reglages.taille = r.taille
+  if (r.ordre === "montee" || r.ordre === "melange") reglages.ordre = r.ordre
+  if (Array.isArray(r.genres)) {
+    reglages.genres = r.genres.filter((g): g is string => typeof g === "string" && g.length > 0 && g.length <= 60).slice(0, 10)
+  }
+  return { mood, titres: base.titres, pochettes: base.pochettes, reglages, image: base.image }
+}
+
+/** « Meloflow · Énergique ». */
+export const nomPlaylistMood = (mood: string): string => `Meloflow · ${MOODS[mood] ?? mood}`
+
+/** Description de la playlist de mood sur Spotify. */
+export const descriptionMood = (mood: string): string => `Créée par Meloflow : mood ${MOODS[mood] ?? mood}.`
