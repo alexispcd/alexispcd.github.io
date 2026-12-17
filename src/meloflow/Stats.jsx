@@ -170,7 +170,7 @@ const Stats = ({ stats, periode, aujourdhui, premiere, onPeriode, onToutVoir, en
         </Carte>
       ) : (
         <>
-          <BandeauChiffres cellules={cellulesBandeau(stats, periode)} />
+          <BandeauChiffres cellules={cellulesBandeau(stats, periode)} sx={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} />
           <Section titre="Titres" onToutVoir={stats.topTitres.length > 5 ? () => onToutVoir('titres') : undefined}>
             <Carte sansMarge><LignesTitres titres={stats.topTitres.slice(0, 5)} /></Carte>
           </Section>

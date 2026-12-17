@@ -157,15 +157,15 @@ export const lireStats = (brut) => {
   }
 }
 
-/** Cellules du bandeau : temps (avec l'évolution), titres, puis découvertes ou artistes pour Tout. */
+/** Cellules du bandeau, en trois tiers : minutes d'écoute (avec l'évolution), titres, puis découvertes ou artistes pour Tout. */
 export const cellulesBandeau = (stats, periode) => {
   const evo = periode.type === 'tout' ? null : evolution(stats.ms, stats.msPrec)
   const pct = stats.titres > 0 ? Math.round((stats.decouvertes / stats.titres) * 100) : 0
   return [
-    { etiquette: 'Écoute', valeur: duree(stats.ms, { court: true }), sous: evo ? `${evo} sur ${libellePrecedente(periode)}` : null },
+    { etiquette: 'Minutes', valeur: nombre.format(Math.round(stats.ms / 60000)), sous: evo ? `${evo} sur ${libellePrecedente(periode)}` : null },
     { etiquette: 'Titres', valeur: nombre.format(stats.titres), sous: `${nombre.format(stats.ecoutes)} écoute${stats.ecoutes > 1 ? 's' : ''}` },
     periode.type === 'tout'
       ? { etiquette: 'Artistes', valeur: nombre.format(stats.artistes), sous: null }
-      : { etiquette: 'Découvertes', valeur: nombre.format(stats.decouvertes), sous: `${pct} %` },
+      : { etiquette: 'Nouveaux', valeur: nombre.format(stats.decouvertes), sous: `${pct} %` },
   ]
 }
