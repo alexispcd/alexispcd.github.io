@@ -4,7 +4,7 @@ import Boite from './Boite'
  * Bande floue fixe en haut de l'écran, sur la seule zone de la barre d'état de l'iPhone
  * (inset haut), jamais sous les boutons de la barre (choix d'Alexis du 15 décembre
  * 2026, précisé le 16) : le contenu qui passe sous l'heure est flou et assombri, sur
- * toutes les pages qui ont la barre (Cairn, Tâches, Repas).
+ * toutes les pages qui ont la barre (Cairn, Tâches, Repas ; pas Meloflow, qui garde le flou d'iOS).
  * iOS 26 ajoutait déjà un flou sous l'heure, mais selon des règles internes à WebKit,
  * présent sur certaines pages et absent sur d'autres ; celui-ci est le même partout.
  * Posée à côté de la barre, jamais dedans : la barre porte un view-transition-name, et

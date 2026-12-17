@@ -1,5 +1,4 @@
 import AppHeader from '../components/AppHeader'
-import FlouHaut from '../ui/FlouHaut'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { initialeDe, useCompte } from '../lib/compteCtx'
 import { retourVersCairn } from '../lib/depuisCairn'
@@ -8,7 +7,8 @@ import { retourVersCairn } from '../lib/depuisCairn'
 const versCairn = retourVersCairn('meloflow-depuis-cairn')
 
 /**
- * Barre du haut d'une page de Meloflow, comme dans le Cairn : sans fond (boutons flottants), titre en capsule centrale,
+ * Barre du haut d'une page de Meloflow (sans FlouHaut : le flou sous l'heure est
+ * celui d'iOS, comme sur l'accueil du Cairn, choix d'Alexis du 17 décembre 2026), comme dans le Cairn : sans fond (boutons flottants), titre en capsule centrale,
  * chevron retour à gauche (sur l'accueil, chevron vers le Cairn seulement si
  * Meloflow a été ouvert depuis le Cairn ; `onBack` le remplace), trois points s'il y a des actions, puis le bouton
  * à l'initiale du compte (sauf `sansCompte`, sur la page Compte). Nommée pour les
@@ -20,7 +20,6 @@ const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) =>
 
   return (
     <>
-    <FlouHaut />
     <AppHeader
       titre={titre}
       onBack={onBack ?? versCairn}
