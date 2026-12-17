@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
-import { radius, space } from '../styles/tokens'
+import { space } from '../styles/tokens'
 import Page from '../ui/Page'
-import Carte from '../ui/Carte'
-import LigneSaisie from '../ui/LigneSaisie'
-import Pastille from '../ui/Pastille'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import BarreAttente from '../ui/BarreAttente'
 import { useAction } from '../ui/useAction'
@@ -14,12 +11,14 @@ import { useAuRetour } from '../ui/useAuRetour'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
 import Boite from '../ui/Boite'
-import Texte from '../ui/Texte'
 import EnTete from './EnTete'
 import { carteConnexion, lireRetourSpotify } from './connexion'
 import { connecterSpotify, deconnecterSpotify, lireAccueil, reprendreConnexion } from './spotify'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import Collecte from './Collecte'
+import Stats from './Stats'
+import { aujourdhuiParis } from './stats'
+import { chargerStats, memoriserPeriode, periodeMemorisee } from './statsCharge'
 import { lireCollecte, synchroniser } from './collecteApi'
 
 // La carte d'attente annule l'écart de la colonne : son propre écart s'ouvre et se
@@ -35,26 +34,11 @@ if (retourSpotify) {
   window.history.replaceState(window.history.state, '', `${pathname}${retourSpotify.search}${hash}`)
 }
 
-/** Photo du profil Spotify en rond de 32 px, ou l'initiale du nom. */
-const Avatar = ({ profil }) => (
-  <Boite
-    aria-hidden="true"
-    sx={{
-      width: '32px', height: '32px', flexShrink: 0, borderRadius: radius.pill, overflow: 'hidden',
-      bgcolor: 'chip', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    }}
-  >
-    {profil?.image
-      ? <Boite component="img" src={profil.image} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-      : <Texte variant="secondaire" sx={{ fontWeight: 700 }}>{profil?.nom?.[0]?.toUpperCase() ?? '?'}</Texte>}
-  </Boite>
-)
-
 /**
  * Accueil de Meloflow : l'état de la connexion Spotify. Sans compte relié, expiré ou
- * refusé : une carte avec l'action qui débloque. Connecté : le profil (sa feuille pour
- * déconnecter), puis la collecte (lot M1). Les statistiques et la playlist du mois
- * viendront ici.
+ * refusé : une carte avec l'action qui débloque. Connecté : les statistiques (lot M2,
+ * variante A), puis l'état de la collecte. Les trois points portent la mise à jour,
+ * l'import et le compte Spotify (feuille pour déconnecter).
  */
 const Accueil = () => {
   const [chargement, setChargement] = useState(() => ({ status: 'loading', essai: 0, lecture: reprendreConnexion() }))
@@ -62,6 +46,9 @@ const Accueil = () => {
   const [feuille, setFeuille] = useState(null) // 'compte' | 'confirmation' | null
   const { afficher } = useMessage()
   const navigate = useAppNavigate()
+  const [periode, setPeriode] = useState(periodeMemorisee)
+  const [statsEnCours, setStatsEnCours] = useState(false)
+  const lectureStats = useRef(0)
 
   const connexion = useAction({
     attente: 'Connexion à Spotify',
@@ -90,13 +77,13 @@ const Accueil = () => {
     if (chargement.status !== 'loading') return undefined
     let annule = false
     const lecture = chargement.lecture ?? lireAccueil()
-    lecture.then(({ statut, collecte, erreur }) => {
+    lecture.then(({ statut, collecte, stats, erreur }) => {
       if (annule) return
       if (erreur) {
         console.error('[meloflow] connexion :', erreur)
         setChargement((c) => ({ ...c, status: 'error', lecture: null }))
       } else {
-        setChargement((c) => ({ ...c, status: 'ready', statut, collecte, lecture: null }))
+        setChargement((c) => ({ ...c, status: 'ready', statut, collecte, stats, lecture: null }))
       }
     })
     return () => { annule = true }
@@ -105,9 +92,11 @@ const Accueil = () => {
   // Retour au premier plan : après l'autorisation dans une feuille Safari (app installée),
   // l'état est relu sans barre ; un échec garde ce qui est affiché.
   useAuRetour(async () => {
-    const { statut, collecte, erreur } = await lireAccueil()
+    const { statut, collecte, stats, erreur } = await lireAccueil()
     if (erreur) return
-    setChargement((c) => (c.status === 'ready' ? { ...c, statut, collecte: collecte ?? c.collecte } : c))
+    setChargement((c) => (c.status === 'ready'
+      ? { ...c, statut, collecte: collecte ?? c.collecte, stats: stats ?? c.stats }
+      : c))
   }, { desactive: chargement.status !== 'ready' || connexion.enCours || deconnexion.enCours || miseAJour.enCours })
 
   const relire = () => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1, lecture: null }))
@@ -147,8 +136,21 @@ const Accueil = () => {
     if (ok) setChargement((c) => ({ ...c, statut: { etat: 'absente', profil: null } }))
   }
 
-  // Collecte tout de suite, puis relit les chiffres (même si elle a échoué : l'erreur
-  // est enregistrée avec eux).
+  // Statistiques d'une autre période : l'ancienne reste affichée, estompée, jusqu'à
+  // la réponse ; seule la dernière demande compte.
+  const changerPeriode = async (p) => {
+    setPeriode(p)
+    memoriserPeriode(p)
+    const numero = ++lectureStats.current
+    setStatsEnCours(true)
+    const stats = await chargerStats(p)
+    if (numero !== lectureStats.current) return
+    setStatsEnCours(false)
+    setChargement((c) => ({ ...c, stats }))
+  }
+
+  // Collecte tout de suite, puis relit l'état et les statistiques (même si elle a
+  // échoué : l'erreur est enregistrée avec l'état).
   const mettreAJour = async () => {
     await miseAJour.lancer(synchroniser)
     try {
@@ -157,6 +159,7 @@ const Accueil = () => {
     } catch (err) {
       console.error('[meloflow] collecte :', err)
     }
+    await changerPeriode(periode)
   }
 
   return (
@@ -167,6 +170,7 @@ const Accueil = () => {
         actions={carte ? undefined : [
           { label: 'Mettre à jour maintenant', onClick: mettreAJour, disabled: occupe },
           { label: 'Importer ton historique', onClick: () => navigate('/import', { direction: 'forward' }), disabled: occupe },
+          { label: `Compte Spotify · ${nom}`, onClick: () => setFeuille('compte'), disabled: occupe },
         ]}
       />
       <BarreAttente place="carte" {...connexion.barre} sx={ATTENTE_SX} />
@@ -186,18 +190,16 @@ const Accueil = () => {
         />
       ) : (
         <>
-          <Carte sansMarge>
-            <LigneSaisie
-              type="choix"
-              libelle={nom}
-              libelleFort
-              gauche={<Avatar profil={profil} />}
-              droite={<Pastille variante="pleine">Connecté</Pastille>}
-              disabled={occupe}
-              onClick={() => setFeuille('compte')}
-              sx={{ minHeight: '56px' }}
-            />
-          </Carte>
+          <Stats
+            stats={chargement.stats}
+            periode={periode}
+            aujourdhui={aujourdhuiParis()}
+            premiere={chargement.stats?.premiere ?? null}
+            onPeriode={changerPeriode}
+            onToutVoir={(quoi) => navigate(`/tops/${quoi}`, { direction: 'forward' })}
+            enCours={statsEnCours}
+            onReessayer={() => changerPeriode(periode)}
+          />
           <Collecte collecte={chargement.collecte} />
         </>
       )}

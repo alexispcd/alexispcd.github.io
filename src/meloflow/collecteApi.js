@@ -38,3 +38,10 @@ export const synchroniser = async () => {
 
 /** Envoie un paquet d'écoutes de l'export : { recues, ajoutees }. */
 export const importerPaquet = (ecoutes) => callFunction(FONCTION, { action: 'importer', ecoutes })
+
+/** Statistiques d'une période ({ type, debut }), lues par meloflow_stats : réponse brute. */
+export const lireStatsBrutes = async ({ type, debut }) => {
+  const { data, error } = await supabase.rpc('meloflow_stats', { p_type: type, p_debut: debut })
+  if (error) throw error
+  return data
+}

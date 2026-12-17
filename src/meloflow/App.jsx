@@ -14,6 +14,7 @@ import Accueil from './Accueil'
 import { prechargerConnexion } from './spotify'
 import ComptePage from './ComptePage'
 import Import from './Import'
+import Tops from './Tops'
 import { CompteCtx } from '../lib/compteCtx'
 import { HAUTEUR_ECRAN } from '../lib/hauteurEcran'
 import StylesGlobaux from '../ui/StylesGlobaux'
@@ -48,6 +49,7 @@ const router = createHashRouter([{
     { path: '/', element: <Accueil /> },
     { path: '/compte', element: <ComptePage /> },
     { path: '/import', element: <Import /> },
+    { path: '/tops/:quoi', element: <Tops /> },
   ],
 }])
 
