@@ -1,5 +1,6 @@
 // Lecture des réponses de l'API Spotify et des écoutes importées, pour l'Edge
 // Function meloflow (lot M1). Module pur, testé : aucune requête ici.
+import criteres from "./criteres.json" with { type: "json" }
 
 /** Ligne de meloflow_tracks. */
 export interface Titre {
@@ -302,61 +303,20 @@ export const lireVolumeDeezer = (brut: unknown): number | null => {
     : null
 }
 
-/** Nom comparable : minuscules, sans accent ni ponctuation. */
-export const nomComparable = (nom: string): string =>
-  nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")
-
-const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-/**
- * MBID de l'artiste dans une réponse MusicBrainz (GET /isrc/XXX?inc=artist-credits) :
- * le crédit dont le nom correspond à `nom`, dans le premier enregistrement qui en a
- * un. null si aucun ne correspond (on ne devine pas).
- */
-export const lireArtisteMB = (brut: unknown, nom: string): string | null => {
-  const cible = nomComparable(nom)
-  if (!cible) return null
-  const enregistrements = (brut as { recordings?: unknown } | null)?.recordings
-  if (!Array.isArray(enregistrements)) return null
-  for (const e of enregistrements) {
-    const credits = (e as { "artist-credit"?: unknown })?.["artist-credit"]
-    if (!Array.isArray(credits)) continue
-    for (const c of credits) {
-      const artiste = (c as { name?: unknown; artist?: { id?: unknown; name?: unknown } })
-      const noms = [artiste?.name, artiste?.artist?.name].filter((n): n is string => typeof n === "string")
-      const id = artiste?.artist?.id
-      if (typeof id === "string" && MBID.test(id) && noms.some((n) => nomComparable(n) === cible)) return id
-    }
-  }
-  return null
-}
-
-/**
- * Genres d'un artiste MusicBrainz (GET /artist/MBID?inc=genres) : les plus votés
- * d'abord, 6 au plus, en minuscules.
- */
-export const lireGenresMB = (brut: unknown): string[] => {
-  const genres = (brut as { genres?: unknown } | null)?.genres
-  if (!Array.isArray(genres)) return []
-  const tries = genres
-    .filter((g): g is { name: string; count?: number } => typeof g?.name === "string")
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.name.localeCompare(b.name))
-  return lireGenres(tries.map((g) => g.name)).slice(0, 6)
-}
-
 // ── Playlists par mood ───────────────────────────────────────────────────────
 
-/** Moods de Meloflow et leur nom sur Spotify. */
-export const MOODS: Record<string, string> = {
-  calme: "Calme",
-  pose: "Posé",
-  energique: "Énergique",
-  afond: "À fond",
-  nuit: "Nuit",
-  love: "Love",
-  oldschool: "Old school",
-  surmesure: "Sur mesure",
-}
+/**
+ * Playlists de mood (maquette du 18 décembre 2026) et leur nom sur Spotify : un
+ * mood (« melancolique »), un moment (« moment-nuit ») ou « surmesure ».
+ */
+export const MOODS: Record<string, string> = Object.fromEntries([
+  ...(criteres.moods as { id: string; nom: string }[]).map((m) => [m.id, m.nom]),
+  ...(criteres.moments as { id: string; nom: string }[]).map((m) => [`moment-${m.id}`, m.nom]),
+  ["surmesure", "Sur mesure"],
+])
+
+const MOODS_IDS = new Set((criteres.moods as { id: string }[]).map((m) => m.id))
+const MOMENTS_IDS = new Set((criteres.moments as { id: string }[]).map((m) => m.id))
 
 export interface DemandeMood {
   mood: string
@@ -371,7 +331,7 @@ const borne = (v: unknown): number | null =>
 
 /**
  * Demande de création d'une playlist de mood : { mood, titres: [ids], pochettes?,
- * reglages?, image? }. Mêmes règles que la playlist du mois pour les titres, les
+ * reglages? (energie, taille, ordre, moods, moments), image? }. Mêmes règles que la playlist du mois pour les titres, les
  * pochettes et l'image. -> null si la demande est invalide.
  */
 export const validerPlaylistMood = (brut: Record<string, unknown>): DemandeMood | null => {
@@ -385,12 +345,10 @@ export const validerPlaylistMood = (brut: Record<string, unknown>): DemandeMood 
     const [a, b] = r.energie.map(borne)
     if (a !== null && b !== null && a <= b) reglages.energie = [a, b]
   }
-  if (r.source === "tout" || r.source === "likes" || r.source === "recent") reglages.source = r.source
   if (typeof r.taille === "number" && [20, 40, 60].includes(r.taille)) reglages.taille = r.taille
   if (r.ordre === "montee" || r.ordre === "melange") reglages.ordre = r.ordre
-  if (Array.isArray(r.genres)) {
-    reglages.genres = r.genres.filter((g): g is string => typeof g === "string" && g.length > 0 && g.length <= 60).slice(0, 10)
-  }
+  if (Array.isArray(r.moods)) reglages.moods = [...new Set(r.moods.filter((m): m is string => typeof m === "string" && MOODS_IDS.has(m)))]
+  if (Array.isArray(r.moments)) reglages.moments = [...new Set(r.moments.filter((m): m is string => typeof m === "string" && MOMENTS_IDS.has(m)))]
   return { mood, titres: base.titres, pochettes: base.pochettes, reglages, image: base.image }
 }
 

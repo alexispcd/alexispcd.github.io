@@ -13,7 +13,7 @@ import Mosaique from './Mosaique'
 import CartesMoods from './CartesMoods'
 import { adresseDuMois, etatPlaylist } from './playlist'
 import { aujourdhuiParis, libellePeriode } from './stats'
-import { moodDe } from './moods'
+import { entreeDe } from './criteres'
 
 const ligneSx = {
   display: 'flex', alignItems: 'center', gap: space[12], minHeight: '64px', px: space[16], py: space[8],
@@ -22,16 +22,16 @@ const ligneSx = {
   ...appuiLigne,
 }
 
-/** « Mood · 40 titres · mis à jour le 17 déc. » */
+/** « 40 titres, mise à jour le 17 déc. » */
 const etatMood = (p) => {
   const n = p.titres?.length ?? 0
   const le = p.maj_le ? new Date(p.maj_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : null
-  return `Mood · ${n} titre${n > 1 ? 's' : ''}${le ? ` · mise à jour le ${le}` : ''}`
+  return `${n} titre${n > 1 ? 's' : ''}${le ? `, mise à jour le ${le}` : ''}`
 }
 
 /**
  * Onglet Playlists (lot M3, choix d'Alexis du 17 décembre 2026) : la playlist du
- * mois en cours en tête, les moods (maquette du 17 décembre 2026), puis les
+ * mois en cours en tête, les moods et moments (maquette du 18 décembre 2026), puis les
  * playlists déjà créées : moods d'abord, puis les mois du plus récent au plus
  * ancien. Chacune ouvre son créateur.
  */
@@ -48,7 +48,7 @@ const OngletPlaylists = () => {
         const liste = playlists ?? []
         const duMois = liste.find((p) => p.mois === mois) ?? null
         const passees = liste.filter((p) => p.mois !== mois)
-        const deMood = (moods ?? []).filter((p) => moodDe(p.mood))
+        const deMood = (moods ?? []).filter((p) => entreeDe(p.mood))
         return (
           <>
             <Carte sx={{ gap: space[16] }}>
@@ -80,7 +80,7 @@ const OngletPlaylists = () => {
                   <Appuyable key={p.mood} onClick={() => ouvrirMood(p.mood)} sx={ligneSx}>
                     <Mosaique images={p.pochettes ?? []} taille={44} />
                     <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                      <Texte variant="corps-fort" noWrap>{moodDe(p.mood).nom}</Texte>
+                      <Texte variant="corps-fort" noWrap>{entreeDe(p.mood).nom}</Texte>
                       <Texte variant="secondaire" sx={{ color: 'muted' }}>{etatMood(p)}</Texte>
                     </Boite>
                     <Boite component="span" sx={{ display: 'flex', color: 'muted' }}><ChevronDroit taille={16} /></Boite>

@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react'
+import { useAppNavigate } from '../hooks/useAppNavigate'
+import { space } from '../styles/tokens'
+import Carte from '../ui/Carte'
+import Appuyable from '../ui/Appuyable'
+import { appuiLigne } from '../ui/appui'
+import Boite from '../ui/Boite'
+import Texte from '../ui/Texte'
+import { Pochette } from './Stats'
+import { aVerifier, nomsArtistes } from './moods'
+
+/** Lignes montrées d'abord, puis par paquets en approchant du bas. */
+const PAQUET = 60
+
+const ligneSx = {
+  display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8], minHeight: '60px',
+  width: '100%', textAlign: 'left', justifyContent: 'flex-start',
+  '& + &': { borderTop: '1px solid var(--line)' },
+  ...appuiLigne,
+}
+
+/**
+ * Ligne d'un titre : pochette, nom, artiste, et un point à droite si le titre
+ * est à vérifier (confiance du modèle basse). Toucher ouvre sa fiche.
+ */
+const LigneTitre = ({ titre, onClick }) => {
+  const verifier = aVerifier(titre)
+  return (
+    <Appuyable onClick={onClick} aria-label={verifier ? `${titre.nom}, à vérifier` : undefined} sx={ligneSx}>
+      <Pochette image={titre.image} taille={42} />
+      <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <Texte variant="corps-fort" noWrap>{titre.nom}</Texte>
+        <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
+      </Boite>
+      {verifier && <Boite aria-hidden sx={{ width: '7px', height: '7px', borderRadius: '50%', bgcolor: 'ink', flexShrink: 0 }} />}
+    </Appuyable>
+  )
+}
+
+/**
+ * Liste de titres dans une carte, montrée par paquets de 60 : le suivant arrive
+ * quand le bas de la liste approche de l'écran.
+ */
+const ListeTitres = ({ titres }) => {
+  const navigate = useAppNavigate()
+  const [limite, setLimite] = useState(PAQUET)
+  const temoin = useRef(null)
+  const reste = titres.length > limite
+
+  useEffect(() => {
+    if (!reste || !temoin.current) return undefined
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setLimite((l) => l + PAQUET)
+    }, { rootMargin: '600px' })
+    obs.observe(temoin.current)
+    return () => obs.disconnect()
+  }, [reste, limite])
+
+  if (titres.length === 0) return null
+  return (
+    <>
+      <Carte sansMarge>
+        {titres.slice(0, limite).map((t) => (
+          <LigneTitre key={t.id} titre={t} onClick={() => navigate(`/titre/${t.id}`, { direction: 'forward' })} />
+        ))}
+      </Carte>
+      {reste && <Boite ref={temoin} sx={{ height: '1px' }} />}
+    </>
+  )
+}
+
+export default ListeTitres

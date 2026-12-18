@@ -16,6 +16,9 @@ import Import from './Import'
 import Tops from './Tops'
 import OngletPlaylists from './OngletPlaylists'
 import OngletStats from './OngletStats'
+import OngletTitres from './OngletTitres'
+import TitresVerifier from './TitresVerifier'
+import FicheTitre from './FicheTitre'
 import OngletReglages from './OngletReglages'
 import PlaylistMois from './PlaylistMois'
 import PlaylistMood from './PlaylistMood'
@@ -46,7 +49,7 @@ if (retourSpotify) {
 /**
  * Racine : état partagé lu une fois (repris de l'ouverture), relu sans barre au
  * retour au premier plan (après l'autorisation dans une feuille Safari, app
- * installée), barre d'onglets sur les trois onglets seulement.
+ * installée), barre d'onglets sur les quatre onglets seulement.
  */
 const Racine = () => {
   const { pathname } = useLocation()
@@ -91,6 +94,9 @@ const router = createHashRouter([{
   errorElement: <Erreur />,
   children: [
     { path: '/', element: <OngletPlaylists /> },
+    { path: '/titres', element: <OngletTitres /> },
+    { path: '/titres/verifier', element: <TitresVerifier /> },
+    { path: '/titre/:id', element: <FicheTitre /> },
     { path: '/stats', element: <OngletStats /> },
     { path: '/reglages', element: <OngletReglages /> },
     { path: '/playlist/:mois?', element: <PlaylistMois /> },

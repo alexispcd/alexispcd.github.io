@@ -1,89 +1,100 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  avecEnergie, compteMood, energieBrute, genresProposes, lireReserve, nomPlaylistMood, phraseEnergie, resumeMood,
-  selectionner, sousLigneMood, titresDuMood, REGLAGES_DEFAUT,
+  aVerifier, avecClasse, comptes, listeTitres, lireReserve, moodsTries, nomPlaylistMood, reglagesDeDepart,
+  resumeMood, selectionner, titresFiltres, REGLAGES_DEFAUT,
 } from './moods.js'
+import { entreeDe, MOODS } from './criteres.js'
 
-const t = (id, extra = {}) => ({
+const t = (id, classe, extra = {}) => ({
   id, nom: id, artistes: [{ id: `ar-${extra.artiste ?? id}`, nom: extra.artiste ?? id }], image: `img-${id}`,
-  duree_ms: 180000, bpm: null, volume: -9, genres: [], annee: 2020, like: false, n: 1, nuit: 0, recent: 1, ...extra,
+  duree_ms: 180000, annee: 2020, like: false, n: 1,
+  classe: classe === null ? null : { energie: 50, moods: ['chill'], moments: [], genres: ['rap-fr'], confiance: 0.8, connu: true, perso: false, ...classe },
+  ...extra,
 })
 
 const reserve = (titres) => lireReserve({ titres })
 
-test('lireReserve : champs lus, valeurs absentes à null, ligne sans id écartée', () => {
-  const [a] = lireReserve({ titres: [{ id: 'a', bpm: 0, volume: null, genres: ['rap', 3] }, { nom: 'x' }] })
-  assert.equal(a.bpm, null)
-  assert.equal(a.volume, null)
-  assert.deepEqual(a.genres, ['rap'])
-  assert.equal(a.like, false)
+test('lireReserve : classement lu, illisible ou absent à null', () => {
+  const [a, b, c] = lireReserve({ titres: [
+    t('a', { energie: 70, moods: ['egotrip', 3], moments: ['route'] }),
+    t('b', { moods: [] }),
+    t('c', null),
+    { nom: 'sans id' },
+  ] })
+  assert.deepEqual(a.classe, { energie: 70, moods: ['egotrip'], moments: ['route'], genres: ['rap-fr'], confiance: 0.8, connu: true, perso: false })
+  assert.equal(b.classe, null)
+  assert.equal(c.classe, null)
   assert.equal(lireReserve(null), null)
 })
 
-test('energieBrute : volume fort plus énergique, genre doux tire vers le bas, rien sans mesure', () => {
-  const fort = energieBrute({ volume: -6, bpm: null, genres: [] })
-  const doux = energieBrute({ volume: -13, bpm: null, genres: [] })
-  assert.ok(fort > doux)
-  assert.ok(energieBrute({ volume: -9, genres: ['french r&b'] }) < energieBrute({ volume: -9, genres: [] }))
-  assert.ok(energieBrute({ volume: -9, genres: ['drill'] }) > energieBrute({ volume: -9, genres: [] }))
-  assert.equal(energieBrute({ volume: null, bpm: null, genres: ['drill'] }), null)
-  assert.ok(energieBrute({ volume: null, bpm: 150, genres: [] }) > 0.8)
+test('aVerifier : confiance basse du modèle, sauf modifié ou validé', () => {
+  const [bas, haut, perso, rien] = reserve([
+    t('a', { confiance: 0.3 }), t('b', { confiance: 0.5 }), t('c', { confiance: 0.2, perso: true }), t('d', null),
+  ])
+  assert.deepEqual([bas, haut, perso, rien].map(aVerifier), [true, false, false, false])
 })
 
-test('avecEnergie : rang de 0 à 100 dans la bibliothèque, null sans mesure', () => {
-  const titres = avecEnergie(reserve([t('a', { volume: -13 }), t('b', { volume: -9 }), t('c', { volume: -5 }), t('d', { volume: null })]))
-  const e = Object.fromEntries(titres.map((x) => [x.id, x.energie]))
-  assert.deepEqual(e, { a: 0, b: 50, c: 100, d: null })
+test('listeTitres : recherche sans accent sur titre et artiste, plus écoutés d\'abord', () => {
+  const titres = reserve([
+    t('Élan', {}, { n: 1 }), t('Autre', {}, { artiste: 'Hamza', n: 9 }), t('Rien', {}, { n: 5 }),
+  ])
+  assert.deepEqual(listeTitres(titres).map((x) => x.id), ['Autre', 'Rien', 'Élan'])
+  assert.deepEqual(listeTitres(titres, 'elan').map((x) => x.id), ['Élan'])
+  assert.deepEqual(listeTitres(titres, ' HAMZA ').map((x) => x.id), ['Autre'])
 })
 
-test('titresDuMood : ambiances Nuit, Love, Old school et plage d\'énergie', () => {
-  const titres = avecEnergie(reserve([
-    t('nuit', { nuit: 3, n: 5, volume: -12 }),
-    t('jour', { nuit: 1, n: 5, volume: -11 }),
-    t('rnb', { genres: ['french r&b'], volume: -10 }),
-    t('vieux', { annee: 2004, volume: -8 }),
-    t('fort', { volume: -5 }),
-  ]))
-  const ids = (mood, energie = [0, 100]) => titresDuMood(titres, mood, { energie, source: 'tout' }).map((x) => x.id)
-  assert.deepEqual(ids('nuit'), ['nuit'])
-  assert.deepEqual(ids('love'), ['rnb'])
-  assert.deepEqual(ids('oldschool'), ['vieux'])
-  assert.deepEqual(ids('afond', [75, 100]), ['vieux', 'fort'])
-  assert.deepEqual(ids('calme', [0, 25]), ['nuit', 'jour'])
+test('comptes et moodsTries : les plus présents d\'abord', () => {
+  const titres = reserve([t('a', { moods: ['sombre'] }), t('b', { moods: ['sombre', 'chill'], moments: ['nuit'] }), t('c', null)])
+  const { moods, moments } = comptes(titres)
+  assert.equal(moods.get('sombre'), 2)
+  assert.equal(moments.get('nuit'), 1)
+  const tries = moodsTries(titres)
+  assert.deepEqual(tries.slice(0, 2).map((m) => m.id), ['sombre', 'chill'])
+  assert.equal(tries.length, MOODS.length)
+  assert.equal(moodsTries(null), MOODS)
 })
 
-test('titresDuMood : source Likes et 6 derniers mois', () => {
-  const titres = avecEnergie(reserve([t('a', { like: true, recent: 0 }), t('b', { recent: 2 })]))
-  assert.deepEqual(titresDuMood(titres, 'surmesure', { energie: [0, 100], source: 'likes' }).map((x) => x.id), ['a'])
-  assert.deepEqual(titresDuMood(titres, 'surmesure', { energie: [0, 100], source: 'recent' }).map((x) => x.id), ['b'])
+test('entreeDe et reglagesDeDepart : mood, moment, sur mesure', () => {
+  assert.deepEqual(reglagesDeDepart('melancolique'), { ...REGLAGES_DEFAUT, moods: ['melancolique'], moments: [] })
+  assert.deepEqual(reglagesDeDepart('moment-nuit'), { ...REGLAGES_DEFAUT, moods: [], moments: ['nuit'] })
+  assert.deepEqual(reglagesDeDepart('surmesure'), { ...REGLAGES_DEFAUT, moods: [], moments: [] })
+  assert.equal(entreeDe('calme'), null)
+  assert.equal(entreeDe('moment-lune'), null)
 })
 
-test('selectionner : taille, 2 par artiste, retirés, ordre Montée, genres', () => {
-  const titres = avecEnergie(reserve([
-    t('a1', { artiste: 'A', volume: -6, n: 9 }), t('a2', { artiste: 'A', volume: -7, n: 8 }), t('a3', { artiste: 'A', volume: -8, n: 7 }),
-    t('b1', { artiste: 'B', volume: -12, n: 5, genres: ['drill'] }), t('c1', { artiste: 'C', volume: -10, n: 4 }),
-  ]))
-  const choix = selectionner(titres, 'surmesure', { ...REGLAGES_DEFAUT, energie: [0, 100], taille: 4 })
-  assert.equal(choix.length, 4)
-  assert.ok(!choix.some((x) => x.id === 'a3'))
-  const energies = choix.map((x) => x.energie)
-  assert.deepEqual(energies, [...energies].sort((x, y) => x - y))
-  const sans = selectionner(titres, 'surmesure', { ...REGLAGES_DEFAUT, energie: [0, 100], taille: 10 }, { retires: ['b1'] })
-  assert.ok(!sans.some((x) => x.id === 'b1'))
-  const drill = selectionner(titres, 'surmesure', { ...REGLAGES_DEFAUT, energie: [0, 100], taille: 10, genres: ['drill'] })
-  assert.deepEqual(drill.map((x) => x.id), ['b1'])
-  const melange = selectionner(titres, 'surmesure', { ...REGLAGES_DEFAUT, energie: [0, 100], taille: 10, ordre: 'melange' }, { graine: 3 })
-  assert.equal(melange.length, 4)
+test('titresFiltres : un des moods, un des moments, plage d\'énergie, titres classés seulement', () => {
+  const titres = reserve([
+    t('a', { moods: ['sombre'], moments: ['nuit'], energie: 30 }),
+    t('b', { moods: ['chill'], moments: ['nuit'], energie: 80 }),
+    t('c', { moods: ['sombre'], moments: [], energie: 60 }),
+    t('d', null),
+  ])
+  const ids = (r) => titresFiltres(titres, r).map((x) => x.id)
+  assert.deepEqual(ids({}), ['a', 'b', 'c'])
+  assert.deepEqual(ids({ moods: ['sombre', 'chill'], moments: ['nuit'] }), ['a', 'b'])
+  assert.deepEqual(ids({ moods: ['sombre'], energie: [50, 100] }), ['c'])
 })
 
-test('textes', () => {
-  assert.equal(nomPlaylistMood('afond'), 'Meloflow · À fond')
-  assert.equal(phraseEnergie(1, 0), '1 titre dans cette sélection.')
-  assert.equal(phraseEnergie(12, 3), '12 titres dans cette sélection, dont 3 sans énergie connue.')
-  const [a] = reserve([t('a', { bpm: 128.4 })])
-  assert.equal(sousLigneMood(a), 'a · 128 BPM')
-  assert.match(resumeMood([a, a]), /^2 titres · /)
-  assert.equal(compteMood(null, 'calme'), null)
-  assert.deepEqual(genresProposes(reserve([t('a', { genres: ['rap', 'drill'] }), t('b', { genres: ['rap'] })])), ['rap', 'drill'])
+test('selectionner : taille, 2 par artiste, retirés, ordre Montée', () => {
+  const titres = reserve([
+    t('a', { energie: 90 }, { artiste: 'X', n: 9 }),
+    t('b', { energie: 10 }, { artiste: 'X', n: 8 }),
+    t('c', { energie: 50 }, { artiste: 'X', n: 0 }),
+    t('d', { energie: 30 }, { n: 3 }),
+  ])
+  const r = { ...REGLAGES_DEFAUT, moods: [], moments: [], taille: 3 }
+  assert.deepEqual(selectionner(titres, r).map((x) => x.id).sort(), ['a', 'b', 'd'])
+  assert.deepEqual(selectionner(titres, r).map((x) => x.id), ['b', 'd', 'a'])
+  assert.ok(!selectionner(titres, r, { retires: ['a'] }).some((x) => x.id === 'a'))
+  assert.equal(selectionner(titres, { ...r, ordre: 'melange' }).length, 3)
+})
+
+test('textes et mise à jour', () => {
+  assert.equal(nomPlaylistMood('moment-maison'), 'Meloflow · Chill à la maison')
+  assert.equal(resumeMood([{ dureeMs: 3600000 }, { dureeMs: 1800000 }]), '2 titres, 1 h 30')
+  const titres = reserve([t('a', {}), t('b', {})])
+  const classe = { ...titres[0].classe, perso: true }
+  assert.equal(avecClasse(titres, 'a', classe)[0].classe.perso, true)
+  assert.equal(avecClasse(titres, 'a', classe)[1], titres[1])
 })

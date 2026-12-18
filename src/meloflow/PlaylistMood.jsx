@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
-import { radius, space } from '../styles/tokens'
+import { space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
 import Bouton from '../ui/Bouton'
@@ -13,40 +13,38 @@ import BarreAttente from '../ui/BarreAttente'
 import BoutonIcone from '../ui/BoutonIcone'
 import ControleSegmente from '../ui/ControleSegmente'
 import Curseur from '../ui/Curseur'
-import PastilleACocher from '../ui/PastilleACocher'
 import Appuyable from '../ui/Appuyable'
 import { Croix, LienExterne } from '../ui/Icones'
 import { useAction } from '../ui/useAction'
-import { useFinAttente } from '../ui/useFinAttente'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import EnTete from './EnTete'
-import Mosaique from './Mosaique'
 import { Pochette } from './Stats'
+import EchecTitres from './EchecTitres'
+import ChoixCriteres from './ChoixCriteres'
+import { useReserve } from './useReserve'
 import { creerPlaylistMood, lireMoods } from './collecteApi'
-import { chargerReserve, majMagasin, useMagasin } from './magasin'
+import { majMagasin, useMagasin } from './magasin'
 import { dessinerPochette } from './pochette'
 import { lienSpotify } from './playlist'
-import { nomGenre } from './stats'
+import { MOMENTS, entreeDe } from './criteres'
 import {
-  PALIERS, REGLAGES_DEFAUT, genresProposes, moodDe, nomPlaylistMood, phraseEnergie, pochettesDe, resumeMood,
-  selectionner, sousLigneMood, titresDuMood,
+  comptes, moodsTries, nomEntree, nomsArtistes, pochettesDe, reglagesDeDepart, resumeMood, selectionner,
 } from './moods'
 
-const SOURCES = [{ valeur: 'tout', libelle: 'Tout' }, { valeur: 'likes', libelle: 'Likes' }, { valeur: 'recent', libelle: '6 derniers mois' }]
 const TAILLES = [{ valeur: 20, libelle: '20' }, { valeur: 40, libelle: '40' }, { valeur: 60, libelle: '60' }]
 const ORDRES = [{ valeur: 'montee', libelle: 'Montée' }, { valeur: 'melange', libelle: 'Mélangé' }]
 
-const cleReglages = (id) => `meloflow-reglages-mood-${id}`
+const cleReglages = (id) => `meloflow-reglages-mood2-${id}`
 
-/** Réglages d'un mood : gardés sur l'appareil, sinon ceux de sa playlist, sinon par défaut. */
-const reglagesDe = (mood, existante) => {
-  const defaut = { ...REGLAGES_DEFAUT, energie: mood.energie }
+/** Réglages d'une entrée : gardés sur l'appareil, sinon ceux de sa playlist, sinon de départ. */
+const reglagesDe = (id, existante) => {
+  const defaut = reglagesDeDepart(id)
   try {
-    const lus = JSON.parse(localStorage.getItem(cleReglages(mood.id)) ?? 'null')
+    const lus = JSON.parse(localStorage.getItem(cleReglages(id)) ?? 'null')
     if (lus && typeof lus === 'object') return { ...defaut, ...lus }
   } catch {
-    // Stockage illisible : réglages de la playlist ou par défaut.
+    // Stockage illisible : réglages de la playlist ou de départ.
   }
   return existante?.reglages ? { ...defaut, ...existante.reglages } : defaut
 }
@@ -64,51 +62,30 @@ const ligneSx = {
   '& + &': { borderTop: '1px solid var(--line)' },
 }
 
-const blocSx = { ...ligneSx, flexDirection: 'column', alignItems: 'stretch', gap: space[8], py: space[12] }
-
-/** Jauge de l'énergie d'un titre (rang de 0 à 100), vide sans énergie connue. */
-const Jauge = ({ energie }) => (
-  <Boite
-    aria-label={energie == null ? 'Énergie inconnue' : `Énergie ${energie} sur 100`}
-    sx={{ width: '44px', height: '6px', borderRadius: radius.pill, bgcolor: 'track', position: 'relative', flexShrink: 0 }}
-  >
-    {energie != null && (
-      <Boite sx={{ position: 'absolute', inset: 0, width: `${Math.max(energie, 6)}%`, borderRadius: radius.pill, bgcolor: 'ink' }} />
-    )}
-  </Boite>
-)
-
 /**
- * Créateur d'une playlist de mood (`#/mood/:id`, maquette validée le 17 décembre
- * 2026) : énergie (plage de rangs, curseur à deux poignées), source, genres,
- * taille et ordre, puis l'aperçu (une croix retire un titre, le suivant prend sa
- * place ; « Autre sélection » rebat les préférés) et « Créer sur Spotify » ou
- * « Mettre à jour sur Spotify ». Tout se calcule sur l'appareil (moods.js).
+ * Créateur d'une playlist de mood ou de moment (`#/mood/:id`, maquette validée le
+ * 18 décembre 2026, revue avec moins de pastilles) : moods et moments choisis en
+ * pastilles avec un « + » qui ouvre la liste (titre d'un des moods ; moments :
+ * « Tous » ou un des choisis), plage d'énergie, taille et ordre, puis l'aperçu (une croix
+ * retire un titre, le suivant prend sa place ; « Autre sélection » rebat les
+ * préférés) et « Créer sur Spotify » ou « Mettre à jour sur Spotify ». Seuls les
+ * titres classés entrent. Tout se calcule sur l'appareil (moods.js).
  */
 const PlaylistMoodPage = ({ id }) => {
-  const mood = moodDe(id)
+  const entree = entreeDe(id)
   const navigate = useAppNavigate()
   const location = useLocation()
-  const { reserve, moods } = useMagasin()
-  const existante = (moods ?? []).find((p) => p.mood === id) ?? null
-  const [reglages, setReglages] = useState(() => (mood ? reglagesDe(mood, existante) : REGLAGES_DEFAUT))
+  const { moods: playlists } = useMagasin()
+  const { reserve, attente, echec, relire } = useReserve()
+  const existante = (playlists ?? []).find((p) => p.mood === id) ?? null
+  const [reglages, setReglages] = useState(() => reglagesDe(id, existante))
   const [retires, setRetires] = useState([])
   const [graine, setGraine] = useState(0)
-  const [echec, setEchec] = useState(false)
-  const attente = useFinAttente(!reserve && !echec)
   const creation = useAction({
     attente: 'Création de ta playlist sur Spotify',
     duree: DUREES.playlistMeloflow,
     echec: 'Ta playlist n\'a pas pu être créée sur Spotify. Réessaie.',
   })
-
-  useEffect(() => {
-    if (reserve || echec) return
-    chargerReserve().catch((err) => {
-      console.error('[meloflow] réserve :', err)
-      setEchec(true)
-    })
-  }, [reserve, echec])
 
   const changer = (champs) => {
     const suivants = { ...reglages, ...champs }
@@ -116,21 +93,27 @@ const PlaylistMoodPage = ({ id }) => {
     garder(id, suivants)
   }
 
-  const duMood = useMemo(() => (reserve && mood ? titresDuMood(reserve, id, reglages) : []), [reserve, mood, id, reglages])
-  const genres = useMemo(() => genresProposes(duMood), [duMood])
-  const genresChoisis = useMemo(() => (reglages.genres ?? []).filter((g) => genres.includes(g)), [reglages.genres, genres])
+  // Moods et moments proposés : ceux qui ont des titres (les plus présents d'abord), et ceux déjà choisis.
+  const proposes = useMemo(() => {
+    if (!reserve) return { moods: [], moments: [] }
+    const c = comptes(reserve)
+    return {
+      moods: moodsTries(reserve).filter((m) => c.moods.has(m.id) || reglages.moods.includes(m.id)),
+      moments: MOMENTS.filter((m) => c.moments.has(m.id) || reglages.moments.includes(m.id)),
+    }
+  }, [reserve, reglages.moods, reglages.moments])
   const titres = useMemo(
-    () => (reserve && mood ? selectionner(reserve, id, { ...reglages, genres: genresChoisis }, { retires, graine }) : []),
-    [reserve, mood, id, reglages, genresChoisis, retires, graine],
+    () => (reserve ? selectionner(reserve, reglages, { retires, graine }) : []),
+    [reserve, reglages, retires, graine],
   )
 
   const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
 
-  if (!mood) {
+  if (!entree) {
     return (
       <Page>
-        <EnTete titre="Mood" onBack={retour} />
-        <CarteSysteme titre="Ce mood n'existe pas" phrase="Reviens aux playlists pour en choisir un." bouton="Retour" onClick={retour} />
+        <EnTete titre="Playlist" onBack={retour} />
+        <CarteSysteme titre="Cette playlist n'existe plus" phrase="Reviens aux playlists pour en choisir une." bouton="Retour" onClick={retour} />
       </Page>
     )
   }
@@ -138,7 +121,7 @@ const PlaylistMoodPage = ({ id }) => {
   if (attente.visible) {
     return (
       <>
-        <EnTete titre={mood.nom} onBack={retour} />
+        <EnTete titre={entree.nom} onBack={retour} />
         <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
           <BarreAttente place="page" duree={DUREES.reserveMeloflow} {...attente} />
         </Boite>
@@ -149,30 +132,20 @@ const PlaylistMoodPage = ({ id }) => {
   if (echec) {
     return (
       <Page>
-        <EnTete titre={mood.nom} onBack={retour} />
-        <CarteSysteme
-          titre="Tes titres n'ont pas pu être lus"
-          phrase="Vérifie ta connexion, puis réessaie."
-          bouton="Réessayer"
-          onClick={() => setEchec(false)}
-        />
+        <EnTete titre={entree.nom} onBack={retour} />
+        <EchecTitres onReessayer={relire} />
       </Page>
     )
   }
 
-  const basculerGenre = (g) => changer({
-    genres: genresChoisis.includes(g) ? genresChoisis.filter((x) => x !== g) : [...genresChoisis, g],
-  })
-  const sansEnergie = duMood.filter((t) => t.energie == null).length
   const vide = titres.length === 0
 
   const creer = async () => {
     if (creation.enCours || vide) return
     const pochettes = pochettesDe(titres)
-    const reglagesEnvoyes = { ...reglages, genres: genresChoisis }
     const { ok } = await creation.lancer(async () => {
-      const image = await dessinerPochette(pochettes, [mood.nom, 'Meloflow'])
-      return creerPlaylistMood({ mood: id, titres: titres.map((t) => t.id), pochettes, reglages: reglagesEnvoyes, image })
+      const image = await dessinerPochette(pochettes, [entree.nom, 'Meloflow'])
+      return creerPlaylistMood({ mood: id, titres: titres.map((t) => t.id), pochettes, reglages, image })
     })
     if (!ok) return
     lireMoods().then((liste) => majMagasin({ moods: liste }), (err) => console.error('[meloflow] moods :', err))
@@ -188,42 +161,30 @@ const PlaylistMoodPage = ({ id }) => {
         )}
       </BarreBas>
     )}>
-      <EnTete titre={mood.nom} onBack={retour} />
+      <EnTete titre={entree.nom} onBack={retour} />
+
+      <Carte sx={{ gap: space[8] }}>
+        <ChoixCriteres titre="Moods" options={proposes.moods} choisis={reglages.moods} onChange={(moods) => changer({ moods })} />
+        <Boite sx={{ pt: space[8] }}>
+          <ChoixCriteres titre="Moments" options={proposes.moments} choisis={reglages.moments} vide="Tous" onChange={(moments) => changer({ moments })} />
+        </Boite>
+        <Texte variant="corps-fort" sx={{ pt: space[8] }}>Énergie</Texte>
+        <Curseur
+          valeur={reglages.energie}
+          min={0}
+          max={100}
+          pas={5}
+          libelle="Énergie"
+          formater={(v) => `${v} sur 100`}
+          onChange={(energie) => changer({ energie })}
+        />
+        <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Texte variant="legende" sx={{ color: 'muted' }}>Calme</Texte>
+          <Texte variant="legende" sx={{ color: 'muted' }}>Intense</Texte>
+        </Boite>
+      </Carte>
 
       <Carte sansMarge>
-        <Boite sx={blocSx}>
-          <Texte variant="corps">Énergie</Texte>
-          <Curseur
-            valeur={reglages.energie}
-            min={0}
-            max={100}
-            pas={5}
-            libelle="Énergie"
-            formater={(v) => `${v} sur 100`}
-            onChange={(energie) => changer({ energie })}
-          />
-          <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            {PALIERS.map((p) => <Texte key={p} variant="legende" sx={{ color: 'muted' }}>{p}</Texte>)}
-          </Boite>
-          <Texte variant="legende" sx={{ color: 'muted' }}>
-            Volume et tempo du titre (Deezer), corrigés par le genre. {phraseEnergie(duMood.length, sansEnergie)}
-          </Texte>
-        </Boite>
-        <Boite sx={blocSx}>
-          <Texte variant="corps">Puiser dans</Texte>
-          <ControleSegmente options={SOURCES} valeur={reglages.source} onChange={(source) => changer({ source })} label="Puiser dans" />
-        </Boite>
-        {genres.length > 0 && (
-          <Boite sx={blocSx}>
-            <Texte variant="corps">Genres</Texte>
-            <Boite sx={{ display: 'flex', gap: space[8], overflowX: 'auto', mx: `-${space[16]}`, px: space[16], scrollbarWidth: 'none' }}>
-              <PastilleACocher choisie={genresChoisis.length === 0} onClick={() => changer({ genres: [] })}>Tous</PastilleACocher>
-              {genres.map((g) => (
-                <PastilleACocher key={g} choisie={genresChoisis.includes(g)} onClick={() => basculerGenre(g)}>{nomGenre(g)}</PastilleACocher>
-              ))}
-            </Boite>
-          </Boite>
-        )}
         <Boite sx={ligneSx}>
           <Texte variant="corps" sx={{ flex: 1 }}>Titres</Texte>
           <Boite sx={{ width: '170px' }}>
@@ -244,34 +205,32 @@ const PlaylistMoodPage = ({ id }) => {
           <Texte variant="secondaire" sx={{ color: 'muted' }}>Autre sélection</Texte>
         </Appuyable>
       </Boite>
-      <Boite sx={{ display: 'flex', gap: space[16], alignItems: 'center', px: space[4] }}>
-        <Mosaique images={pochettesDe(titres)} lignes={[mood.nom, 'Meloflow']} taille={80} />
-        <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
-          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{nomPlaylistMood(id)}</Texte>
+      {!vide && (
+        <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: space[4] }}>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeMood(titres)}</Texte>
           {existante && (
             <Appuyable
               href={lienSpotify(existante.spotify_id)}
               target="_blank"
               rel="noopener"
-              sx={{ alignSelf: 'flex-start', gap: space[4], color: 'ink', fontWeight: 600 }}
+              aria-label={`Ouvrir ${nomEntree(id)} dans Spotify`}
+              sx={{ gap: space[4], color: 'ink', fontWeight: 600 }}
             >
-              <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
+              <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Spotify</Texte>
               <LienExterne taille={16} />
             </Appuyable>
           )}
         </Boite>
-      </Boite>
-      {titres.length > 0 && (
+      )}
+      {!vide && (
         <Carte sansMarge>
           {titres.map((t) => (
             <Boite key={t.id} sx={ligneSx}>
-              <Pochette image={t.image} />
+              <Pochette image={t.image} taille={42} />
               <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
-                <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigneMood(t)}</Texte>
+                <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(t)}</Texte>
               </Boite>
-              <Jauge energie={t.energie} />
               <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => setRetires((r) => [...r, t.id])} sx={{ color: 'muted', mr: '-10px' }}>
                 <Croix />
               </BoutonIcone>
@@ -283,7 +242,7 @@ const PlaylistMoodPage = ({ id }) => {
   )
 }
 
-/** Une page neuve par mood : réglages, retraits et graine ne passent pas d'un mood à l'autre. */
+/** Une page neuve par entrée : réglages, retraits et graine ne passent pas d'une entrée à l'autre. */
 const PlaylistMood = () => {
   const { id } = useParams()
   return <PlaylistMoodPage key={id} id={id} />

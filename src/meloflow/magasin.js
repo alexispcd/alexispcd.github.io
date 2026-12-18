@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { lireAccueil, reprendreConnexion } from './spotify'
 import { lireReserveBrute } from './collecteApi'
-import { avecEnergie, lireReserve } from './moods'
+import { avecClasse, lireReserve } from './moods'
 
 // État partagé par les trois onglets de Meloflow : connexion Spotify, collecte,
 // statistiques de la période gardée, playlists créées (du mois et de mood) et
@@ -61,7 +61,7 @@ export const relireSansBarre = async () => {
 }
 
 /**
- * Réserve de titres des moods (titres avec leur énergie), lue une fois à la
+ * Réserve de titres (avec leur classement), lue une fois à la
  * demande puis gardée pour la session. Un échec est levé et la lecture pourra
  * être relancée.
  */
@@ -71,11 +71,15 @@ export const chargerReserve = () => {
   lectureReserve = lireReserveBrute().then((brut) => {
     const titres = lireReserve(brut)
     if (!titres) throw new Error('Réserve illisible')
-    const reserve = avecEnergie(titres)
-    majMagasin({ reserve })
-    return reserve
+    majMagasin({ reserve: titres })
+    return titres
   }).finally(() => { lectureReserve = null })
   return lectureReserve
+}
+
+/** Classement d'un titre changé à la main : la réserve gardée suit. */
+export const majClasse = (id, classe) => {
+  if (etat.reserve) majMagasin({ reserve: avecClasse(etat.reserve, id, classe) })
 }
 
 const abonner = (f) => {

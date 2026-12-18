@@ -98,3 +98,11 @@ export const lireMoods = async () => {
  * { mood, titres, pochettes, reglages, image } -> { spotify_id, nom, titres, cree }.
  */
 export const creerPlaylistMood = (demande) => callFunction(FONCTION, { action: 'mood', ...demande })
+
+/** Classement d'un titre modifié ou validé à la main (le compte connecté) : { energie, moods, moments, genres }. */
+export const modifierTitre = async (id, { energie, moods, moments, genres }) => {
+  const { error } = await supabase.rpc('meloflow_modifier_titre', {
+    p_track_id: id, p_energie: energie, p_moods: moods, p_moments: moments, p_genres: genres,
+  })
+  if (error) throw error
+}

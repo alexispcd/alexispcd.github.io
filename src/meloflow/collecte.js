@@ -52,21 +52,18 @@ export const bilanImport = ({ recues, ajoutees, ignorees }) => {
 }
 
 /**
- * Lignes « Genres » et « Tempo » de la carte Enrichissement (lot M4), depuis la
- * réponse de meloflow_enrichissement, ou null si elle est illisible. Pendant la
- * lecture : ce qui est trouvé, puis l'avancement.
+ * Lignes « Classement » (titres classés par le modèle) et « Tempo » (BPM de
+ * Deezer, avec l'avancement de la lecture) de la carte Enrichissement, depuis la
+ * réponse de meloflow_enrichissement, ou null si elle est illisible.
  */
 export const lignesEnrichissement = (brut) => {
   if (!brut || typeof brut !== 'object') return null
   const n = (v) => Number(v) || 0
-  const ligne = (trouves, lus, total, nom, source) => (lus < total
-    ? `${compter(trouves, nom)} · lecture ${nombre.format(lus)} sur ${nombre.format(total)} · ${source}`
-    : `${nombre.format(trouves)} ${nom}${total > 1 ? 's' : ''} sur ${nombre.format(total)} · ${source}`)
+  const sur = (trouves, total, nom) => `${nombre.format(trouves)} ${nom}${trouves > 1 ? 's' : ''} sur ${nombre.format(total)}`
   return {
-    genres: ligne(n(brut.artistes_genres), n(brut.artistes_lus), n(brut.artistes), 'artiste', 'MusicBrainz et Spotify'),
-    tempo: ligne(n(brut.titres_bpm), n(brut.titres_lus), n(brut.titres), 'titre', 'Deezer'),
-    energie: brut.titres_energie == null ? null
-      : ligne(n(brut.titres_energie), n(brut.titres_lus), n(brut.titres), 'titre', 'volume Deezer, tempo et genres'),
-    enCours: n(brut.artistes_lus) < n(brut.artistes) || n(brut.titres_lus) < n(brut.titres),
+    classement: sur(n(brut.titres_classes), n(brut.titres), 'titre'),
+    tempo: n(brut.titres_lus) < n(brut.titres)
+      ? `${compter(n(brut.titres_bpm), 'titre')}, lecture ${nombre.format(n(brut.titres_lus))} sur ${nombre.format(n(brut.titres))}`
+      : sur(n(brut.titres_bpm), n(brut.titres), 'titre'),
   }
 }

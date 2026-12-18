@@ -6,16 +6,20 @@ import { errorMessage, internalError } from "../_shared/http.ts"
 import { loadAccess, hasModule, requireModule } from "../_shared/access.ts"
 import { AucuneConnexionError, getValidToken, RafraichissementEchoueError } from "../_shared/sources/connexions.ts"
 import { SPOTIFY_API } from "../_shared/spotify/oauth.ts"
+import { anthropicStructure } from "../_shared/anthropic.ts"
 import {
-  descriptionMood, descriptionPlaylist, idPlaylist, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes,
+  descriptionMood, descriptionPlaylist, idPlaylist, isrcValide, lireArtistes, lireBpmDeezer, lirePageLikes,
   lireRecentes, lireTitres, lireVolumeDeezer, nomPlaylist, nomPlaylistMood, type Titre, validerImport, validerPlaylist, validerPlaylistMood,
 } from "../_shared/meloflow/donnees.ts"
+import {
+  CONSIGNE, coutDollars, lireClassements, messageLot, MODELE_CLASSEMENT, SCHEMA, type TitreAClasser,
+} from "../_shared/meloflow/classement.ts"
 
 // Collecte de Meloflow (lot M1), playlist du mois (lot M3) et enrichissement
 // (lot M4). Entrées :
 // - cron (service role, toutes les 30 minutes) : action `collecte`, chaque compte
-//   qui a le module et une connexion Spotify ; action `enrichir`, BPM de Deezer
-//   et genres de MusicBrainz, communs à tous les comptes ;
+//   qui a le module et une connexion Spotify ; action `enrichir`, BPM et volume
+//   de Deezer et classement des titres par un modèle, communs à tous les comptes ;
 // - app : `synchroniser` (le compte connecté, tout de suite), `importer`
 //   (un paquet d'écoutes de l'export, lu dans le navigateur), `playlist`
 //   (crée ou met à jour sur Spotify la playlist d'un mois) et `mood` (celle d'un mood).
@@ -406,38 +410,20 @@ async function collecte(admin: SupabaseClient): Promise<Record<string, unknown>>
 /** Titres lus sur Deezer par passage (environ 120 ms chacun, sous son quota de 50 par 5 s). */
 const DEEZER_MAX = 250
 const DEEZER_PAUSE_MS = 120
-/** Artistes lus sur MusicBrainz par passage (deux demandes chacun, une par seconde au plus). */
-const MB_MAX = 20
-const MB_PAUSE_MS = 1100
 /** Temps laissé à chaque source par passage, sous la limite de la fonction. */
 const BUDGET_MS = 50_000
-/** MusicBrainz demande un User-Agent qui dit qui appelle et comment le joindre. */
-const MB_AGENT = "Meloflow/1.89 ( https://alexispcd.github.io )"
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Source qui refuse (quota, panne) : on arrête cette source pour ce passage. */
 class SourceIndisponible extends Error {}
 
-/**
- * MusicBrainz répond souvent 503 (« server is currently busy ») aux adresses
- * partagées de Supabase, mais la même demande passe quelques secondes après
- * (vérifié le 18 décembre 2026) : on réessaie après ces attentes avant
- * d'abandonner la source pour ce passage.
- */
-const ATTENTES_MB_MS = [2000, 4000, 8000]
-
-async function lireJson(url: string, headers: Record<string, string> = {}, attentes: number[] = []): Promise<unknown> {
+async function lireJson(url: string): Promise<unknown> {
   let res: Response
   try {
-    res = await fetch(url, { headers: { Accept: "application/json", ...headers } })
+    res = await fetch(url, { headers: { Accept: "application/json" } })
   } catch (err) {
     throw new SourceIndisponible(`injoignable (${errorMessage(err)})`)
-  }
-  if ((res.status === 503 || res.status === 429) && attentes.length > 0) {
-    await res.body?.cancel()
-    await pause(attentes[0])
-    return lireJson(url, headers, attentes.slice(1))
   }
   if (res.status === 429 || res.status === 503 || res.status >= 500) throw new SourceIndisponible(`HTTP ${res.status}`)
   if (res.status === 404) return null
@@ -478,56 +464,65 @@ async function enrichirBpm(admin: SupabaseClient): Promise<number> {
   return lus
 }
 
+/** Titres classés par appel au modèle, et appels lancés ensemble à chaque passage. */
+const CLASSER_LOT = 25
+const CLASSER_APPELS = 3
+const CLASSER_DELAI_MS = 110_000
+
 /**
- * Genres des artistes les plus écoutés qui n'en ont pas encore été lus : l'ISRC
- * d'un de leurs titres donne l'artiste sur MusicBrainz (crédit au même nom),
- * puis ses genres. Sans ISRC ni correspondance : lu, sans genre.
+ * Classement par le modèle des titres qui n'en ont pas, les plus écoutés et
+ * likés d'abord : CLASSER_APPELS lots de CLASSER_LOT en même temps. Un lot dont
+ * la réponse est illisible est laissé pour le passage suivant. Renvoie les titres
+ * classés, les tokens et le coût en dollars.
  */
-async function enrichirGenres(admin: SupabaseClient): Promise<number> {
-  const { data, error } = await admin.rpc("meloflow_artistes_sans_genres", { p_limite: MB_MAX })
-  if (error) throw new Error(`meloflow_artistes_sans_genres: ${error.message}`)
-  const entetes = { "User-Agent": MB_AGENT }
-  const depart = Date.now()
-  let lus = 0
-  for (const { id, nom, isrc } of (data ?? []) as { id: string; nom: string | null; isrc: string | null }[]) {
-    if (Date.now() - depart > BUDGET_MS) break
-    const code = isrcValide(isrc)
-    let mbid: string | null = null
-    let genres: string[] = []
+async function classerTitres(admin: SupabaseClient): Promise<Record<string, number>> {
+  const { data, error } = await admin.rpc("meloflow_titres_a_classer", { p_limite: CLASSER_LOT * CLASSER_APPELS })
+  if (error) throw new Error(`meloflow_titres_a_classer: ${error.message}`)
+  const titres = (data ?? []) as TitreAClasser[]
+  const lots: TitreAClasser[][] = []
+  for (let i = 0; i < titres.length; i += CLASSER_LOT) lots.push(titres.slice(i, i + CLASSER_LOT))
+  const bilans = await Promise.all(lots.map(async (lot) => {
     try {
-      if (code && nom) {
-        mbid = lireArtisteMB(await lireJson(`https://musicbrainz.org/ws/2/isrc/${code}?inc=artist-credits&fmt=json`, entetes, ATTENTES_MB_MS), nom)
-        await pause(MB_PAUSE_MS)
+      const reponse = await anthropicStructure({
+        model: MODELE_CLASSEMENT,
+        system: CONSIGNE,
+        message: messageLot(lot),
+        max_tokens: 16000,
+        schema: SCHEMA,
+        effort: "low",
+        timeoutMs: CLASSER_DELAI_MS,
+      })
+      const lignes = reponse.arret === "end_turn" ? lireClassements(reponse.texte, lot.map((t) => t.id)) : []
+      if (lignes.length < lot.length) console.error(`[${TAG}] classement: ${lignes.length} sur ${lot.length} (arrêt ${reponse.arret})`)
+      if (lignes.length > 0) {
+        const classe_le = new Date().toISOString()
+        const { error: upError } = await admin.from("meloflow_classement")
+          .upsert(lignes.map((l) => ({ ...l, modele: MODELE_CLASSEMENT, classe_le })), { onConflict: "track_id" })
+        if (upError) throw new Error(`meloflow_classement: ${upError.message}`)
       }
-      if (mbid) {
-        genres = lireGenresMB(await lireJson(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres&fmt=json`, entetes, ATTENTES_MB_MS))
-        await pause(MB_PAUSE_MS)
-      }
+      return { classes: lignes.length, entree: reponse.entree, sortie: reponse.sortie }
     } catch (err) {
-      console.error(`[${TAG}] MusicBrainz:`, errorMessage(err))
-      break
+      console.error(`[${TAG}] classement:`, errorMessage(err))
+      return { classes: 0, entree: 0, sortie: 0 }
     }
-    const { error: upError } = await admin.from("meloflow_artists")
-      .update({ mbid, genres_mb: genres, genres_lu_le: new Date().toISOString() }).eq("id", id)
-    if (upError) throw new Error(`meloflow_artists: ${upError.message}`)
-    lus++
-  }
-  return lus
+  }))
+  const total = bilans.reduce((s, b) => ({ classes: s.classes + b.classes, entree: s.entree + b.entree, sortie: s.sortie + b.sortie }), { classes: 0, entree: 0, sortie: 0 })
+  return { ...total, dollars: coutDollars(total.entree, total.sortie) }
 }
 
-/** Cron : BPM puis genres, chacun dans son temps ; un échec de l'un n'arrête pas l'autre. */
+/** Cron : BPM et volume de Deezer, et classement des titres, en même temps ; un échec de l'un n'arrête pas l'autre. */
 async function enrichirExterne(admin: SupabaseClient): Promise<Record<string, unknown>> {
-  const [bpm, genres] = await Promise.all([
+  const [bpm, classement] = await Promise.all([
     enrichirBpm(admin).catch((err) => {
       console.error(`[${TAG}] BPM:`, errorMessage(err))
       return -1
     }),
-    enrichirGenres(admin).catch((err) => {
-      console.error(`[${TAG}] genres:`, errorMessage(err))
-      return -1
+    classerTitres(admin).catch((err) => {
+      console.error(`[${TAG}] classement:`, errorMessage(err))
+      return null
     }),
   ])
-  return { bpm, genres }
+  return { bpm, classement }
 }
 
 // ── Import ───────────────────────────────────────────────────────────────────

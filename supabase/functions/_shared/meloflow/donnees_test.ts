@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert"
 import {
-  descriptionPlaylist, idPlaylist, IMPORT_MAX, isrcValide, lireArtisteMB, lireArtistes, lireBpmDeezer, lireGenresMB, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
+  descriptionPlaylist, idPlaylist, IMPORT_MAX, isrcValide, lireArtistes, lireBpmDeezer, lirePageLikes, lireRecentes, lireTitres, nomPlaylist,
   lireVolumeDeezer, nomPlaylistMood, PLAYLIST_MAX, titreDepuisSpotify, validerImport, validerPlaylist, validerPlaylistMood,
 } from "./donnees.ts"
 
@@ -154,29 +154,6 @@ Deno.test("lireBpmDeezer : 0 ou absent donne null, arrondi au dixième", () => {
   assertEquals(lireBpmDeezer(null), null)
 })
 
-const MB_ID = "5f1adfe1-4d07-4141-b181-79e5d379d539"
-
-Deno.test("lireArtisteMB : le crédit dont le nom correspond, sans deviner", () => {
-  const brut = { recordings: [
-    { "artist-credit": [] },
-    { "artist-credit": [
-      { name: "Damso", artist: { id: "11111111-1111-1111-1111-111111111111", name: "Damso" } },
-      { name: "Hamza", artist: { id: MB_ID, name: "HAMZA" } },
-    ] },
-  ] }
-  assertEquals(lireArtisteMB(brut, "Hamza"), MB_ID)
-  assertEquals(lireArtisteMB({ recordings: [{ "artist-credit": [{ name: "Bigflo & Oli", artist: { id: MB_ID } }] }] }, "Bigflo & Oli"), MB_ID)
-  assertEquals(lireArtisteMB(brut, "Orelsan"), null)
-  assertEquals(lireArtisteMB({ error: "Not Found" }, "Hamza"), null)
-})
-
-Deno.test("lireGenresMB : les plus votés d'abord, 6 au plus", () => {
-  assertEquals(lireGenresMB({ genres: [
-    { name: "trap", count: 2 }, { name: "Hip Hop", count: 3 }, { name: "pop rap", count: 2 }, { nom: "x" },
-  ] }), ["hip hop", "pop rap", "trap"])
-  assertEquals(lireGenresMB({}), [])
-})
-
 Deno.test("validerPlaylist : ordre tempo et genres gardés", () => {
   const d = validerPlaylist({ mois: "2026-11-01", titres: [ID], reglages: { ordre: "tempo", genres: ["hip hop", 4, ""] } })
   assertEquals(d?.reglages, { ordre: "tempo", genres: ["hip hop"] })
@@ -190,18 +167,21 @@ Deno.test("lireVolumeDeezer : gain arrondi, absent ou nul donne null", () => {
   assertEquals(lireVolumeDeezer(null), null)
 })
 
-Deno.test("validerPlaylistMood : mood connu, titres valides, réglages nettoyés", () => {
+Deno.test("validerPlaylistMood : mood, moment ou sur mesure, titres valides, réglages nettoyés", () => {
   const id = "4uLU6hMCjMI75M1A2tKUQC"
   const d = validerPlaylistMood({
-    mood: "energique",
+    mood: "melancolique",
     titres: [id],
-    reglages: { energie: [50, 75], source: "likes", taille: 40, ordre: "montee", genres: ["drill"], pirate: 1 },
+    reglages: { energie: [20, 75], taille: 40, ordre: "montee", moods: ["melancolique", "inconnu", "nostalgique", "melancolique"], moments: ["nuit", 3], pirate: 1 },
   })
-  assertEquals(d?.mood, "energique")
+  assertEquals(d?.mood, "melancolique")
   assertEquals(d?.titres, [id])
-  assertEquals(d?.reglages, { energie: [50, 75], source: "likes", taille: 40, ordre: "montee", genres: ["drill"] })
-  assertEquals(validerPlaylistMood({ mood: "joie", titres: [id] }), null)
-  assertEquals(validerPlaylistMood({ mood: "calme", titres: [] }), null)
-  assertEquals(validerPlaylistMood({ mood: "calme", titres: [id], reglages: { energie: [80, 20] } })?.reglages, {})
-  assertEquals(nomPlaylistMood("afond"), "Meloflow · À fond")
+  assertEquals(d?.reglages, { energie: [20, 75], taille: 40, ordre: "montee", moods: ["melancolique", "nostalgique"], moments: ["nuit"] })
+  assertEquals(validerPlaylistMood({ mood: "moment-nuit", titres: [id] })?.mood, "moment-nuit")
+  assertEquals(validerPlaylistMood({ mood: "surmesure", titres: [id] })?.mood, "surmesure")
+  assertEquals(validerPlaylistMood({ mood: "calme", titres: [id] }), null)
+  assertEquals(validerPlaylistMood({ mood: "chill", titres: [] }), null)
+  assertEquals(validerPlaylistMood({ mood: "chill", titres: [id], reglages: { energie: [80, 20] } })?.reglages, {})
+  assertEquals(nomPlaylistMood("egotrip"), "Meloflow · Egotrip")
+  assertEquals(nomPlaylistMood("moment-maison"), "Meloflow · Chill à la maison")
 })
