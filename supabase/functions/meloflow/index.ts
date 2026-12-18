@@ -412,19 +412,32 @@ const MB_PAUSE_MS = 1100
 /** Temps laissé à chaque source par passage, sous la limite de la fonction. */
 const BUDGET_MS = 50_000
 /** MusicBrainz demande un User-Agent qui dit qui appelle et comment le joindre. */
-const MB_AGENT = "Meloflow/1.88 ( https://alexispcd.github.io )"
+const MB_AGENT = "Meloflow/1.89 ( https://alexispcd.github.io )"
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Source qui refuse (quota, panne) : on arrête cette source pour ce passage. */
 class SourceIndisponible extends Error {}
 
-async function lireJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+/**
+ * MusicBrainz répond souvent 503 (« server is currently busy ») aux adresses
+ * partagées de Supabase, mais la même demande passe quelques secondes après
+ * (vérifié le 18 décembre 2026) : on réessaie après ces attentes avant
+ * d'abandonner la source pour ce passage.
+ */
+const ATTENTES_MB_MS = [2000, 4000, 8000]
+
+async function lireJson(url: string, headers: Record<string, string> = {}, attentes: number[] = []): Promise<unknown> {
   let res: Response
   try {
     res = await fetch(url, { headers: { Accept: "application/json", ...headers } })
   } catch (err) {
     throw new SourceIndisponible(`injoignable (${errorMessage(err)})`)
+  }
+  if ((res.status === 503 || res.status === 429) && attentes.length > 0) {
+    await res.body?.cancel()
+    await pause(attentes[0])
+    return lireJson(url, headers, attentes.slice(1))
   }
   if (res.status === 429 || res.status === 503 || res.status >= 500) throw new SourceIndisponible(`HTTP ${res.status}`)
   if (res.status === 404) return null
@@ -483,11 +496,11 @@ async function enrichirGenres(admin: SupabaseClient): Promise<number> {
     let genres: string[] = []
     try {
       if (code && nom) {
-        mbid = lireArtisteMB(await lireJson(`https://musicbrainz.org/ws/2/isrc/${code}?inc=artist-credits&fmt=json`, entetes), nom)
+        mbid = lireArtisteMB(await lireJson(`https://musicbrainz.org/ws/2/isrc/${code}?inc=artist-credits&fmt=json`, entetes, ATTENTES_MB_MS), nom)
         await pause(MB_PAUSE_MS)
       }
       if (mbid) {
-        genres = lireGenresMB(await lireJson(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres&fmt=json`, entetes))
+        genres = lireGenresMB(await lireJson(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres&fmt=json`, entetes, ATTENTES_MB_MS))
         await pause(MB_PAUSE_MS)
       }
     } catch (err) {
