@@ -18,6 +18,9 @@ import { aVerifier, listeTitres } from './moods'
 
 const nombre = new Intl.NumberFormat('fr-FR')
 
+// Recherche gardée le temps de la session : retrouvée au retour d'une fiche.
+let rechercheGardee = ''
+
 /**
  * Onglet Titres (maquette validée le 18 décembre 2026) : recherche, ligne « À
  * vérifier » (titres que le modèle a classés avec une confiance basse, ni
@@ -27,12 +30,16 @@ const nombre = new Intl.NumberFormat('fr-FR')
 const OngletTitres = () => {
   const navigate = useAppNavigate()
   const { reserve, attente, echec, relire } = useReserve()
-  const [recherche, setRecherche] = useState('')
+  const [recherche, setRechercheEtat] = useState(rechercheGardee)
+  const setRecherche = (v) => {
+    rechercheGardee = v
+    setRechercheEtat(v)
+  }
   const titres = useMemo(() => (reserve ? listeTitres(reserve, recherche) : []), [reserve, recherche])
   const nVerifier = useMemo(() => (reserve ? reserve.filter(aVerifier).length : 0), [reserve])
 
   return (
-    <Onglet titre="Titres">
+    <Onglet titre="Titres" pret={Boolean(reserve) && !attente.visible}>
       {({ statut }) => {
         if (statut.etat !== 'connectee') return <CarteSpotify etat={statut.etat} />
         if (attente.visible) return <BarreAttente place="section" duree={DUREES.reserveMeloflow} {...attente} />
@@ -76,7 +83,7 @@ const OngletTitres = () => {
 
             {titres.length === 0 && recherche
               ? <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>Aucun titre trouvé.</Texte>
-              : <ListeTitres titres={titres} />}
+              : <ListeTitres cle="titres" titres={titres} />}
           </>
         )
       }}

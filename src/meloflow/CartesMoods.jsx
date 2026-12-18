@@ -4,7 +4,8 @@ import Appuyable from '../ui/Appuyable'
 import Carte from '../ui/Carte'
 import { appuiLigne } from '../ui/appui'
 import Repli from '../ui/Repli'
-import { ChevronBas, ChevronDroit, ChevronHaut } from '../ui/Icones'
+import { ChevronBas, ChevronDroit } from '../ui/Icones'
+import { EASE } from '../styles/motion'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import { chargerReserve, useMagasin } from './magasin'
@@ -45,7 +46,8 @@ const LigneChevron = ({ libelle, onClick }) => (
 /**
  * Moods, Moments et Sur mesure de l'onglet Playlists (maquette validée le 18
  * décembre 2026) : les 8 moods les plus présents dans ta bibliothèque, les autres
- * sous « Tous les moods » (flèche vers le bas fermé, vers le haut ouvert), puis
+ * sous « Voir plus » (« Voir moins » ouvert, flèche qui pivote, ouverture en
+ * hauteur et en fondu sur 380 ms, retour d'Alexis du 18 décembre 2026), puis
  * les moments en liste et « Combiner moods et moments ». Chacun ouvre le
  * créateur. La réserve est lue en arrière-plan pour ranger les moods.
  */
@@ -64,16 +66,21 @@ const CartesMoods = ({ onOuvrir }) => {
     <>
       <Texte variant="titre-section" component="h2" sx={titreSx}>Moods</Texte>
       <Boite sx={grilleSx}>{moods.slice(0, MOODS_VISIBLES).map(carte)}</Boite>
-      <Repli ouvert={tous} fondu>
-        <Boite sx={{ ...grilleSx, pt: space[12] }}>{moods.slice(MOODS_VISIBLES).map(carte)}</Boite>
+      <Repli ouvert={tous} fondu timeout={{ enter: 380, exit: 300 }}>
+        <Boite sx={grilleSx}>{moods.slice(MOODS_VISIBLES).map(carte)}</Boite>
       </Repli>
       <Appuyable
         onClick={() => setTous((v) => !v)}
         aria-expanded={tous}
         sx={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: space[4], color: 'muted', minHeight: '44px', px: space[12] }}
       >
-        <Texte variant="secondaire" sx={{ color: 'muted' }}>Tous les moods</Texte>
-        {tous ? <ChevronHaut taille={14} /> : <ChevronBas taille={14} />}
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>{tous ? 'Voir moins' : 'Voir plus'}</Texte>
+        <Boite component="span" sx={{
+          display: 'flex', transform: tous ? 'rotate(180deg)' : 'none', transition: `transform 300ms ${EASE}`,
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}>
+          <ChevronBas taille={14} />
+        </Boite>
       </Appuyable>
 
       <Texte variant="titre-section" component="h2" sx={titreSx}>Moments</Texte>

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { DUREES } from '../lib/durees'
-import { initialeDe, useCompte } from '../lib/compteCtx'
-import { radius, space } from '../styles/tokens'
+import { space } from '../styles/tokens'
 import Carte from '../ui/Carte'
 import LigneSaisie from '../ui/LigneSaisie'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
@@ -32,12 +31,10 @@ const ligneInfoSx = {
 /**
  * Onglet Réglages : compte Spotify (profil, mise à jour, import, déconnexion),
  * état de la collecte, avancement des genres et du tempo (lot M4, lu à
- * l'ouverture, rien n'apparaît si la lecture échoue), puis le compte du Cairn (page Compte : apparence,
- * déconnexion). Sans compte Spotify utilisable : la carte qui débloque.
+ * l'ouverture, rien n'apparaît si la lecture échoue). Le compte du Cairn s'ouvre par le bouton de la barre du haut. Sans compte Spotify utilisable : la carte qui débloque.
  */
 const OngletReglages = () => {
   const navigate = useAppNavigate()
-  const { user } = useCompte()
   const [feuille, setFeuille] = useState(false)
   const [enrichissement, setEnrichissement] = useState(null)
 
@@ -134,23 +131,6 @@ const OngletReglages = () => {
                 </Carte>
               </>
             )}
-
-            <Etiquette>COMPTE</Etiquette>
-            <Carte sansMarge>
-              <LigneSaisie
-                gauche={(
-                  <Boite sx={{
-                    width: '40px', height: '40px', borderRadius: radius.pill, bgcolor: 'chip', flexShrink: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700,
-                  }}>
-                    {initialeDe(user)}
-                  </Boite>
-                )}
-                libelle="Ton compte du Cairn"
-                sousLigne="Apparence, déconnexion"
-                onClick={() => navigate('/compte', { direction: 'forward' })}
-              />
-            </Carte>
 
             <FeuilleFlottante
               ouverte={feuille}

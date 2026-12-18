@@ -12,6 +12,10 @@ import { aVerifier, nomsArtistes } from './moods'
 /** Lignes montrées d'abord, puis par paquets en approchant du bas. */
 const PAQUET = 60
 
+// Lignes montrées par liste, gardées le temps de la session : au retour d'une fiche,
+// la liste est aussi longue qu'avant et la position de défilement se retrouve.
+const limites = new Map()
+
 const ligneSx = {
   display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8], minHeight: '60px',
   width: '100%', textAlign: 'left', justifyContent: 'flex-start',
@@ -39,13 +43,18 @@ const LigneTitre = ({ titre, onClick }) => {
 
 /**
  * Liste de titres dans une carte, montrée par paquets de 60 : le suivant arrive
- * quand le bas de la liste approche de l'écran.
+ * quand le bas de la liste approche de l'écran. `cle` : nom de la liste, sous
+ * lequel sa longueur est gardée.
  */
-const ListeTitres = ({ titres }) => {
+const ListeTitres = ({ cle, titres }) => {
   const navigate = useAppNavigate()
-  const [limite, setLimite] = useState(PAQUET)
+  const [limite, setLimite] = useState(() => limites.get(cle) ?? PAQUET)
   const temoin = useRef(null)
   const reste = titres.length > limite
+
+  useEffect(() => {
+    limites.set(cle, limite)
+  }, [cle, limite])
 
   useEffect(() => {
     if (!reste || !temoin.current) return undefined

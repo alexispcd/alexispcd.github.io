@@ -6,6 +6,7 @@ import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './barreFlotta
 import { useBarre } from './useBarre'
 import Boite from './Boite'
 import Appuyable from './Appuyable'
+import { marquerChangementOnglet } from './changementOnglet'
 
 const RAYON_PASTILLE = RAYON_BARRE - MARGE_BARRE
 
@@ -49,7 +50,11 @@ const BarreOnglets = ({ onglets }) => {
           <Appuyable
             key={chemin}
             aria-current={i === actif ? 'page' : undefined}
-            onClick={() => { if (i !== actif) navigate(chemin, { replace: true }) }}
+            onClick={() => {
+              if (i === actif) return
+              marquerChangementOnglet()
+              navigate(chemin, { replace: true })
+            }}
             sx={{
               position: 'relative', flex: 1, flexDirection: 'column', gap: '2px',
               borderRadius: `${RAYON_PASTILLE}px`,
@@ -57,6 +62,8 @@ const BarreOnglets = ({ onglets }) => {
               ...textStyles.legende, fontSize: 11, fontWeight: i === actif ? 700 : 600,
               transition: avecRetour('color 200ms'),
               ...focusContourInterieur,
+              // Pas de couleur au toucher (Repas et Meloflow) : la pastille qui glisse suffit.
+              '&::after': { display: 'none' },
             }}
           >
             <Icone taille={22} />

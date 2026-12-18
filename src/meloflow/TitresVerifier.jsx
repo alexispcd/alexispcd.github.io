@@ -12,6 +12,7 @@ import EnTete from './EnTete'
 import ListeTitres from './ListeTitres'
 import EchecTitres from './EchecTitres'
 import { useReserve } from './useReserve'
+import { usePositionDefilement } from '../ui/usePositionDefilement'
 import { aVerifier, listeTitres } from './moods'
 
 /**
@@ -24,6 +25,7 @@ const TitresVerifier = () => {
   const location = useLocation()
   const { reserve, attente, echec, relire } = useReserve()
   const titres = useMemo(() => (reserve ? listeTitres(reserve.filter(aVerifier)) : []), [reserve])
+  const brancherPosition = usePositionDefilement('meloflow-defilement-verifier', Boolean(reserve) && !attente.visible)
   const retour = () => (location.key === 'default' ? navigate('/titres', { replace: true, direction: 'back' }) : navigate(-1))
 
   if (attente.visible) {
@@ -38,13 +40,13 @@ const TitresVerifier = () => {
   }
 
   return (
-    <Page>
+    <Page refZone={brancherPosition}>
       <EnTete titre="À vérifier" onBack={retour} />
       {echec && <EchecTitres onReessayer={relire} />}
       {!echec && titres.length === 0 && (
         <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>Plus aucun titre à vérifier.</Texte>
       )}
-      {!echec && <ListeTitres titres={titres} />}
+      {!echec && <ListeTitres cle="verifier" titres={titres} />}
     </Page>
   )
 }
