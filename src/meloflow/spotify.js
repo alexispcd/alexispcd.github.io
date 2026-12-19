@@ -2,6 +2,7 @@ import { callFunction } from '../lib/functions'
 import { lireStatut } from './connexion'
 import { lireCollecte, lireMoods, lirePlaylists } from './collecteApi'
 import { chargerStats, periodeMemorisee } from './statsCharge'
+import { prechargerImages } from './images'
 
 // Appels de Meloflow à l'Edge Function spotify-oauth. Les jetons Spotify restent
 // côté serveur (source_connections) : le navigateur ne les voit jamais.
@@ -36,7 +37,14 @@ export const lireAccueil = () => Promise.all([
     return null
   }),
 ]).then(
-  ([statut, collecte, stats, playlists, moods]) => ({ statut, collecte, stats, playlists, moods }),
+  async ([statut, collecte, stats, playlists, moods]) => {
+    // Photo du profil et pochettes des playlists, attendues comme celles des tops.
+    await prechargerImages([
+      statut.profil?.image,
+      ...[...(playlists ?? []), ...(moods ?? [])].flatMap((p) => p.pochettes ?? []).slice(0, 12),
+    ])
+    return { statut, collecte, stats, playlists, moods }
+  },
   (erreur) => ({ erreur }),
 )
 

@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useFinAttente } from '../ui/useFinAttente'
+import { useImagesPretes } from './images'
 import { chargerReserve, useMagasin } from './magasin'
 
-/** Réserve lue à l'ouverture (onglet Titres, fiche, créateur) : { reserve, attente, echec, relire }. */
-export const useReserve = () => {
+/**
+ * Réserve lue à l'ouverture (onglet Titres, fiche, créateur) : { reserve, attente, echec, relire }.
+ * `images(reserve)` : pochettes à attendre en plus avant d'afficher la page (2 s au plus).
+ */
+export const useReserve = (images) => {
   const { reserve } = useMagasin()
   const [echec, setEchec] = useState(false)
-  const attente = useFinAttente(!reserve && !echec)
+  const pretes = useImagesPretes(reserve && images ? images(reserve) : [])
+  const attente = useFinAttente((!reserve || !pretes) && !echec)
 
   useEffect(() => {
     if (reserve || echec) return

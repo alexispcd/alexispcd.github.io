@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { lireAccueil, reprendreConnexion } from './spotify'
 import { lireReserveBrute } from './collecteApi'
 import { avecClasse, lireReserve } from './moods'
+import { prechargerImages } from './images'
 
 // État partagé par les trois onglets de Meloflow : connexion Spotify, collecte,
 // statistiques de la période gardée, playlists créées (du mois et de mood) et
@@ -71,8 +72,11 @@ export const chargerReserve = () => {
   lectureReserve = lireReserveBrute().then((brut) => {
     const titres = lireReserve(brut)
     if (!titres) throw new Error('Réserve illisible')
-    majMagasin({ reserve: titres })
-    return titres
+    // Pochettes du premier écran de l'onglet Titres (les plus écoutés d'abord).
+    return prechargerImages(titres.map((t) => t.image)).then(() => {
+      majMagasin({ reserve: titres })
+      return titres
+    })
   }).finally(() => { lectureReserve = null })
   return lectureReserve
 }

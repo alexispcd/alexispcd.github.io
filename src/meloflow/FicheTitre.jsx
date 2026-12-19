@@ -55,7 +55,8 @@ const raison = (v) => {
 const FicheTitrePage = ({ id }) => {
   const navigate = useAppNavigate()
   const location = useLocation()
-  const { reserve, attente, echec, relire } = useReserve()
+  // La page attend aussi la pochette du titre, montrée en grand.
+  const { reserve, attente, echec, relire } = useReserve((r) => [r.find((t) => t.id === id)?.image])
   const titre = useMemo(() => reserve?.find((t) => t.id === id) ?? null, [reserve, id])
   const [valeurs, setValeurs] = useState(null)
   const courantes = valeurs ?? depart(titre)
