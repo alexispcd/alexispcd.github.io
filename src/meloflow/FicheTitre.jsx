@@ -4,7 +4,7 @@ import { useAppNavigate } from '../hooks/useAppNavigate'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
-import { space } from '../styles/tokens'
+import { radius, space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
 import Bouton from '../ui/Bouton'
@@ -12,10 +12,11 @@ import BarreBas from '../ui/BarreBas'
 import BarreAttente from '../ui/BarreAttente'
 import Curseur from '../ui/Curseur'
 import { useAction } from '../ui/useAction'
+import Appuyable from '../ui/Appuyable'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import EnTete from './EnTete'
-import { Pochette } from './Stats'
+import PochetteLecture from './Lecture'
 import EchecTitres from './EchecTitres'
 import ChoixCriteres from './ChoixCriteres'
 import { useReserve } from './useReserve'
@@ -119,12 +120,18 @@ const FicheTitrePage = ({ id }) => {
     <Page bas={bas}>
       <EnTete titre="Titre" onBack={retour} />
 
-      <Boite sx={{ display: 'flex', gap: space[16], alignItems: 'center', px: space[4] }}>
-        <Pochette image={titre.image} taille={84} />
-        <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
-          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{titre.nom}</Texte>
-          <Texte variant="secondaire" sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
-        </Boite>
+      <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', px: space[4] }}>
+        <PochetteLecture titre={titre} taille={200} rayon={radius.card} />
+        <Texte variant="titre-barre" sx={{ fontWeight: 700, mt: space[16] }}>{titre.nom}</Texte>
+        <Texte variant="secondaire" sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
+        <Appuyable
+          href={`https://open.spotify.com/track/${titre.id}`}
+          target="_blank"
+          rel="noopener"
+          sx={{ mt: space[12], px: space[16], minHeight: '40px', borderRadius: radius.pill, bgcolor: 'chip' }}
+        >
+          <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
+        </Appuyable>
       </Boite>
 
       <Carte sx={{ gap: space[8] }}>

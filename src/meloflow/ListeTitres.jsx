@@ -6,7 +6,7 @@ import Appuyable from '../ui/Appuyable'
 import { appuiLigne } from '../ui/appui'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
-import { Pochette } from './Stats'
+import PochetteLecture from './Lecture'
 import { aVerifier, nomsArtistes } from './moods'
 
 /** Lignes montrées d'abord, puis par paquets en approchant du bas. */
@@ -17,27 +17,30 @@ const PAQUET = 60
 const limites = new Map()
 
 const ligneSx = {
-  display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8], minHeight: '60px',
-  width: '100%', textAlign: 'left', justifyContent: 'flex-start',
+  position: 'relative', display: 'flex', alignItems: 'center', gap: space[12], px: space[16], py: space[8], minHeight: '60px',
   '& + &': { borderTop: '1px solid var(--line)' },
-  ...appuiLigne,
 }
 
+// Toute la ligne ouvre la fiche ; la pochette, posée au-dessus, lance l'extrait.
+const fondSx = { position: 'absolute', inset: 0, width: '100%', ...appuiLigne }
+
 /**
- * Ligne d'un titre : pochette, nom, artiste, et un point à droite si le titre
- * est à vérifier (confiance du modèle basse). Toucher ouvre sa fiche.
+ * Ligne d'un titre : pochette (qui lance l'extrait), nom, artiste, et un point à
+ * droite si le titre est à vérifier (confiance du modèle basse). Toucher ailleurs
+ * ouvre sa fiche.
  */
 const LigneTitre = ({ titre, onClick }) => {
   const verifier = aVerifier(titre)
   return (
-    <Appuyable onClick={onClick} aria-label={verifier ? `${titre.nom}, à vérifier` : undefined} sx={ligneSx}>
-      <Pochette image={titre.image} taille={42} />
-      <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+    <Boite sx={ligneSx}>
+      <Appuyable onClick={onClick} aria-label={verifier ? `${titre.nom}, à vérifier` : titre.nom} sx={fondSx} />
+      <PochetteLecture titre={titre} taille={42} />
+      <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px', pointerEvents: 'none' }}>
         <Texte variant="corps-fort" noWrap>{titre.nom}</Texte>
         <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
       </Boite>
-      {verifier && <Boite aria-hidden sx={{ width: '7px', height: '7px', borderRadius: '50%', bgcolor: 'ink', flexShrink: 0 }} />}
-    </Appuyable>
+      {verifier && <Boite aria-hidden sx={{ width: '7px', height: '7px', borderRadius: '50%', bgcolor: 'ink', flexShrink: 0, pointerEvents: 'none' }} />}
+    </Boite>
   )
 }
 

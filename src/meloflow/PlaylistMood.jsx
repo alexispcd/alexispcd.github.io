@@ -19,7 +19,7 @@ import { useAction } from '../ui/useAction'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import EnTete from './EnTete'
-import { Pochette } from './Stats'
+import PochetteLecture from './Lecture'
 import EchecTitres from './EchecTitres'
 import ChoixCriteres from './ChoixCriteres'
 import { useReserve } from './useReserve'
@@ -226,7 +226,7 @@ const PlaylistMoodPage = ({ id }) => {
         <Carte sansMarge>
           {titres.map((t) => (
             <Boite key={t.id} sx={ligneSx}>
-              <Pochette image={t.image} taille={42} />
+              <PochetteLecture titre={t} taille={42} />
               <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
                 <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(t)}</Texte>

@@ -124,6 +124,7 @@ Deno.serve(withCors(async (req) => {
     if (body.action === "importer") return await importer(admin, userId, body.ecoutes)
     if (body.action === "playlist") return await playlist(admin, userId, body)
     if (body.action === "mood") return await playlistMood(admin, userId, body)
+    if (body.action === "extrait") return await extrait(admin, body.id)
     return json(400, { error: "Action inconnue" })
   } catch (err) {
     return internalError(TAG, err)
@@ -432,6 +433,27 @@ async function lireJson(url: string): Promise<unknown> {
   // Deezer répond 200 avec une erreur : 4 (quota) arrête, 800 (introuvable) n'est qu'une absence.
   if (corps?.error?.code === 4) throw new SourceIndisponible("quota Deezer")
   return corps
+}
+
+/**
+ * Extrait de 30 s d'un titre, lu sur Deezer par son ISRC au moment de l'écoute :
+ * le lien de Deezer expire au bout d'un quart d'heure, il n'est donc jamais gardé.
+ * { url } ou { url: null } si Deezer n'a pas le titre ou pas d'extrait.
+ */
+async function extrait(admin: SupabaseClient, id: unknown): Promise<Response> {
+  if (typeof id !== "string" || !/^[A-Za-z0-9]{10,40}$/.test(id)) return json(400, { error: "Titre invalide." })
+  const { data, error } = await admin.from("meloflow_tracks").select("isrc").eq("id", id).maybeSingle()
+  if (error) throw new Error(`meloflow_tracks: ${error.message}`)
+  const code = isrcValide(data?.isrc)
+  if (!code) return json(200, { url: null })
+  try {
+    const reponse = await lireJson(`https://api.deezer.com/track/isrc:${code}`) as { preview?: unknown } | null
+    const url = typeof reponse?.preview === "string" && reponse.preview.startsWith("https://") ? reponse.preview : null
+    return json(200, { url })
+  } catch (err) {
+    console.error(`[${TAG}] extrait Deezer:`, errorMessage(err))
+    return json(503, { error: "Deezer ne répond pas." })
+  }
 }
 
 /** BPM et volume des titres les plus écoutés qui n'ont pas encore été lus sur Deezer (par l'ISRC). */

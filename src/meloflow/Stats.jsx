@@ -6,6 +6,8 @@ import PastilleACocher from '../ui/PastilleACocher'
 import Appuyable from '../ui/Appuyable'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
+import PochetteLecture from './Lecture'
+import Pochette from './Pochette'
 import {
   barresTempo, cellulesBandeau, lignesGenres, duree, grilleChaleur, memePeriode, periodesRangee, reperes, serieComplete,
 } from './stats'
@@ -13,24 +15,16 @@ import {
 const nombre = new Intl.NumberFormat('fr-FR')
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
-/** Pochette d'album (ronde pour un artiste), ou un carré vide. */
-export const Pochette = ({ image, rond = false, taille = 40 }) => (
-  <Boite sx={{
-    width: `${taille}px`, height: `${taille}px`, flexShrink: 0, overflow: 'hidden',
-    borderRadius: rond ? radius.pill : radius.small, bgcolor: 'chip',
-  }}>
-    {image && <Boite component="img" src={image} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-  </Boite>
-)
+export { Pochette }
 
 /** Ligne d'un classement : rang, pochette, nom et sous-titre, valeur à droite. */
-export const LigneTop = ({ rang, image, rond, titre, sous, valeur }) => (
+export const LigneTop = ({ rang, image, rond, titre, sous, valeur, lecture }) => (
   <Boite sx={{
     display: 'flex', alignItems: 'center', gap: space[12], minHeight: '60px', px: space[16], py: space[8],
     '& + &': { borderTop: '1px solid var(--line)' },
   }}>
     <Texte variant="secondaire" sx={{ minWidth: '16px', color: 'muted', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{rang}</Texte>
-    <Pochette image={image} rond={rond} />
+    {lecture ? <PochetteLecture titre={lecture} taille={40} /> : <Pochette image={image} rond={rond} />}
     <Boite sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
       <Texte variant="corps-fort" noWrap>{titre}</Texte>
       {sous && <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sous}</Texte>}
@@ -41,7 +35,7 @@ export const LigneTop = ({ rang, image, rond, titre, sous, valeur }) => (
 
 /** Lignes des tops : titres (nombre d'écoutes) ou artistes (temps d'écoute). */
 export const LignesTitres = ({ titres }) => titres.map((t, i) => (
-  <LigneTop key={t.id} rang={i + 1} image={t.image} titre={t.nom} sous={t.artistes} valeur={nombre.format(t.ecoutes)} />
+  <LigneTop key={t.id} rang={i + 1} image={t.image} lecture={t} titre={t.nom} sous={t.artistes} valeur={nombre.format(t.ecoutes)} />
 ))
 export const LignesArtistes = ({ artistes }) => artistes.map((a, i) => (
   <LigneTop key={a.nom} rang={i + 1} image={a.image} rond titre={a.nom} valeur={duree(a.ms)} />

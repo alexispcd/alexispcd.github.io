@@ -23,7 +23,7 @@ import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import EnTete from './EnTete'
 import Mosaique from './Mosaique'
-import { Pochette } from './Stats'
+import PochetteLecture from './Lecture'
 import { creerPlaylist, lireCandidatsBruts, lirePlaylists } from './collecteApi'
 import { majMagasin } from './magasin'
 import { dessinerPochette } from './pochette'
@@ -296,7 +296,7 @@ const PlaylistMois = () => {
           <Carte sansMarge>
             {titres.map((t) => (
               <Boite key={t.id} sx={ligneSx}>
-                <Pochette image={t.image} />
+                <PochetteLecture titre={t} taille={40} />
                 <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
                   <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigne(t, reglages.ordre)}</Texte>
