@@ -93,79 +93,81 @@ const Import = () => {
   const ouvrir = () => champ.current?.click()
 
   return (
-    <Page>
+    <>
       <EnTete titre="Importer" onBack={retour} />
-      <Boite
-        component="input"
-        ref={champ}
-        type="file"
-        accept=".json,application/json"
-        multiple
-        onChange={choisir}
-        sx={{ display: 'none' }}
-      />
+      <Page>
+        <Boite
+          component="input"
+          ref={champ}
+          type="file"
+          accept=".json,application/json"
+          multiple
+          onChange={choisir}
+          sx={{ display: 'none' }}
+        />
 
-      {etat.etape === 'choix' && (
-        <>
-          <Bloc titre="Ton historique complet">
-            <Texte variant="secondaire" sx={{ color: 'muted' }}>
-              Spotify ne donne que tes 50 dernières écoutes. Son export rend toutes les autres, depuis la création de ton compte.
-            </Texte>
-            <Boite component="ol" sx={{ m: 0, pl: space[24], display: 'flex', flexDirection: 'column', gap: space[4] }}>
-              {ETAPES.map((e) => (
-                <Texte key={e} component="li" variant="secondaire" sx={{ color: 'muted' }}>{e}</Texte>
-              ))}
-            </Boite>
-            <Texte variant="secondaire" sx={{ color: 'muted' }}>
-              Les fichiers sont lus sur ton téléphone. Seuls le titre, l'heure et la durée d'écoute sont enregistrés.
-            </Texte>
-          </Bloc>
-          {etat.remarque && (
-            <Texte variant="secondaire" sx={{ fontWeight: 600, px: space[4] }}>{etat.remarque}</Texte>
-          )}
-          <Bouton niveau="page" pleineLargeur onClick={ouvrir}>Choisir les fichiers</Bouton>
-        </>
-      )}
-
-      {etat.etape === 'lecture' && (
-        <Bloc titre="Lecture des fichiers">
-          <BarreProgression valeur={0} label="Lecture des fichiers" />
-        </Bloc>
-      )}
-
-      {(etat.etape === 'envoi' || etat.etape === 'echec') && (
-        <Bloc titre={etat.etape === 'envoi' ? 'Envoi en cours' : 'Envoi interrompu'}>
-          <BarreProgression valeur={etat.fait} max={etat.paquets.length} label="Envoi des écoutes" />
-          <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
-            {`Paquet ${Math.min(etat.fait + 1, etat.paquets.length)} sur ${etat.paquets.length}, ${compter(etat.recues, 'écoute')} en tout.`}
-          </Texte>
-          {etat.etape === 'envoi' ? (
-            <Texte variant="secondaire" sx={{ color: 'muted' }}>Garde Meloflow ouvert jusqu'à la fin.</Texte>
-          ) : (
-            <>
-              <Texte variant="secondaire" sx={{ fontWeight: 600 }}>
-                {etat.message || 'Un paquet n\'a pas pu être envoyé.'} Reprends là où l'envoi s'est arrêté.
+        {etat.etape === 'choix' && (
+          <>
+            <Bloc titre="Ton historique complet">
+              <Texte variant="secondaire" sx={{ color: 'muted' }}>
+                Spotify ne donne que tes 50 dernières écoutes. Son export rend toutes les autres, depuis la création de ton compte.
               </Texte>
-              <Bouton
-                pleineLargeur
-                onClick={() => envoyer(etat.paquets, etat.fait, {
-                  recues: etat.recues, ignorees: etat.ignorees, illisibles: etat.illisibles, ajoutees: etat.ajoutees,
-                })}
-              >
-                Reprendre l'envoi
-              </Bouton>
-            </>
-          )}
-        </Bloc>
-      )}
+              <Boite component="ol" sx={{ m: 0, pl: space[24], display: 'flex', flexDirection: 'column', gap: space[4] }}>
+                {ETAPES.map((e) => (
+                  <Texte key={e} component="li" variant="secondaire" sx={{ color: 'muted' }}>{e}</Texte>
+                ))}
+              </Boite>
+              <Texte variant="secondaire" sx={{ color: 'muted' }}>
+                Les fichiers sont lus sur ton téléphone. Seuls le titre, l'heure et la durée d'écoute sont enregistrés.
+              </Texte>
+            </Bloc>
+            {etat.remarque && (
+              <Texte variant="secondaire" sx={{ fontWeight: 600, px: space[4] }}>{etat.remarque}</Texte>
+            )}
+            <Bouton niveau="page" pleineLargeur onClick={ouvrir}>Choisir les fichiers</Bouton>
+          </>
+        )}
 
-      {etat.etape === 'fini' && (
-        <Bloc titre="Import terminé">
-          <Texte variant="secondaire" sx={{ color: 'muted' }}>{etat.bilan}</Texte>
-          <Bouton pleineLargeur onClick={() => navigate('/', { replace: true, direction: 'back' })}>Revenir à l'accueil</Bouton>
-        </Bloc>
-      )}
-    </Page>
+        {etat.etape === 'lecture' && (
+          <Bloc titre="Lecture des fichiers">
+            <BarreProgression valeur={0} label="Lecture des fichiers" />
+          </Bloc>
+        )}
+
+        {(etat.etape === 'envoi' || etat.etape === 'echec') && (
+          <Bloc titre={etat.etape === 'envoi' ? 'Envoi en cours' : 'Envoi interrompu'}>
+            <BarreProgression valeur={etat.fait} max={etat.paquets.length} label="Envoi des écoutes" />
+            <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
+              {`Paquet ${Math.min(etat.fait + 1, etat.paquets.length)} sur ${etat.paquets.length}, ${compter(etat.recues, 'écoute')} en tout.`}
+            </Texte>
+            {etat.etape === 'envoi' ? (
+              <Texte variant="secondaire" sx={{ color: 'muted' }}>Garde Meloflow ouvert jusqu'à la fin.</Texte>
+            ) : (
+              <>
+                <Texte variant="secondaire" sx={{ fontWeight: 600 }}>
+                  {etat.message || 'Un paquet n\'a pas pu être envoyé.'} Reprends là où l'envoi s'est arrêté.
+                </Texte>
+                <Bouton
+                  pleineLargeur
+                  onClick={() => envoyer(etat.paquets, etat.fait, {
+                    recues: etat.recues, ignorees: etat.ignorees, illisibles: etat.illisibles, ajoutees: etat.ajoutees,
+                  })}
+                >
+                  Reprendre l'envoi
+                </Bouton>
+              </>
+            )}
+          </Bloc>
+        )}
+
+        {etat.etape === 'fini' && (
+          <Bloc titre="Import terminé">
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>{etat.bilan}</Texte>
+            <Bouton pleineLargeur onClick={() => navigate('/', { replace: true, direction: 'back' })}>Revenir à l'accueil</Bouton>
+          </Bloc>
+        )}
+      </Page>
+    </>
   )
 }
 

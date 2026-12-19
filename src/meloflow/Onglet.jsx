@@ -25,7 +25,8 @@ const APPARITION = {
  * Page d'un onglet de Meloflow : barre du haut, barre de chargement tant que
  * l'état partagé n'est pas lu, carte d'échec, sinon `children(etat)` avec la place
  * de la barre d'onglets gardée en bas. Arrivée par la barre d'onglets : la page
- * apparaît en fondu (retour d'Alexis du 18 décembre 2026). Position de défilement
+ * apparaît en fondu (retour d'Alexis du 18 décembre 2026) ; la barre du haut reste
+ * hors de la Page, donc hors de toute apparition (retour du 19 décembre). Position de défilement
  * gardée au retour d'une sous-page (`pret` : vrai une fois le contenu là).
  */
 const Onglet = ({ titre, actions, pret = true, children }) => {
@@ -47,17 +48,19 @@ const Onglet = ({ titre, actions, pret = true, children }) => {
   }
 
   return (
-    <Page sx={{ pb: espace, ...(apparition ? APPARITION : null) }} refZone={brancherPosition}>
+    <>
       <EnTete titre={titre} actions={etat.status === 'ready' ? actions : undefined} />
-      {etat.status === 'error' ? (
-        <CarteSysteme
-          titre="Ta connexion Spotify n'a pas pu être lue"
-          phrase="Vérifie ta connexion, puis réessaie."
-          bouton="Réessayer"
-          onClick={charger}
-        />
-      ) : children(etat)}
-    </Page>
+      <Page sx={{ pb: espace, ...(apparition ? APPARITION : null) }} refZone={brancherPosition}>
+        {etat.status === 'error' ? (
+          <CarteSysteme
+            titre="Ta connexion Spotify n'a pas pu être lue"
+            phrase="Vérifie ta connexion, puis réessaie."
+            bouton="Réessayer"
+            onClick={charger}
+          />
+        ) : children(etat)}
+      </Page>
+    </>
   )
 }
 

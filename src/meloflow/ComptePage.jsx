@@ -16,17 +16,19 @@ const ComptePage = () => {
   const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
 
   return (
-    <Page>
+    <>
       <EnTete titre="Compte" onBack={retour} sansCompte />
-      <ContenuCompte
-        user={user}
-        apparence={apparence}
-        // Pages du Cairn : Sources de données et Administration.
-        lignes={lignesCompte(access, (chemin) => window.location.assign(chemin))}
-        nomApp="Meloflow"
-        apresDeconnexion={() => navigate('/', { replace: true, direction: 'back' })}
-      />
-    </Page>
+      <Page>
+        <ContenuCompte
+          user={user}
+          apparence={apparence}
+          // Pages du Cairn : Sources de données et Administration.
+          lignes={lignesCompte(access, (chemin) => window.location.assign(chemin))}
+          nomApp="Meloflow"
+          apresDeconnexion={() => navigate('/', { replace: true, direction: 'back' })}
+        />
+      </Page>
+    </>
   )
 }
 

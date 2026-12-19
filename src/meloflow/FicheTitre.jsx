@@ -80,12 +80,14 @@ const FicheTitrePage = ({ id }) => {
 
   if (echec || !titre) {
     return (
-      <Page>
+      <>
         <EnTete titre="Titre" onBack={retour} />
-        {echec
-          ? <EchecTitres onReessayer={relire} />
-          : <CarteSysteme titre="Ce titre est introuvable" phrase="Reviens à la liste des titres." bouton="Retour" onClick={retour} />}
-      </Page>
+        <Page>
+          {echec
+            ? <EchecTitres onReessayer={relire} />
+            : <CarteSysteme titre="Ce titre est introuvable" phrase="Reviens à la liste des titres." bouton="Retour" onClick={retour} />}
+        </Page>
+      </>
     )
   }
 
@@ -117,50 +119,51 @@ const FicheTitrePage = ({ id }) => {
   ) : null
 
   return (
-    <Page bas={bas}>
+    <>
       <EnTete titre="Titre" onBack={retour} />
-
-      <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', px: space[4] }}>
-        <PochetteLecture titre={titre} taille={200} rayon={radius.card} />
-        <Texte variant="titre-barre" sx={{ fontWeight: 700, mt: space[16] }}>{titre.nom}</Texte>
-        <Texte variant="secondaire" sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
-        <Appuyable
-          href={`https://open.spotify.com/track/${titre.id}`}
-          target="_blank"
-          rel="noopener"
-          sx={{ mt: space[12], px: space[16], minHeight: '40px', borderRadius: radius.pill, bgcolor: 'chip' }}
-        >
-          <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
-        </Appuyable>
-      </Boite>
-
-      <Carte sx={{ gap: space[8] }}>
-        <Texte variant="corps-fort">Énergie</Texte>
-        <Curseur
-          valeur={courantes.energie}
-          min={0}
-          max={100}
-          pas={5}
-          libelle="Énergie"
-          formater={(v) => `${v} sur 100`}
-          onChange={(energie) => setValeurs({ ...courantes, energie })}
-        />
-        <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Texte variant="legende" sx={{ color: 'muted' }}>Calme</Texte>
-          <Texte variant="legende" sx={{ color: 'muted' }}>Intense</Texte>
+      <Page bas={bas}>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', px: space[4] }}>
+          <PochetteLecture titre={titre} taille={200} rayon={radius.card} />
+          <Texte variant="titre-barre" sx={{ fontWeight: 700, mt: space[16] }}>{titre.nom}</Texte>
+          <Texte variant="secondaire" sx={{ color: 'muted' }}>{nomsArtistes(titre)}</Texte>
+          <Appuyable
+            href={`https://open.spotify.com/track/${titre.id}`}
+            target="_blank"
+            rel="noopener"
+            sx={{ mt: space[12], px: space[16], minHeight: '40px', borderRadius: radius.pill, bgcolor: 'chip' }}
+          >
+            <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
+          </Appuyable>
         </Boite>
-      </Carte>
 
-      <Carte>
-        <ChoixCriteres titre="Moods" options={MOODS} choisis={courantes.moods} max={BORNES.moods[1]} onChange={(moods) => setValeurs({ ...courantes, moods })} />
-      </Carte>
-      <Carte>
-        <ChoixCriteres titre="Moments" options={MOMENTS} choisis={courantes.moments} max={BORNES.moments[1]} onChange={(moments) => setValeurs({ ...courantes, moments })} />
-      </Carte>
-      <Carte>
-        <ChoixCriteres titre="Genres" options={GENRES} choisis={courantes.genres} max={BORNES.genres[1]} onChange={(genres) => setValeurs({ ...courantes, genres })} />
-      </Carte>
-    </Page>
+        <Carte sx={{ gap: space[8] }}>
+          <Texte variant="corps-fort">Énergie</Texte>
+          <Curseur
+            valeur={courantes.energie}
+            min={0}
+            max={100}
+            pas={5}
+            libelle="Énergie"
+            formater={(v) => `${v} sur 100`}
+            onChange={(energie) => setValeurs({ ...courantes, energie })}
+          />
+          <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Texte variant="legende" sx={{ color: 'muted' }}>Calme</Texte>
+            <Texte variant="legende" sx={{ color: 'muted' }}>Intense</Texte>
+          </Boite>
+        </Carte>
+
+        <Carte>
+          <ChoixCriteres titre="Moods" options={MOODS} choisis={courantes.moods} max={BORNES.moods[1]} onChange={(moods) => setValeurs({ ...courantes, moods })} />
+        </Carte>
+        <Carte>
+          <ChoixCriteres titre="Moments" options={MOMENTS} choisis={courantes.moments} max={BORNES.moments[1]} onChange={(moments) => setValeurs({ ...courantes, moments })} />
+        </Carte>
+        <Carte>
+          <ChoixCriteres titre="Genres" options={GENRES} choisis={courantes.genres} max={BORNES.genres[1]} onChange={(genres) => setValeurs({ ...courantes, genres })} />
+        </Carte>
+      </Page>
+    </>
   )
 }
 

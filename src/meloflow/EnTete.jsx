@@ -14,7 +14,9 @@ const versCairn = retourVersCairn('meloflow-depuis-cairn')
  * compte du Cairn (retour d'Alexis du 18 décembre 2026 ; sauf `sansCompte`, sur la
  * page Compte). Sous l'heure, seul le flou natif d'iOS (choix d'Alexis du 19 décembre
  * 2026, partout et pour de bon). Nommée pour les transitions de page :
- * elle reste en place pendant que la page glisse.
+ * elle reste en place pendant que la page glisse. Toujours posée à côté de la Page,
+ * jamais dedans : ni la cascade, ni le fondu d'arrivée, ni l'apparition d'onglet ne
+ * doivent la toucher (retour d'Alexis du 19 décembre 2026).
  */
 const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) => {
   const { user } = useCompte()

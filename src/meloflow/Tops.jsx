@@ -54,26 +54,28 @@ const Tops = () => {
   }
 
   return (
-    <Page>
+    <>
       <EnTete titre={titre} onBack={retour} />
-      {etat.status === 'error' ? (
-        <CarteSysteme
-          titre="Ce classement n'a pas pu être lu"
-          phrase="Vérifie ta connexion, puis réessaie."
-          bouton="Réessayer"
-          onClick={() => setEtat((e) => ({ status: 'loading', essai: e.essai + 1 }))}
-        />
-      ) : (
-        <>
-          <Texte variant="titre-barre" sx={{ fontWeight: 700, px: space[4] }}>{libellePeriode(periode)}</Texte>
-          <Carte sansMarge>
-            {quoi === 'artistes'
-              ? <LignesArtistes artistes={etat.stats.topArtistes} />
-              : <LignesTitres titres={etat.stats.topTitres} />}
-          </Carte>
-        </>
-      )}
-    </Page>
+      <Page>
+        {etat.status === 'error' ? (
+          <CarteSysteme
+            titre="Ce classement n'a pas pu être lu"
+            phrase="Vérifie ta connexion, puis réessaie."
+            bouton="Réessayer"
+            onClick={() => setEtat((e) => ({ status: 'loading', essai: e.essai + 1 }))}
+          />
+        ) : (
+          <>
+            <Texte variant="titre-barre" sx={{ fontWeight: 700, px: space[4] }}>{libellePeriode(periode)}</Texte>
+            <Carte sansMarge>
+              {quoi === 'artistes'
+                ? <LignesArtistes artistes={etat.stats.topArtistes} />
+                : <LignesTitres titres={etat.stats.topTitres} />}
+            </Carte>
+          </>
+        )}
+      </Page>
+    </>
   )
 }
 

@@ -182,15 +182,17 @@ const PlaylistMois = () => {
 
   if (etat.status === 'error' && !donnees) {
     return (
-      <Page>
+      <>
         <EnTete titre="Playlist du mois" onBack={retour} />
-        <CarteSysteme
-          titre="Ce mois n'a pas pu être lu"
-          phrase="Vérifie ta connexion, puis réessaie."
-          bouton="Réessayer"
-          onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
-        />
-      </Page>
+        <Page>
+          <CarteSysteme
+            titre="Ce mois n'a pas pu être lu"
+            phrase="Vérifie ta connexion, puis réessaie."
+            bouton="Réessayer"
+            onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
+          />
+        </Page>
+      </>
     )
   }
 
@@ -201,116 +203,117 @@ const PlaylistMois = () => {
   const raison = vide ? 'Aucune écoute ni aucun like ce mois-là.' : undefined
 
   return (
-    <Page bas={(
-      <BarreBas phrase={raison}>
-        {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
-          <Bouton pleineLargeur disabled={vide || enLecture} raisonDansBarre onClick={creer}>
-            {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
-          </Bouton>
-        )}
-      </BarreBas>
-    )}>
+    <>
       <EnTete titre="Playlist du mois" onBack={retour} />
-
-      <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <BoutonIcone label="Mois précédent" disabled={!avant} onClick={() => allerAuMois(moisVoisin(mois, -1))} sx={{ opacity: avant ? 1 : 0.25 }}>
-          <ChevronRetour />
-        </BoutonIcone>
-        <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode({ type: 'mois', debut: mois })}</Texte>
-        <BoutonIcone label="Mois suivant" disabled={!apres} onClick={() => allerAuMois(moisVoisin(mois, 1))} sx={{ opacity: apres ? 1 : 0.25 }}>
-          <ChevronDroit />
-        </BoutonIcone>
-      </Boite>
-
-      <ControleSegmente options={MODES} valeur={reglages.mode} onChange={(mode) => changerReglages({ mode })} label="Sélection" />
-      <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{PHRASE_MODE[reglages.mode]}</Texte>
-      <Carte sansMarge>
-        {genresMois.length > 0 && (
-          <Boite sx={blocSx}>
-            <Boite sx={{ display: 'flex', justifyContent: 'space-between', gap: space[8] }}>
-              <Texte variant="corps">Genres</Texte>
-              <Texte variant="legende" sx={{ color: 'muted' }}>Genres du mois</Texte>
-            </Boite>
-            <Boite sx={{ display: 'flex', gap: space[8], overflowX: 'auto', mx: `-${space[16]}`, px: space[16], scrollbarWidth: 'none' }}>
-              <PastilleACocher choisie={genresChoisis.length === 0} onClick={() => changerReglages({ genres: [] })}>Tous</PastilleACocher>
-              {genresMois.map((g) => (
-                <PastilleACocher key={g} choisie={genresChoisis.includes(g)} onClick={() => basculerGenre(g)}>{nomGenre(g)}</PastilleACocher>
-              ))}
-            </Boite>
-            <Texte variant="legende" sx={{ color: 'muted' }}>Un titre sans genre connu reste proposé.</Texte>
-          </Boite>
-        )}
-        <LigneReglage libelle="Titres">
-          <Boite sx={{ width: '170px' }}>
-            <ControleSegmente options={TAILLES} valeur={reglages.taille} onChange={(taille) => changerReglages({ taille })} label="Titres" />
-          </Boite>
-        </LigneReglage>
-        <Boite sx={blocSx}>
-          <Texte variant="corps">Ordre</Texte>
-          <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changerReglages({ ordre })} label="Ordre" />
-          <Texte variant="legende" sx={{ color: 'muted' }}>{phraseOrdre(reglages.ordre, titres)}</Texte>
+      <Page bas={(
+        <BarreBas phrase={raison}>
+          {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
+            <Bouton pleineLargeur disabled={vide || enLecture} raisonDansBarre onClick={creer}>
+              {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
+            </Bouton>
+          )}
+        </BarreBas>
+      )}>
+        <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <BoutonIcone label="Mois précédent" disabled={!avant} onClick={() => allerAuMois(moisVoisin(mois, -1))} sx={{ opacity: avant ? 1 : 0.25 }}>
+            <ChevronRetour />
+          </BoutonIcone>
+          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode({ type: 'mois', debut: mois })}</Texte>
+          <BoutonIcone label="Mois suivant" disabled={!apres} onClick={() => allerAuMois(moisVoisin(mois, 1))} sx={{ opacity: apres ? 1 : 0.25 }}>
+            <ChevronDroit />
+          </BoutonIcone>
         </Boite>
-        <LigneReglage libelle="2 titres max par artiste">
-          <Interrupteur
-            checked={reglages.maxArtiste}
-            onChange={(_, v) => changerReglages({ maxArtiste: v })}
-            aria-label="2 titres max par artiste"
-          />
-        </LigneReglage>
-        <LigneReglage libelle="Sans les titres du mois d'avant" sous={phrasePrecedente(donnees.precedente)}>
-          <Interrupteur
-            checked={reglages.sansPrecedente && Boolean(donnees.precedente)}
-            disabled={!donnees.precedente}
-            onChange={(_, v) => changerReglages({ sansPrecedente: v })}
-            aria-label="Sans les titres du mois d'avant"
-          />
-        </LigneReglage>
-      </Carte>
 
-      <Texte variant="titre-section" component="h2" sx={{ px: space[4], pt: space[8] }}>Aperçu</Texte>
-      <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], opacity: enLecture ? 0.5 : 1, transition: 'opacity 150ms' }}>
-        <Boite sx={{ display: 'flex', gap: space[16], alignItems: 'center', px: space[4] }}>
-          <Mosaique images={pochettesDe(titres)} mois={mois} taille={80} />
-          <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
-            <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{nomPlaylist(mois)}</Texte>
-            <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeSelection(titres)}</Texte>
-            {existante && (
-              <Appuyable
-                href={lienSpotify(existante.spotifyId)}
-                target="_blank"
-                rel="noopener"
-                sx={{ alignSelf: 'flex-start', gap: space[4], color: 'ink', fontWeight: 600 }}
-              >
-                <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
-                <LienExterne taille={16} />
-              </Appuyable>
-            )}
-          </Boite>
-        </Boite>
-        {donnees.ecoutes === 0 && donnees.likes > 0 && !enLecture && (
-          <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
-            Pas encore d&apos;écoute enregistrée ce mois-là : la sélection vient de tes likes.
-          </Texte>
-        )}
-        {titres.length > 0 && (
-          <Carte sansMarge>
-            {titres.map((t) => (
-              <Boite key={t.id} sx={ligneSx}>
-                <PochetteLecture titre={t} taille={40} />
-                <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
-                  <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigne(t, reglages.ordre)}</Texte>
-                </Boite>
-                {t.etiquette && <Pastille variante="contour">{t.etiquette}</Pastille>}
-                <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => retirer(t.id)} sx={{ color: 'muted', mr: '-10px' }}>
-                  <Croix />
-                </BoutonIcone>
+        <ControleSegmente options={MODES} valeur={reglages.mode} onChange={(mode) => changerReglages({ mode })} label="Sélection" />
+        <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{PHRASE_MODE[reglages.mode]}</Texte>
+        <Carte sansMarge>
+          {genresMois.length > 0 && (
+            <Boite sx={blocSx}>
+              <Boite sx={{ display: 'flex', justifyContent: 'space-between', gap: space[8] }}>
+                <Texte variant="corps">Genres</Texte>
+                <Texte variant="legende" sx={{ color: 'muted' }}>Genres du mois</Texte>
               </Boite>
-            ))}
-          </Carte>
-        )}
-      </Boite>
-    </Page>
+              <Boite sx={{ display: 'flex', gap: space[8], overflowX: 'auto', mx: `-${space[16]}`, px: space[16], scrollbarWidth: 'none' }}>
+                <PastilleACocher choisie={genresChoisis.length === 0} onClick={() => changerReglages({ genres: [] })}>Tous</PastilleACocher>
+                {genresMois.map((g) => (
+                  <PastilleACocher key={g} choisie={genresChoisis.includes(g)} onClick={() => basculerGenre(g)}>{nomGenre(g)}</PastilleACocher>
+                ))}
+              </Boite>
+              <Texte variant="legende" sx={{ color: 'muted' }}>Un titre sans genre connu reste proposé.</Texte>
+            </Boite>
+          )}
+          <LigneReglage libelle="Titres">
+            <Boite sx={{ width: '170px' }}>
+              <ControleSegmente options={TAILLES} valeur={reglages.taille} onChange={(taille) => changerReglages({ taille })} label="Titres" />
+            </Boite>
+          </LigneReglage>
+          <Boite sx={blocSx}>
+            <Texte variant="corps">Ordre</Texte>
+            <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changerReglages({ ordre })} label="Ordre" />
+            <Texte variant="legende" sx={{ color: 'muted' }}>{phraseOrdre(reglages.ordre, titres)}</Texte>
+          </Boite>
+          <LigneReglage libelle="2 titres max par artiste">
+            <Interrupteur
+              checked={reglages.maxArtiste}
+              onChange={(_, v) => changerReglages({ maxArtiste: v })}
+              aria-label="2 titres max par artiste"
+            />
+          </LigneReglage>
+          <LigneReglage libelle="Sans les titres du mois d'avant" sous={phrasePrecedente(donnees.precedente)}>
+            <Interrupteur
+              checked={reglages.sansPrecedente && Boolean(donnees.precedente)}
+              disabled={!donnees.precedente}
+              onChange={(_, v) => changerReglages({ sansPrecedente: v })}
+              aria-label="Sans les titres du mois d'avant"
+            />
+          </LigneReglage>
+        </Carte>
+
+        <Texte variant="titre-section" component="h2" sx={{ px: space[4], pt: space[8] }}>Aperçu</Texte>
+        <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], opacity: enLecture ? 0.5 : 1, transition: 'opacity 150ms' }}>
+          <Boite sx={{ display: 'flex', gap: space[16], alignItems: 'center', px: space[4] }}>
+            <Mosaique images={pochettesDe(titres)} mois={mois} taille={80} />
+            <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
+              <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{nomPlaylist(mois)}</Texte>
+              <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeSelection(titres)}</Texte>
+              {existante && (
+                <Appuyable
+                  href={lienSpotify(existante.spotifyId)}
+                  target="_blank"
+                  rel="noopener"
+                  sx={{ alignSelf: 'flex-start', gap: space[4], color: 'ink', fontWeight: 600 }}
+                >
+                  <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
+                  <LienExterne taille={16} />
+                </Appuyable>
+              )}
+            </Boite>
+          </Boite>
+          {donnees.ecoutes === 0 && donnees.likes > 0 && !enLecture && (
+            <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>
+              Pas encore d&apos;écoute enregistrée ce mois-là : la sélection vient de tes likes.
+            </Texte>
+          )}
+          {titres.length > 0 && (
+            <Carte sansMarge>
+              {titres.map((t) => (
+                <Boite key={t.id} sx={ligneSx}>
+                  <PochetteLecture titre={t} taille={40} />
+                  <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
+                    <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{sousLigne(t, reglages.ordre)}</Texte>
+                  </Boite>
+                  {t.etiquette && <Pastille variante="contour">{t.etiquette}</Pastille>}
+                  <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => retirer(t.id)} sx={{ color: 'muted', mr: '-10px' }}>
+                    <Croix />
+                  </BoutonIcone>
+                </Boite>
+              ))}
+            </Carte>
+          )}
+        </Boite>
+      </Page>
+    </>
   )
 }
 

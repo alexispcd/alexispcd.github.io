@@ -111,10 +111,12 @@ const PlaylistMoodPage = ({ id }) => {
 
   if (!entree) {
     return (
-      <Page>
+      <>
         <EnTete titre="Playlist" onBack={retour} />
-        <CarteSysteme titre="Cette playlist n'existe plus" phrase="Reviens aux playlists pour en choisir une." bouton="Retour" onClick={retour} />
-      </Page>
+        <Page>
+          <CarteSysteme titre="Cette playlist n'existe plus" phrase="Reviens aux playlists pour en choisir une." bouton="Retour" onClick={retour} />
+        </Page>
+      </>
     )
   }
 
@@ -131,10 +133,12 @@ const PlaylistMoodPage = ({ id }) => {
 
   if (echec) {
     return (
-      <Page>
+      <>
         <EnTete titre={entree.nom} onBack={retour} />
-        <EchecTitres onReessayer={relire} />
-      </Page>
+        <Page>
+          <EchecTitres onReessayer={relire} />
+        </Page>
+      </>
     )
   }
 
@@ -152,93 +156,94 @@ const PlaylistMoodPage = ({ id }) => {
   }
 
   return (
-    <Page bas={(
-      <BarreBas phrase={vide ? 'Aucun titre avec ces réglages.' : undefined}>
-        {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
-          <Bouton pleineLargeur disabled={vide} raisonDansBarre onClick={creer}>
-            {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
-          </Bouton>
-        )}
-      </BarreBas>
-    )}>
+    <>
       <EnTete titre={entree.nom} onBack={retour} />
-
-      <Carte sx={{ gap: space[8] }}>
-        <ChoixCriteres titre="Moods" options={proposes.moods} choisis={reglages.moods} onChange={(moods) => changer({ moods })} />
-        <Boite sx={{ pt: space[8] }}>
-          <ChoixCriteres titre="Moments" options={proposes.moments} choisis={reglages.moments} vide="Tous" onChange={(moments) => changer({ moments })} />
-        </Boite>
-        <Texte variant="corps-fort" sx={{ pt: space[8] }}>Énergie</Texte>
-        <Curseur
-          valeur={reglages.energie}
-          min={0}
-          max={100}
-          pas={5}
-          libelle="Énergie"
-          formater={(v) => `${v} sur 100`}
-          onChange={(energie) => changer({ energie })}
-        />
-        <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Texte variant="legende" sx={{ color: 'muted' }}>Calme</Texte>
-          <Texte variant="legende" sx={{ color: 'muted' }}>Intense</Texte>
-        </Boite>
-      </Carte>
-
-      <Carte sansMarge>
-        <Boite sx={ligneSx}>
-          <Texte variant="corps" sx={{ flex: 1 }}>Titres</Texte>
-          <Boite sx={{ width: '170px' }}>
-            <ControleSegmente options={TAILLES} valeur={reglages.taille} onChange={(taille) => changer({ taille })} label="Titres" />
-          </Boite>
-        </Boite>
-        <Boite sx={ligneSx}>
-          <Texte variant="corps" sx={{ flex: 1 }}>Ordre</Texte>
-          <Boite sx={{ width: '200px' }}>
-            <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changer({ ordre })} label="Ordre" />
-          </Boite>
-        </Boite>
-      </Carte>
-
-      <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', px: space[4], pt: space[8] }}>
-        <Texte variant="titre-section" component="h2">Aperçu</Texte>
-        <Appuyable onClick={() => { setGraine((g) => g + 1); setRetires([]) }} sx={{ color: 'muted' }}>
-          <Texte variant="secondaire" sx={{ color: 'muted' }}>Autre sélection</Texte>
-        </Appuyable>
-      </Boite>
-      {!vide && (
-        <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: space[4] }}>
-          <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeMood(titres)}</Texte>
-          {existante && (
-            <Appuyable
-              href={lienSpotify(existante.spotify_id)}
-              target="_blank"
-              rel="noopener"
-              aria-label={`Ouvrir ${nomEntree(id)} dans Spotify`}
-              sx={{ gap: space[4], color: 'ink', fontWeight: 600 }}
-            >
-              <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Spotify</Texte>
-              <LienExterne taille={16} />
-            </Appuyable>
+      <Page bas={(
+        <BarreBas phrase={vide ? 'Aucun titre avec ces réglages.' : undefined}>
+          {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
+            <Bouton pleineLargeur disabled={vide} raisonDansBarre onClick={creer}>
+              {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
+            </Bouton>
           )}
-        </Boite>
-      )}
-      {!vide && (
-        <Carte sansMarge>
-          {titres.map((t) => (
-            <Boite key={t.id} sx={ligneSx}>
-              <PochetteLecture titre={t} taille={42} />
-              <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
-                <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(t)}</Texte>
-              </Boite>
-              <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => setRetires((r) => [...r, t.id])} sx={{ color: 'muted', mr: '-10px' }}>
-                <Croix />
-              </BoutonIcone>
-            </Boite>
-          ))}
+        </BarreBas>
+      )}>
+        <Carte sx={{ gap: space[8] }}>
+          <ChoixCriteres titre="Moods" options={proposes.moods} choisis={reglages.moods} onChange={(moods) => changer({ moods })} />
+          <Boite sx={{ pt: space[8] }}>
+            <ChoixCriteres titre="Moments" options={proposes.moments} choisis={reglages.moments} vide="Tous" onChange={(moments) => changer({ moments })} />
+          </Boite>
+          <Texte variant="corps-fort" sx={{ pt: space[8] }}>Énergie</Texte>
+          <Curseur
+            valeur={reglages.energie}
+            min={0}
+            max={100}
+            pas={5}
+            libelle="Énergie"
+            formater={(v) => `${v} sur 100`}
+            onChange={(energie) => changer({ energie })}
+          />
+          <Boite sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Texte variant="legende" sx={{ color: 'muted' }}>Calme</Texte>
+            <Texte variant="legende" sx={{ color: 'muted' }}>Intense</Texte>
+          </Boite>
         </Carte>
-      )}
-    </Page>
+
+        <Carte sansMarge>
+          <Boite sx={ligneSx}>
+            <Texte variant="corps" sx={{ flex: 1 }}>Titres</Texte>
+            <Boite sx={{ width: '170px' }}>
+              <ControleSegmente options={TAILLES} valeur={reglages.taille} onChange={(taille) => changer({ taille })} label="Titres" />
+            </Boite>
+          </Boite>
+          <Boite sx={ligneSx}>
+            <Texte variant="corps" sx={{ flex: 1 }}>Ordre</Texte>
+            <Boite sx={{ width: '200px' }}>
+              <ControleSegmente options={ORDRES} valeur={reglages.ordre} onChange={(ordre) => changer({ ordre })} label="Ordre" />
+            </Boite>
+          </Boite>
+        </Carte>
+
+        <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', px: space[4], pt: space[8] }}>
+          <Texte variant="titre-section" component="h2">Aperçu</Texte>
+          <Appuyable onClick={() => { setGraine((g) => g + 1); setRetires([]) }} sx={{ color: 'muted' }}>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>Autre sélection</Texte>
+          </Appuyable>
+        </Boite>
+        {!vide && (
+          <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: space[4] }}>
+            <Texte variant="secondaire" sx={{ color: 'muted' }}>{resumeMood(titres)}</Texte>
+            {existante && (
+              <Appuyable
+                href={lienSpotify(existante.spotify_id)}
+                target="_blank"
+                rel="noopener"
+                aria-label={`Ouvrir ${nomEntree(id)} dans Spotify`}
+                sx={{ gap: space[4], color: 'ink', fontWeight: 600 }}
+              >
+                <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Spotify</Texte>
+                <LienExterne taille={16} />
+              </Appuyable>
+            )}
+          </Boite>
+        )}
+        {!vide && (
+          <Carte sansMarge>
+            {titres.map((t) => (
+              <Boite key={t.id} sx={ligneSx}>
+                <PochetteLecture titre={t} taille={42} />
+                <Boite sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <Texte variant="corps-fort" noWrap>{t.nom}</Texte>
+                  <Texte variant="secondaire" noWrap sx={{ color: 'muted' }}>{nomsArtistes(t)}</Texte>
+                </Boite>
+                <BoutonIcone label={`Retirer ${t.nom}`} onClick={() => setRetires((r) => [...r, t.id])} sx={{ color: 'muted', mr: '-10px' }}>
+                  <Croix />
+                </BoutonIcone>
+              </Boite>
+            ))}
+          </Carte>
+        )}
+      </Page>
+    </>
   )
 }
 
