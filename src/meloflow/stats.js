@@ -1,5 +1,6 @@
 // Statistiques de Meloflow, sans React : périodes, durées, séries et carte de chaleur.
 // Testé par stats.test.js. Les calculs lourds sont en base (meloflow_stats).
+import { GENRES } from './criteres.js'
 
 export const TYPES = ['mois', 'annee', 'tout']
 
@@ -50,6 +51,36 @@ export const libellePeriode = ({ type, debut }) => {
   const nom = MOIS[m - 1]
   return `${nom[0].toUpperCase()}${nom.slice(1)} ${a}`
 }
+
+/**
+ * Pastilles de la rangée de périodes (variante B du 19 décembre 2026), de la plus
+ * récente à la plus ancienne : les mois d'une année puis l'année elle-même, et
+ * ainsi de suite jusqu'à la première écoute, puis « Tout ». Les mois de l'année en
+ * cours n'ont que leur nom ; les autres gardent l'année.
+ */
+export const periodesRangee = (aujourdhui, premiere) => {
+  const courant = periodeCourante('mois', aujourdhui)
+  const origine = premiere ? periodeCourante('mois', premiere.slice(0, 10)) : courant
+  const anneeCourante = aujourdhui.slice(0, 4)
+  const liste = []
+  let p = courant
+  while (p.debut >= origine.debut) {
+    const annee = p.debut.slice(0, 4)
+    const nom = MOIS[Number(p.debut.slice(5, 7)) - 1]
+    const libelle = `${nom[0].toUpperCase()}${nom.slice(1)}${annee === anneeCourante ? '' : ` ${annee}`}`
+    liste.push({ periode: p, libelle })
+    const suivante = decaler(p, -1)
+    if (suivante.debut.slice(0, 4) !== annee || suivante.debut < origine.debut) {
+      liste.push({ periode: { type: 'annee', debut: `${annee}-01-01` }, libelle: annee })
+    }
+    p = suivante
+  }
+  liste.push({ periode: { type: 'tout', debut: null }, libelle: 'Tout' })
+  return liste
+}
+
+/** Deux périodes identiques ? */
+export const memePeriode = (a, b) => a.type === b.type && (a.debut ?? null) === (b.debut ?? null)
 
 /** Libellé court de la période précédente, pour la comparaison : « nov. », « 2025 ». */
 export const libellePrecedente = (periode) => {
@@ -166,8 +197,15 @@ export const lireStats = (brut) => {
   }
 }
 
-/** « Hip hop », « R&b » : un genre en minuscules, avec sa première lettre en capitale. */
-export const nomGenre = (genre) => (genre ? genre.charAt(0).toLocaleUpperCase('fr-FR') + genre.slice(1) : '')
+/**
+ * Nom d'un genre : celui de la liste fermée du classement (« rap-fr » donne « Rap FR »,
+ * les 12 genres du 19 décembre 2026), sinon le texte avec sa première lettre en capitale.
+ */
+export const nomGenre = (genre) => {
+  if (!genre) return ''
+  const connu = GENRES.find((g) => g.id === genre)
+  return connu ? connu.nom : genre.charAt(0).toLocaleUpperCase('fr-FR') + genre.slice(1)
+}
 
 /**
  * Lignes de la section Genres : part du temps d'écoute classé où le genre

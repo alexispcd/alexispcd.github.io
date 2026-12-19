@@ -37,12 +37,12 @@ Deno.test("lireClassements : valeurs connues, bornées, titres demandés seuleme
       { id: "a", energie: 10, moods: ["chill"], moments: [], genres: ["pop"], connu: false, confiance: 0.1 },
       { id: "z", energie: 10, moods: ["chill"], moments: [], genres: ["pop"], connu: false, confiance: 0.1 },
       { id: "b", energie: 40, moods: ["inconnu"], moments: [], genres: ["pop"], connu: false, confiance: 0.3 },
-      { id: "c", energie: -3, moods: ["chill"], moments: ["nuit", "pluie", "maison", "matin"], genres: ["lofi"], connu: "oui", confiance: 2 },
+      { id: "c", energie: -3, moods: ["chill"], moments: ["nuit", "pluie", "maison", "matin"], genres: ["electro"], connu: "oui", confiance: 2 },
     ],
   })
   assertEquals(lireClassements(texte, ["a", "b", "c"]), [
     { track_id: "a", energie: 100, moods: ["egotrip", "sombre", "rageur"], moments: ["route"], genres: ["rap-fr"], confiance: 0.73, connu: true },
-    { track_id: "c", energie: 0, moods: ["chill"], moments: ["nuit", "pluie", "maison"], genres: ["lofi"], confiance: 1, connu: false },
+    { track_id: "c", energie: 0, moods: ["chill"], moments: ["nuit", "pluie", "maison"], genres: ["electro"], confiance: 1, connu: false },
   ])
   assertEquals(lireClassements("pas du json", ["a"]), [])
   assertEquals(lireClassements("{}", ["a"]), [])

@@ -16,6 +16,8 @@ export const depuis = (iso, maintenant) => {
   return 'à l\'instant'
 }
 
+const majuscule = (t) => t.charAt(0).toLocaleUpperCase('fr-FR') + t.slice(1)
+
 /** « 1 écoute », « 12 345 écoutes ». */
 export const compter = (n, singulier, pluriel = `${singulier}s`) => `${nombre.format(n)} ${n > 1 ? pluriel : singulier}`
 
@@ -24,6 +26,7 @@ export const compter = (n, singulier, pluriel = `${singulier}s`) => `${nombre.fo
  * { ecoutes, premiere, likes, synchroLe, erreur }.
  * - chiffres : écoutes, puis likes, pour le bandeau.
  * - phrase : depuis quand, et la dernière mise à jour (ou l'attente du premier passage).
+ * - maj : la dernière mise à jour seule (« Il y a 30 minutes »), pour Réglages.
  * - erreur : la phrase d'échec de la dernière collecte, ou null.
  */
 export const resumeCollecte = (etat, maintenant) => {
@@ -38,6 +41,7 @@ export const resumeCollecte = (etat, maintenant) => {
     ecoutes,
     likes,
     phrase: morceaux.join(' '),
+    maj: etat?.synchroLe ? majuscule(depuis(etat.synchroLe, maintenant)) : 'Dans moins de 30 minutes',
     erreur: etat?.erreur ?? null,
   }
 }
@@ -52,18 +56,15 @@ export const bilanImport = ({ recues, ajoutees, ignorees }) => {
 }
 
 /**
- * Lignes « Classement » (titres classés par le modèle) et « Tempo » (BPM de
- * Deezer, avec l'avancement de la lecture) de la carte Enrichissement, depuis la
+ * Valeurs « Titres classés » (par le modèle) et « Tempo connu » (BPM de Deezer)
+ * de la page Réglages (variante A du 19 décembre 2026), depuis la
  * réponse de meloflow_enrichissement, ou null si elle est illisible.
  */
 export const lignesEnrichissement = (brut) => {
   if (!brut || typeof brut !== 'object') return null
   const n = (v) => Number(v) || 0
-  const sur = (trouves, total, nom) => `${nombre.format(trouves)} ${nom}${trouves > 1 ? 's' : ''} sur ${nombre.format(total)}`
   return {
-    classement: sur(n(brut.titres_classes), n(brut.titres), 'titre'),
-    tempo: n(brut.titres_lus) < n(brut.titres)
-      ? `${compter(n(brut.titres_bpm), 'titre')}, lecture ${nombre.format(n(brut.titres_lus))} sur ${nombre.format(n(brut.titres))}`
-      : sur(n(brut.titres_bpm), n(brut.titres), 'titre'),
+    classement: `${nombre.format(n(brut.titres_classes))} sur ${nombre.format(n(brut.titres))}`,
+    tempo: compter(n(brut.titres_bpm), 'titre'),
   }
 }

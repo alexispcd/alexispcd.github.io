@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   aujourdhuiParis, bornes, cellulesBandeau, decaler, duree, evolution, grilleChaleur, libellePeriode,
-  barresTempo, libellePrecedente, lignesGenres, lireStats, nomGenre, periodeCourante, reperes, serieComplete,
+  barresTempo, libellePrecedente, lignesGenres, lireStats, nomGenre, memePeriode, periodeCourante, periodesRangee, reperes, serieComplete,
 } from './stats.js'
 
 const esp = (s) => s.replace(/\s/g, ' ')
@@ -91,6 +91,8 @@ test('genres et tempo', () => {
     tempo: [[40, 1], [90, 3], [140, 5], [230, 1]], tempo_ecoutes: 10, tempo_median: 138,
   })
   assert.equal(nomGenre('r&b'), 'R&b')
+  assert.equal(nomGenre('rap-fr'), 'Rap FR')
+  assert.equal(nomGenre('soul-jazz'), 'Soul et jazz')
   assert.deepEqual(lignesGenres(s), { lignes: [{ nom: 'Hip hop', pct: 75 }, { nom: 'R&b', pct: 19 }], classee: 80 })
   const t = barresTempo(s)
   assert.equal(t.barres.length, 14)
@@ -100,4 +102,13 @@ test('genres et tempo', () => {
   assert.equal(t.connu, 100)
   assert.equal(lignesGenres(lireStats({ type: 'mois' })), null)
   assert.equal(barresTempo(lireStats({ type: 'mois' })), null)
+})
+
+test('periodesRangee : mois puis année, jusqu\'à la première écoute, puis Tout', () => {
+  const r = periodesRangee('2026-02-10', '2025-11-03T10:00:00Z')
+  assert.deepEqual(r.map((x) => x.libelle), ['Février', 'Janvier', '2026', 'Décembre 2025', 'Novembre 2025', '2025', 'Tout'])
+  assert.deepEqual(r[2].periode, { type: 'annee', debut: '2026-01-01' })
+  assert.deepEqual(periodesRangee('2026-12-18', null).map((x) => x.libelle), ['Décembre', '2026', 'Tout'])
+  assert.ok(memePeriode({ type: 'tout', debut: null }, r.at(-1).periode))
+  assert.ok(!memePeriode(r[0].periode, r[1].periode))
 })

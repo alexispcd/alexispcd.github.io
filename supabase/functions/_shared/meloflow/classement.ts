@@ -73,7 +73,7 @@ Moments :
 ${liste(criteres.moments as Critere[], true)}
 
 Genres :
-${liste(criteres.genres as Critere[], false)}`
+${liste(criteres.genres as Critere[], true)}`
 
 /** Schéma de la sortie structurée (les bornes sont vérifiées à la lecture). */
 export const SCHEMA = {

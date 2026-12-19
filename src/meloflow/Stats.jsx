@@ -1,19 +1,17 @@
+import { useEffect, useRef } from 'react'
 import { radius, space } from '../styles/tokens'
 import BandeauChiffres from '../ui/BandeauChiffres'
-import BoutonIcone from '../ui/BoutonIcone'
 import Carte from '../ui/Carte'
-import ControleSegmente from '../ui/ControleSegmente'
-import { ChevronDroit, ChevronRetour } from '../ui/Icones'
+import PastilleACocher from '../ui/PastilleACocher'
 import Appuyable from '../ui/Appuyable'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 import {
-  barresTempo, bornes, cellulesBandeau, lignesGenres, decaler, duree, grilleChaleur, libellePeriode, periodeCourante, reperes, serieComplete,
+  barresTempo, cellulesBandeau, lignesGenres, duree, grilleChaleur, memePeriode, periodesRangee, reperes, serieComplete,
 } from './stats'
 
 const nombre = new Intl.NumberFormat('fr-FR')
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-const OPTIONS = [{ valeur: 'mois', libelle: 'Mois' }, { valeur: 'annee', libelle: 'Année' }, { valeur: 'tout', libelle: 'Tout' }]
 
 /** Pochette d'album (ronde pour un artiste), ou un carré vide. */
 export const Pochette = ({ image, rond = false, taille = 40 }) => (
@@ -49,28 +47,38 @@ export const LignesArtistes = ({ artistes }) => artistes.map((a, i) => (
   <LigneTop key={a.nom} rang={i + 1} image={a.image} rond titre={a.nom} valeur={duree(a.ms)} />
 ))
 
-/** Choix de la période : Mois, Année ou Tout, puis la période et ses flèches. */
+/**
+ * Choix de la période (variante B, choix d'Alexis du 19 décembre 2026) : une rangée
+ * de pastilles qui défile de côté, mois puis année jusqu'à la première écoute, puis
+ * « Tout ». La pastille choisie est ramenée au centre.
+ */
 export const ChoixPeriode = ({ periode, aujourdhui, premiere, onChange }) => {
-  const { avant, apres } = bornes(periode, aujourdhui, premiere)
+  const rangee = useRef(null)
+  const liste = periodesRangee(aujourdhui, premiere)
+  const cle = `${periode.type}-${periode.debut}`
+
+  useEffect(() => {
+    const zone = rangee.current
+    const choisie = zone?.querySelector('[aria-pressed="true"]')
+    if (!zone || !choisie) return
+    zone.scrollTo({ left: choisie.offsetLeft - (zone.clientWidth - choisie.offsetWidth) / 2, behavior: 'smooth' })
+  }, [cle])
+
   return (
-    <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
-      <ControleSegmente
-        options={OPTIONS}
-        valeur={periode.type}
-        onChange={(type) => onChange(periodeCourante(type, aujourdhui))}
-        label="Période"
-      />
-      <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <BoutonIcone label="Période précédente" disabled={!avant} onClick={() => onChange(decaler(periode, -1))}
-          sx={{ visibility: periode.type === 'tout' ? 'hidden' : 'visible', opacity: avant ? 1 : 0.25 }}>
-          <ChevronRetour />
-        </BoutonIcone>
-        <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode(periode)}</Texte>
-        <BoutonIcone label="Période suivante" disabled={!apres} onClick={() => onChange(decaler(periode, 1))}
-          sx={{ visibility: periode.type === 'tout' ? 'hidden' : 'visible', opacity: apres ? 1 : 0.25 }}>
-          <ChevronDroit />
-        </BoutonIcone>
-      </Boite>
+    <Boite
+      ref={rangee}
+      role="group"
+      aria-label="Période"
+      sx={{
+        display: 'flex', gap: space[8], overflowX: 'auto', mx: `-${space[16]}`, px: space[16],
+        scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' },
+      }}
+    >
+      {liste.map(({ periode: p, libelle }) => (
+        <PastilleACocher key={`${p.type}-${p.debut}`} choisie={memePeriode(p, periode)} onClick={() => onChange(p)}>
+          {libelle}
+        </PastilleACocher>
+      ))}
     </Boite>
   )
 }

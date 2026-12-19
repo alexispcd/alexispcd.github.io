@@ -209,33 +209,67 @@ export const Haltere = (props) => (
   </Trait>
 )
 
-// Playlist : onglet Playlists de Meloflow (liste et note).
-export const Playlist = (props) => (
+// Onglets de Meloflow (choix d'Alexis du 19 décembre 2026) : Onde pour Playlists,
+// Disque pour Titres, Courbe pour Stats.
+export const Onde = (props) => (
+  <Trait {...props}><path d="M3 12h1M7 8v8M11 5v14M15 9v6M19 7v10" /></Trait>
+)
+
+export const Disque = (props) => (
   <Trait {...props}>
-    <path d="M3 6h12M3 12h12M3 18h7M17 18V8l4-1" />
-    <circle cx="15" cy="18" r="2" />
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M12 3a9 9 0 0 1 9 9" />
   </Trait>
 )
 
-// Graphique : onglet Stats de Meloflow (barres).
-export const Graphique = (props) => (
-  <Trait {...props}><path d="M4 20V12M10 20V5M16 20v-9M22 20H2" /></Trait>
+export const Courbe = (props) => (
+  <Trait {...props}><path d="M3 17l5-6 4 3 4-7 5 5" /><path d="M3 21h18" /></Trait>
 )
 
-// Curseurs : onglet Réglages de Meloflow.
-export const Curseurs = (props) => (
+// Roue crantée : onglet Réglages de Meloflow (choix d'Alexis du 19 décembre 2026).
+export const RoueCrantee = (props) => (
   <Trait {...props}>
-    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-    <circle cx="16" cy="7" r="2" />
-    <circle cx="10" cy="17" r="2" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
   </Trait>
 )
 
-// Note : onglet Titres de Meloflow (double croche).
-export const Note = (props) => (
+// Moments de Meloflow (onglet Playlists).
+export const Lune = (props) => (
+  <Trait {...props}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></Trait>
+)
+
+export const SoleilLevant = (props) => (
   <Trait {...props}>
-    <path d="M9 18V5l12-2v13" />
-    <circle cx="6" cy="18" r="3" />
-    <circle cx="18" cy="16" r="3" />
+    <circle cx="12" cy="14" r="4" />
+    <path d="M12 4v3M4 14H2M22 14h-2M5.6 7.6l1.5 1.5M18.4 7.6l-1.5 1.5M3 20h18" />
   </Trait>
+)
+
+export const Voiture = (props) => (
+  <Trait {...props}><path d="M5 16V11l2-5h10l2 5v5" /><path d="M3 16h18v2H3z" /></Trait>
+)
+
+export const Verre = (props) => (
+  <Trait {...props}><path d="M7 3h10l-1 8a4 4 0 0 1-8 0z" /><path d="M12 15v6M8 21h8" /></Trait>
+)
+
+export const Casque = (props) => (
+  <Trait {...props}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4" height="6" rx="1.5" />
+    <rect x="17" y="14" width="4" height="6" rx="1.5" />
+  </Trait>
+)
+
+export const Pluie = (props) => (
+  <Trait {...props}>
+    <path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.5z" />
+    <path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" />
+  </Trait>
+)
+
+export const Maison = (props) => (
+  <Trait {...props}><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-5h4v5" /></Trait>
 )
