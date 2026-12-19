@@ -1,5 +1,4 @@
 import AppHeader from '../components/AppHeader'
-import FlouHaut from '../ui/FlouHaut'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { initialeDe, useCompte } from '../lib/compteCtx'
 import { retourVersCairn } from '../lib/depuisCairn'
@@ -22,7 +21,6 @@ const EnTete = ({ titre, actions, titreActions, onBack, sansCompte = false, sens
 
   return (
     <>
-    <FlouHaut />
     <AppHeader
       titre={titre}
       onBack={retour}

@@ -59,13 +59,10 @@ body {
 
 /* Barre du haut fixe (boutons flottants) : capturée à part, sans animation. */
 ::view-transition-group(app-header),
-::view-transition-new(app-header),
-::view-transition-group(flou-haut),
-::view-transition-new(flou-haut) {
+::view-transition-new(app-header) {
   animation: none;
 }
-::view-transition-old(app-header),
-::view-transition-old(flou-haut) {
+::view-transition-old(app-header) {
   display: none;
 }
 

@@ -10,7 +10,6 @@ import AccessGate from './components/AccessGate'
 import FullScreenLoader from './components/FullScreenLoader'
 import RouteError from './components/RouteError'
 import AppHeader from './components/AppHeader'
-import FlouHaut from './ui/FlouHaut'
 import { initialeDe } from './lib/compteCtx'
 import UpdatePrompt from './components/UpdatePrompt'
 import MessageProvider from './ui/MessageProvider'
@@ -94,7 +93,6 @@ const AppLayout = () => {
       {/* Masquée pendant qu'un overlay plein écran (player d'un module) occupe l'écran :
           elle flotte au-dessus de tout et son bouton retour se superposerait aux
           contrôles de l'overlay. Aucun fond : boutons flottants (AppHeader). */}
-      {barre && <FlouHaut />}
       {barre && (
         <AppHeader
           titre={titre}
