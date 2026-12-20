@@ -11,7 +11,7 @@ import { usePositionDefilement } from '../ui/usePositionDefilement'
 import { lireChangementOnglet } from '../ui/changementOnglet'
 import { EASE } from '../styles/motion'
 import Boite from '../ui/Boite'
-import EnTete from './EnTete'
+import { useActionsOnglet } from '../ui/actionsOnglet'
 import { charger, useMagasin } from './magasin'
 
 // Apparition d'un onglet touché dans la barre : fondu et 8 px de montée, 260 ms.
@@ -22,11 +22,10 @@ const APPARITION = {
 }
 
 /**
- * Page d'un onglet de Meloflow : barre du haut, barre de chargement tant que
+ * Page d'un onglet de Meloflow (la barre du haut est celle de la Racine) : barre de chargement tant que
  * l'état partagé n'est pas lu, carte d'échec, sinon `children(etat)` avec la place
  * de la barre d'onglets gardée en bas. Arrivée par la barre d'onglets : la page
- * apparaît en fondu (retour d'Alexis du 18 décembre 2026) ; la barre du haut reste
- * hors de la Page, donc hors de toute apparition (retour du 19 décembre). Position de défilement
+ * apparaît en fondu (retour d'Alexis du 18 décembre 2026), pas la barre du haut. Position de défilement
  * gardée au retour d'une sous-page (`pret` : vrai une fois le contenu là).
  */
 const Onglet = ({ titre, actions, pret = true, children }) => {
@@ -34,33 +33,29 @@ const Onglet = ({ titre, actions, pret = true, children }) => {
   const attente = useFinAttente(etat.status === 'loading')
   const espace = useEspaceBarre()
   const [apparition] = useState(lireChangementOnglet)
+  // La barre du haut est posée par la Racine : l'onglet lui passe ses trois points.
+  useActionsOnglet(etat.status === 'ready' ? actions : undefined)
   const brancherPosition = usePositionDefilement(`meloflow-defilement-${titre}`, etat.status === 'ready' && !attente.visible && pret)
 
   if (attente.visible) {
     return (
-      <>
-        <EnTete titre={titre} />
-        <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
-          <BarreAttente place="page" duree={DUREES.sources} {...attente} />
-        </Boite>
-      </>
+      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
+        <BarreAttente place="page" duree={DUREES.sources} {...attente} />
+      </Boite>
     )
   }
 
   return (
-    <>
-      <EnTete titre={titre} actions={etat.status === 'ready' ? actions : undefined} />
-      <Page sx={{ pb: espace, ...(apparition ? APPARITION : null) }} refZone={brancherPosition}>
-        {etat.status === 'error' ? (
-          <CarteSysteme
-            titre="Ta connexion Spotify n'a pas pu être lue"
-            phrase="Vérifie ta connexion, puis réessaie."
-            bouton="Réessayer"
-            onClick={charger}
-          />
-        ) : children(etat)}
-      </Page>
-    </>
+    <Page sx={{ pb: espace, ...(apparition ? APPARITION : null) }} refZone={brancherPosition}>
+      {etat.status === 'error' ? (
+        <CarteSysteme
+          titre="Ta connexion Spotify n'a pas pu être lue"
+          phrase="Vérifie ta connexion, puis réessaie."
+          bouton="Réessayer"
+          onClick={charger}
+        />
+      ) : children(etat)}
+    </Page>
   )
 }
 

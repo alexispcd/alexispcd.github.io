@@ -1,6 +1,6 @@
 // Avant le router : son écouteur popstate doit passer après celui des transitions de page.
 import '../lib/viewTransition'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useApparence } from '../hooks/useApparence'
@@ -23,6 +23,8 @@ import OngletReglages from './OngletReglages'
 import PlaylistMois from './PlaylistMois'
 import PlaylistMood from './PlaylistMood'
 import BarreOnglets from '../ui/BarreOnglets'
+import { abonnerActions, lireActions } from '../ui/actionsOnglet'
+import EnTete from './EnTete'
 import { useAuRetour } from '../ui/useAuRetour'
 import { useMessage } from '../ui/useMessage'
 import { ONGLETS } from './onglets'
@@ -49,13 +51,22 @@ if (retourSpotify) {
 /**
  * Racine : état partagé lu une fois (repris de l'ouverture), relu sans barre au
  * retour au premier plan (après l'autorisation dans une feuille Safari, app
- * installée), barre d'onglets sur les quatre onglets seulement.
+ * installée), barre du haut et barre d'onglets sur les quatre onglets seulement :
+ * la barre du haut reste montée d'un onglet à l'autre, son titre glisse.
  */
 const Racine = () => {
   const { pathname } = useLocation()
   const { status } = useMagasin()
   const { afficher } = useMessage()
-  const onglet = ONGLETS.some((o) => o.chemin === pathname)
+  const index = ONGLETS.findIndex((o) => o.chemin === pathname)
+  const onglet = index >= 0
+  const actions = useSyncExternalStore(abonnerActions, lireActions)
+  const [sens, setSens] = useState(1)
+  const [indexVu, setIndexVu] = useState(index)
+  if (index !== indexVu) {
+    setIndexVu(index)
+    if (index >= 0 && indexVu >= 0) setSens(index > indexVu ? 1 : -1)
+  }
 
   useEffect(() => {
     if (status === 'loading') charger()
@@ -74,6 +85,7 @@ const Racine = () => {
       height: HAUTEUR_ECRAN, overflow: 'hidden',
       '& > *': { overscrollBehavior: 'contain' },
     }}>
+      {onglet && <EnTete titre={ONGLETS[index].libelle} actions={actions} sensTitre={sens} />}
       <Outlet />
       {onglet && <BarreOnglets onglets={ONGLETS} />}
     </Boite>

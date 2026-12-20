@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 
-// Actions des trois points de l'onglet affiché. La barre du haut des onglets est
+// Actions des trois points de l'onglet affiché (Repas et Meloflow). La barre du haut des onglets est
 // montée une seule fois par la Racine (elle ne disparaît pas au changement d'onglet,
 // son titre et ses trois points s'animent) : l'onglet lui passe ses actions ici.
 // La Racine n'est prévenue que si un libellé ou un état change ; un toucher appelle

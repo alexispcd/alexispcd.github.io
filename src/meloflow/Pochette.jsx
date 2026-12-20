@@ -1,5 +1,6 @@
 import { radius } from '../styles/tokens'
 import Boite from '../ui/Boite'
+import ImagePochette from './ImagePochette'
 
 /** Pochette d'album (ronde pour un artiste), ou un carré vide. */
 const Pochette = ({ image, rond = false, taille = 40, rayon }) => (
@@ -7,7 +8,7 @@ const Pochette = ({ image, rond = false, taille = 40, rayon }) => (
     width: `${taille}px`, height: `${taille}px`, flexShrink: 0, overflow: 'hidden',
     borderRadius: rond ? radius.pill : rayon ?? radius.small, bgcolor: 'chip',
   }}>
-    {image && <Boite component="img" src={image} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+    {image && <ImagePochette src={image} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
   </Boite>
 )
 

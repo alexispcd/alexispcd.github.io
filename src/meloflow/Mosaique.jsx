@@ -1,6 +1,7 @@
 import { radius } from '../styles/tokens'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
+import ImagePochette from './ImagePochette'
 import { lignesPochette } from './playlist'
 
 /**
@@ -18,7 +19,7 @@ const Mosaique = ({ images = [], mois, lignes, taille = 72 }) => {
       position: 'relative', bgcolor: 'chip', display: 'grid', gridTemplateColumns: quatre ? '1fr 1fr' : '1fr',
     }}>
       {(quatre ? images.slice(0, 4) : images.slice(0, 1)).map((src, i) => (
-        <Boite key={`${src}-${i}`} component="img" src={src} alt="" loading="lazy"
+        <ImagePochette key={`${src}-${i}`} src={src}
           sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minWidth: 0, minHeight: 0 }} />
       ))}
       {texte && (mois || lignes) && images.length > 0 && (

@@ -16,9 +16,11 @@ const versCairn = retourVersCairn('meloflow-depuis-cairn')
  * 2026, partout et pour de bon). Nommée pour les transitions de page :
  * elle reste en place pendant que la page glisse. Toujours posée à côté de la Page,
  * jamais dedans : ni la cascade, ni le fondu d'arrivée, ni l'apparition d'onglet ne
- * doivent la toucher (retour d'Alexis du 19 décembre 2026).
+ * doivent la toucher (retour d'Alexis du 19 décembre 2026). Sur les onglets, posée une
+ * seule fois par la Racine, comme dans Repas : son titre glisse dans le sens de
+ * l'onglet choisi (`sensTitre`, retour du 20 décembre 2026).
  */
-const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) => {
+const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false, sensTitre }) => {
   const { user } = useCompte()
   const navigate = useAppNavigate()
   return (
@@ -28,6 +30,7 @@ const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false }) =>
         onBack={onBack ?? versCairn}
         actions={actions}
         titreActions={titreActions}
+        sensTitre={sensTitre}
         compte={sansCompte ? undefined : {
           initiale: initialeDe(user),
           onClick: () => navigate('/compte', { direction: 'forward' }),

@@ -1,5 +1,5 @@
 import Page from '../ui/Page'
-import { useActionsOnglet } from './actionsOnglet'
+import { useActionsOnglet } from '../ui/actionsOnglet'
 import { useEspaceBarre } from '../ui/useBarre'
 import ActualiserRepas from './ActualiserRepas'
 import { actualiser } from './magasin'

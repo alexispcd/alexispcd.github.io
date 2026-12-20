@@ -31,6 +31,12 @@ const chargerUne = (url, creerImage) => {
   return promesse
 }
 
+/** Vrai si cette image a déjà été chargée (préchargée ou affichée). */
+export const estChargee = (url) => chargees.has(url)
+
+/** Note une image affichée par la page (onLoad d'une balise img). */
+export const noterChargee = (url) => { if (url) chargees.add(url) }
+
 /** Adresses retenues : valides, sans doublon, les `max` premières. */
 export const adressesAAttendre = (urls, max = IMAGES_MAX) =>
   [...new Set((urls ?? []).filter((u) => typeof u === 'string' && u.length > 0))].slice(0, max)

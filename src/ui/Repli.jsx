@@ -16,6 +16,9 @@ const durees = (timeout) => (typeof timeout === 'number' ? { enter: timeout, exi
 const Repli = ({ ouvert, appear = false, timeout, easing = EASE, fondu = false, onExited, sx, children }) => {
   const [monte, setMonte] = useState(ouvert)
   if (ouvert && !monte) setMonte(true)
+  // Démonté une fois refermé : rouvert, il part de zéro (sinon il arrivait d'un coup
+  // à sa hauteur, seule la fermeture était animée ; retour d'Alexis du 20 décembre 2026).
+  const dejaMonte = useRef(ouvert)
   const racine = useRef(null)
   const interieur = useRef(null)
   const premier = useRef(true)
@@ -25,9 +28,11 @@ const Repli = ({ ouvert, appear = false, timeout, easing = EASE, fondu = false, 
     const el = racine.current
     const dedans = interieur.current
     if (!el || !dedans) return
-    const depart = el.getBoundingClientRect().height
+    const zero = entree && !dejaMonte.current
+    dejaMonte.current = true
+    const depart = zero ? 0 : el.getBoundingClientRect().height
     const fin = entree ? dedans.getBoundingClientRect().height : 0
-    const opaciteDepart = Number(getComputedStyle(dedans).opacity)
+    const opaciteDepart = zero ? 0 : Number(getComputedStyle(dedans).opacity)
     animations.current.forEach((a) => a.cancel())
     const { enter, exit } = durees(timeout ?? 0)
     const options = { duration: entree ? enter : exit, easing, fill: 'forwards' }
@@ -43,6 +48,7 @@ const Repli = ({ ouvert, appear = false, timeout, easing = EASE, fondu = false, 
         animations.current = []
         el.style.overflow = ''
       } else {
+        dejaMonte.current = false
         setMonte(false)
         onExited?.()
       }
