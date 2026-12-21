@@ -3,7 +3,7 @@ import { radius, space } from '../styles/tokens'
 import Appuyable from '../ui/Appuyable'
 import Carte from '../ui/Carte'
 import { appuiLigne } from '../ui/appui'
-import Repli from '../ui/Repli'
+import DepliGlisse from './DepliGlisse'
 import { Casque, ChevronBas, ChevronDroit, Haltere, Lune, Maison, Pluie, SoleilLevant, Verre, Voiture } from '../ui/Icones'
 import { EASE } from '../styles/motion'
 import Boite from '../ui/Boite'
@@ -88,8 +88,9 @@ const LigneChevron = ({ libelle, onClick }) => (
 /**
  * Moods, Moments et Sur mesure de l'onglet Playlists (maquette validée le 18
  * décembre 2026) : les 8 moods les plus présents dans ta bibliothèque, les autres
- * sous « Voir plus » (« Voir moins » ouvert, flèche qui pivote, ouverture en
- * hauteur et en fondu sur 380 ms, retour d'Alexis du 18 décembre 2026), puis
+ * sous « Voir plus » (« Voir moins » ouvert, flèche qui pivote ; `DepliGlisse` :
+ * la suite glisse et les cartes arrivent en fondu, choix d'Alexis du 21 décembre
+ * 2026), puis
  * les moments en cartes blanches (6 visibles, les autres sous « Voir plus »,
  * variante C du 19 décembre 2026) et « Combiner moods et moments ». Chacun ouvre le
  * créateur. La réserve est lue en arrière-plan pour ranger les moods.
@@ -111,16 +112,16 @@ const CartesMoods = ({ onOuvrir }) => {
     <>
       <Texte variant="titre-section" component="h2" sx={titreSx}>Moods</Texte>
       <Boite sx={grilleSx}>{moods.slice(0, MOODS_VISIBLES).map(carte)}</Boite>
-      <Repli ouvert={tous} fondu timeout={{ enter: 380, exit: 300 }}>
+      <DepliGlisse ouvert={tous}>
         <Boite sx={grilleSx}>{moods.slice(MOODS_VISIBLES).map(carte)}</Boite>
-      </Repli>
+      </DepliGlisse>
       <BoutonVoirPlus ouvert={tous} onClick={() => setTous((v) => !v)} />
 
       <Texte variant="titre-section" component="h2" sx={titreSx}>Moments</Texte>
       <Boite sx={grilleSx}>{MOMENTS.slice(0, MOMENTS_VISIBLES).map(carteMoment)}</Boite>
-      <Repli ouvert={tousMoments} fondu timeout={{ enter: 380, exit: 300 }}>
+      <DepliGlisse ouvert={tousMoments}>
         <Boite sx={grilleSx}>{MOMENTS.slice(MOMENTS_VISIBLES).map(carteMoment)}</Boite>
-      </Repli>
+      </DepliGlisse>
       <BoutonVoirPlus ouvert={tousMoments} onClick={() => setTousMoments((v) => !v)} />
       <Carte sansMarge>
         <LigneChevron libelle="Combiner moods et moments" onClick={() => onOuvrir('surmesure')} />

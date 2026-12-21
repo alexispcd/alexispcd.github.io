@@ -6,7 +6,6 @@ import { FLOTTANT, HAUTEUR_BARRE, MARGE_BARRE, RAYON_BARRE } from './barreFlotta
 import { useBarre } from './useBarre'
 import Boite from './Boite'
 import Appuyable from './Appuyable'
-import { marquerChangementOnglet } from './changementOnglet'
 
 const RAYON_PASTILLE = RAYON_BARRE - MARGE_BARRE
 
@@ -52,7 +51,6 @@ const BarreOnglets = ({ onglets }) => {
             aria-current={i === actif ? 'page' : undefined}
             onClick={() => {
               if (i === actif) return
-              marquerChangementOnglet()
               navigate(chemin, { replace: true })
             }}
             sx={{
