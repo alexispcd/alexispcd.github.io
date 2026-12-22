@@ -4,10 +4,10 @@ import { Croix, Loupe } from '../../ui/Icones'
 import Boite from '../../ui/Boite'
 import Champ from '../../ui/Champ'
 
-/** Champ « Rechercher un e-mail », au niveau des cartes (même dessin que la recherche de Repas). */
+/** Champ « Rechercher un e-mail », au niveau des cartes (même dessin que la recherche de Repas) ; toute la ligne met le focus. */
 const ChampRecherche = ({ valeur, onChange }) => (
-  <Boite sx={{
-    height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0,
+  <Boite component="label" sx={{
+    cursor: 'text', height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8], flexShrink: 0,
     pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'surface', color: 'muted',
   }}>
     <Loupe taille={20} />

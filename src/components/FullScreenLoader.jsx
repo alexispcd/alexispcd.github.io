@@ -11,7 +11,7 @@ const DEPART = typeof performance === 'undefined' ? undefined : performance.now(
 // Ouverture de l'app : barre d'attente au centre, sans fin ; la page qui suit
 // enchaîne avec sa propre barre.
 const FullScreenLoader = () => (
-  <Boite sx={{ height: HAUTEUR_ECRAN, bgcolor: 'background.default' }}>
+  <Boite sx={{ height: HAUTEUR_ECRAN, bgcolor: 'bg' }}>
     <BarreAttente place="page" duree={DUREES.chargementPage} visible depart={DEPART} />
   </Boite>
 )

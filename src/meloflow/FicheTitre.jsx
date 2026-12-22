@@ -5,7 +5,7 @@ import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
-import { radius, space } from '../styles/tokens'
+import { radius, size, space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
 import BarreEnvoi from '../ui/BarreEnvoi'
@@ -135,7 +135,7 @@ const FicheTitrePage = ({ id }) => {
             href={`https://open.spotify.com/track/${titre.id}`}
             target="_blank"
             rel="noopener"
-            sx={{ mt: space[12], px: space[16], minHeight: '40px', borderRadius: radius.pill, bgcolor: 'chip' }}
+            sx={{ mt: space[12], px: space[16], minHeight: size.cible, borderRadius: radius.pill, bgcolor: 'chip' }}
           >
             <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Ouvrir dans Spotify</Texte>
           </Appuyable>

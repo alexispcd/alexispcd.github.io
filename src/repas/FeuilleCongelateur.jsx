@@ -34,14 +34,14 @@ const FeuilleCongelateur = ({ ouverte, plats, onFermer, onAjouter }) => {
     >
       <Texte variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter au congélateur</Texte>
       <Boite sx={blocFeuille}>
-        <Boite sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
+        <Boite component="label" sx={{ ...champ, cursor: 'text', display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
           <Loupe taille={20} />
           <Champ
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
             inputProps={{ 'aria-label': 'Rechercher un plat' }}
-            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'text.primary' }}
+            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'ink' }}
           />
         </Boite>
         <Boite role="listbox" aria-label="Plats" sx={{ height: 208, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>

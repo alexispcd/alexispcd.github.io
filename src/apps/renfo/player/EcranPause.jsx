@@ -6,7 +6,7 @@ import { estRecuperation, pauseContext, pauseTitle } from './labels'
 import Boite from '../../../ui/Boite'
 import Texte from '../../../ui/Texte'
 
-const titreSx = { fontSize: '22px', lineHeight: '26px', fontWeight: 700 }
+const titreSx = textStyles['titre-section']
 const reglageSx = { ...textStyles['corps-fort'], flex: '0 0 72px', px: 0 }
 
 /**

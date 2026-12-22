@@ -6,6 +6,7 @@ import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
 import { space } from '../styles/tokens'
+import { zoneElargie } from '../ui/appui'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
 import BarreEnvoi from '../ui/BarreEnvoi'
@@ -201,7 +202,7 @@ const PlaylistMoodPage = ({ id }) => {
 
         <Boite sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', px: space[4], pt: space[8] }}>
           <Texte variant="titre-section" component="h2">Aperçu</Texte>
-          <Appuyable onClick={() => { setGraine((g) => g + 1); setRetires([]) }} sx={{ color: 'muted' }}>
+          <Appuyable onClick={() => { setGraine((g) => g + 1); setRetires([]) }} sx={{ color: 'muted', ...zoneElargie('20px 0 6px') }}>
             <Texte variant="secondaire" sx={{ color: 'muted' }}>Autre sélection</Texte>
           </Appuyable>
         </Boite>
@@ -214,7 +215,7 @@ const PlaylistMoodPage = ({ id }) => {
                 target="_blank"
                 rel="noopener"
                 aria-label={`Ouvrir ${nomEntree(id)} dans Spotify`}
-                sx={{ gap: space[4], color: 'ink', fontWeight: 600 }}
+                sx={{ gap: space[4], color: 'ink', fontWeight: 600, ...zoneElargie('6px 0 20px') }}
               >
                 <Texte variant="secondaire" sx={{ fontWeight: 600 }}>Spotify</Texte>
                 <LienExterne taille={16} />

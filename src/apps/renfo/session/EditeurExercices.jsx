@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { border, size, space } from '../../../styles/tokens'
+import { useReduireAnimations } from '../../../ui/useReduireAnimations'
 import BarreBas from '../../../ui/BarreBas'
 import Bouton from '../../../ui/Bouton'
 import Carte from '../../../ui/Carte'
@@ -56,6 +57,7 @@ const reglageDe = (dose, bandsUsed) => ({ quantite: dose.duration_sec ?? dose.re
 const EditeurExercices = ({
   etat, setEtat, session, bands, available, done, onAjouter, onRemplacer, onEnregistrer, avecBarre,
 }) => {
+  const sansAnim = useReduireAnimations()
   const [tentative, setTentative] = useState(false)
   // Feuille du groupe : { pour: id du superset, ou 'ajout', numero }, gardée pendant sa fermeture.
   const [feuille, setFeuille] = useState(null)
@@ -122,7 +124,7 @@ const EditeurExercices = ({
     flushSync(() => setTentative(true))
     const titre = document.getElementById(idTitre(premier.cle))
     titre?.focus({ preventScroll: true })
-    titre?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    titre?.scrollIntoView({ block: 'center', behavior: sansAnim ? 'auto' : 'smooth' })
   }
 
   // Exercices, « Ajouter un exercice » et la phrase de ce qui manque, communs à tous les blocs.
@@ -143,14 +145,14 @@ const EditeurExercices = ({
         />
         {list.length < maxDe(cle) && (
           <Appuyable onClick={() => onAjouter(cle)} sx={{ ...ligneBouton, ...filet, minHeight: size.ligne, color: 'muted' }}>
-            <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un exercice</Texte>
+            <Texte variant="corps" component="span" sx={{ flex: '1 1 0' }}>Ajouter un exercice</Texte>
             <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
           </Appuyable>
         )}
         {manque && (
           <Boite id={idManque(cle)} sx={{ display: 'flex', alignItems: 'center', gap: space[8], pt: space[8], pb: space[8], color: 'ink' }}>
             <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><Alerte taille={16} /></Boite>
-            <Texte variant="corps-fort" component="span" sx={{ fontSize: '14px' }}>{manque}</Texte>
+            <Texte variant="corps-fort" component="span">{manque}</Texte>
           </Boite>
         )}
       </>
@@ -241,7 +243,7 @@ const EditeurExercices = ({
                 <Texte variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                   {liste.length + 1}
                 </Texte>
-                <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Texte>
+                <Texte variant="corps" component="span" sx={{ flex: '1 1 0' }}>Ajouter un superset</Texte>
                 <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
               </Appuyable>
             </Carte>

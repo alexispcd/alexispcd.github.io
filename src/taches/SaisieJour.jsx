@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { radius, space, textStyles } from '../styles/tokens'
+import { radius, size, space, textStyles } from '../styles/tokens'
 import { DOUX, DURATION, avecRetour, transition, transitionDouce } from '../styles/motion'
 import BoutonIcone from '../ui/BoutonIcone'
 import BarreAttente from '../ui/BarreAttente'
@@ -50,7 +50,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
     <Boite data-flip={`saisie-${jour}`} sx={{ borderTop: premiere ? 'none' : '1px solid', borderColor: 'line' }}>
       {/* Au repos, une ligne basse ; à la saisie elle s'agrandit et les boutons s'ouvrent. */}
       <Boite sx={{
-        display: 'flex', alignItems: 'center', minHeight: options ? '52px' : '36px',
+        display: 'flex', alignItems: 'center', minHeight: options ? size.ligne : size.cible,
         pl: space[16], pr: space[4], gap: space[4],
         transition: transitionDouce('min-height', options ? DOUX.ouverture : DOUX.fermeture),
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -69,7 +69,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
           placeholder="Ajouter une tâche"
           readOnly={ajout.enCours}
           inputProps={{ enterKeyHint: 'send', 'aria-label': `Ajouter une tâche, ${nomJour}` }}
-          sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0 }}
+          sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0, alignSelf: 'stretch' }}
         />
         {/* Toujours montés : largeur, hauteur et opacité glissent ; inertes une fois repliés. */}
         <Boite

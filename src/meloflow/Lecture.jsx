@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { callFunction } from '../lib/functions'
-import { radius } from '../styles/tokens'
+import { radius, size } from '../styles/tokens'
+import { zoneElargie } from '../ui/appui'
 import Appuyable from '../ui/Appuyable'
 import Boite from '../ui/Boite'
 import { creerLecteur } from './lecteur'
@@ -44,6 +45,8 @@ const Pause = ({ taille }) => (
 const PochetteLecture = ({ titre, taille = 42, rayon }) => {
   const statut = useLecture(titre.id)
   const actif = statut === 'joue' || statut === 'charge'
+  // Zone à toucher de 44 px autour d'une petite pochette.
+  const debord = (parseInt(size.cible, 10) - taille) / 2
   const icone = Math.min(Math.round(taille * 0.38), 44)
   return (
     <Appuyable
@@ -53,19 +56,20 @@ const PochetteLecture = ({ titre, taille = 42, rayon }) => {
         e.stopPropagation()
         lecteur.basculer(titre.id)
       }}
-      sx={{ flexShrink: 0, borderRadius: rayon ?? radius.small, overflow: 'hidden', zIndex: 1 }}
+      sx={{ flexShrink: 0, borderRadius: rayon ?? radius.small, zIndex: 1, ...(debord > 0 ? zoneElargie(`${debord}px`) : null) }}
     >
       <Pochette image={titre.image} taille={taille} rayon={rayon} />
       <Boite aria-hidden sx={{
-        position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        position: 'absolute', inset: 0, borderRadius: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center',
         bgcolor: actif ? 'rgba(0, 0, 0, 0.45)' : 'transparent',
         filter: actif ? 'none' : 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45))',
         opacity: statut === 'absent' ? 0.35 : 1,
         transition: 'background-color 150ms',
-        '@keyframes respire': { '50%': { opacity: 0.5 } },
-        animation: statut === 'charge' ? 'respire 900ms ease-in-out infinite' : 'none',
       }}>
-        {actif ? <Pause taille={icone} /> : <Triangle taille={icone} />}
+        {/* Extrait en route : icône fixe et atténuée, pleine quand le son part. */}
+        <Boite component="span" sx={{ display: 'flex', opacity: statut === 'charge' ? 0.5 : 1 }}>
+          {actif ? <Pause taille={icone} /> : <Triangle taille={icone} />}
+        </Boite>
       </Boite>
     </Appuyable>
   )

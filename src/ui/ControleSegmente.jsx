@@ -4,6 +4,8 @@ import { focusContour, sansMouvement } from './appui'
 import Boite from './Boite'
 import Appuyable from './Appuyable'
 
+const ETROIT = '@media (max-width: 359.98px)'
+
 /**
  * Choix exclusif entre 2 à 4 options courtes. Conteneur chip, marge 4 px,
  * radius-controle (4 + radius-inner) ; segments de même largeur, 44 px, radius-inner.
@@ -11,7 +13,8 @@ import Appuyable from './Appuyable'
  * Design System), le texte bascule en fondu de 150 ms ; rien ne bouge quand l'iPhone
  * réduit les animations. Sans option choisie, pas de fond : il apparaît d'un coup sur
  * la première choisie. L'option choisie est marquée par `aria-pressed`.
- * - options : [{ valeur, libelle }] ou chaînes.
+ * - options : [{ valeur, libelle, libelleCourt }] ou chaînes ; `libelleCourt`, facultatif,
+ *   remplace le libellé sous 360 px de large.
  * - label : nom du groupe pour le lecteur d'écran.
  */
 const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
@@ -72,7 +75,12 @@ const ControleSegmente = ({ options, valeur, onChange, label, sx }) => {
               ...focusContour,
             }}
           >
-            {opt.libelle}
+            {opt.libelleCourt ? (
+              <>
+                <Boite component="span" sx={{ [ETROIT]: { display: 'none' } }}>{opt.libelle}</Boite>
+                <Boite component="span" sx={{ display: 'none', [ETROIT]: { display: 'inline' } }}>{opt.libelleCourt}</Boite>
+              </>
+            ) : opt.libelle}
           </Appuyable>
         )
       })}

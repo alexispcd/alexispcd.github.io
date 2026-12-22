@@ -10,7 +10,7 @@ const ManqueChamp = ({ champ, sx }) => {
   return (
     <Boite component="span" role="alert" sx={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'ink', ...sx }}>
       <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><Alerte taille={16} /></Boite>
-      <Texte variant="corps-fort" component="span" sx={{ fontSize: '14px', lineHeight: 1.3 }}>{raison}</Texte>
+      <Texte variant="corps-fort" component="span">{raison}</Texte>
     </Boite>
   )
 }

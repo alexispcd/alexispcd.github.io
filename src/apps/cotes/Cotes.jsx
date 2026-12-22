@@ -11,8 +11,9 @@ import BottomBar from './BottomBar'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
-import { space } from '../../styles/tokens'
+import { colors, space } from '../../styles/tokens'
 import Boite from '../../ui/Boite'
+import Carte from '../../ui/Carte'
 import Texte from '../../ui/Texte'
 
 // Clé CARTO Basemaps (exigée depuis l'automne 2026, sinon les tuiles affichent « API KEY
@@ -24,7 +25,7 @@ const CLE_CARTO = 'cb1_5qj3_1_0b66e2e82fc48c7067974b4e'
 const DELAI_POSITION = 10000
 
 const centerIcon = L.divIcon({
-  html: `<div style="width:14px;height:14px;background:#3d6b51;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(61,107,81,.2)"></div>`,
+  html: `<div style="width:14px;height:14px;background:var(--ink);border:2px solid var(--on-ink);border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent)"></div>`,
   className: '',
   iconAnchor: [7, 7],
 })
@@ -38,6 +39,7 @@ const MapClickHandler = ({ onMapClick, disabled }) => {
 
 const Cotes = () => {
   const dark = useThemeCairn().palette.mode === 'dark'
+  const encre = colors[dark ? 'dark' : 'light'].ink
   const mapRef = useRef(null)
   const [center, setCenter] = useState(null)
   // Vue de la carte sans position (refusée, en erreur, absente ou trop longue à venir).
@@ -143,7 +145,7 @@ const Cotes = () => {
             <Circle
               center={[center.lat, center.lng]}
               radius={params.radius}
-              pathOptions={{ color: '#3d6b51', fillColor: '#3d6b51', fillOpacity: 0.05, weight: 1, dashArray: '6,6' }}
+              pathOptions={{ color: encre, fillColor: encre, fillOpacity: 0.05, weight: 1, dashArray: '6,6' }}
             />
           )}
 
@@ -183,20 +185,11 @@ const Cotes = () => {
           alignItems: 'center', justifyContent: 'center',
           bgcolor: 'transparent',
           pointerEvents: 'none',
-          gap: space[16],
         }}>
-          <BarreAttente place="section" duree={DUREES.rechercheCotes} {...attente} sx={{ width: '160px' }} />
-          <Texte
-            variant="corps-fort"
-            sx={{
-              color: 'ink',
-              textShadow: dark
-                ? '0 1px 4px rgba(0,0,0,0.9)'
-                : '0 1px 4px rgba(255,255,255,0.9)',
-            }}
-          >
-            {status}
-          </Texte>
+          <Carte sx={{ alignItems: 'center', gap: space[12] }}>
+            <BarreAttente place="section" duree={DUREES.rechercheCotes} {...attente} sx={{ width: '160px' }} />
+            <Texte variant="corps-fort" sx={{ textAlign: 'center' }}>{status}</Texte>
+          </Carte>
         </Boite>
       )}
 

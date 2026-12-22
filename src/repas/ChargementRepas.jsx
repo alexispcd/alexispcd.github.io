@@ -9,7 +9,7 @@ const ChargementRepas = () => (
     role="status"
     aria-label="Chargement de Repas"
     sx={{
-      height: HAUTEUR_ECRAN, bgcolor: 'background.default',
+      height: HAUTEUR_ECRAN, bgcolor: 'bg',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
     }}
   >

@@ -9,8 +9,6 @@ import { useMessage } from '../ui/useMessage'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 
-const pastilleSx = { height: '36px', px: space[12] }
-
 const ligneSx = {
   width: '100%', minHeight: size.ligne, px: space[16], gap: space[12],
   justifyContent: 'space-between', textAlign: 'left', flexShrink: 0,
@@ -65,10 +63,10 @@ const ChoixCriteres = ({ titre, options, choisis, onChange, max, vide }) => {
       <Texte variant="corps-fort">{titre}</Texte>
       <Boite sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: space[8] }}>
         {choisis.map((id) => (
-          <PastilleACocher key={id} choisie onClick={ouvrir} sx={pastilleSx}>{noms.get(id) ?? id}</PastilleACocher>
+          <PastilleACocher key={id} choisie onClick={ouvrir}>{noms.get(id) ?? id}</PastilleACocher>
         ))}
         {choisis.length === 0 && vide && <Texte variant="secondaire" sx={{ color: 'muted', pr: space[4] }}>{vide}</Texte>}
-        <PastilleACocher onClick={ouvrir} aria-label={`Choisir les ${titre.toLowerCase()}`} sx={{ ...pastilleSx, width: '36px', px: 0 }}>
+        <PastilleACocher onClick={ouvrir} aria-label={`Choisir les ${titre.toLowerCase()}`} sx={{ width: size.cible, px: 0 }}>
           <Plus taille={16} />
         </PastilleACocher>
       </Boite>

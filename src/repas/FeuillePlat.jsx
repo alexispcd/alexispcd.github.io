@@ -137,7 +137,7 @@ const FeuillePlat = ({
         {age && saisie.congelateur > 0 && (
           <Texte
             variant="secondaire"
-            sx={{ pb: space[12], color: age.ancien ? 'text.primary' : 'muted', fontWeight: age.ancien ? 700 : undefined }}
+            sx={{ pb: space[12], color: age.ancien ? 'ink' : 'muted', fontWeight: age.ancien ? 700 : undefined }}
           >
             {age.texte}
           </Texte>

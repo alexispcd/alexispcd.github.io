@@ -23,7 +23,7 @@ export { HAUT_BARRE }
 // contour `line` comme la BarreBas.
 const sombre = (t) => t.palette.mode === 'dark'
 const CAPSULE = {
-  bgcolor: (t) => (sombre(t) ? t.palette.chip : t.palette.background.paper),
+  bgcolor: (t) => (sombre(t) ? t.palette.chip : t.palette.surface),
   boxShadow: `${OMBRE_FLOTTANTE}, inset 0 0 0 1px var(--line)`,
   borderRadius: radius.pill,
   pointerEvents: 'auto',

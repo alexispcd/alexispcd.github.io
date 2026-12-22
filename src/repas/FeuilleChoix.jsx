@@ -23,7 +23,7 @@ const Section = ({ titre, children }) => (
 )
 
 const Ligne = ({ nom, sous, icone, onClick, fort }) => (
-  <Appuyable onClick={onClick} sx={{ ...ligne, ...(fort ? { bgcolor: 'background.default' } : {}) }}>
+  <Appuyable onClick={onClick} sx={{ ...ligne, ...(fort ? { bgcolor: 'bg' } : {}) }}>
     {icone}
     <Boite component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nom}</Boite>
     {sous && <Texte component="span" variant="legende" sx={{ color: 'muted', flexShrink: 0 }}>{sous}</Texte>}
@@ -57,14 +57,14 @@ const FeuilleChoix = ({
         {sousTitre && <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousTitre}</Texte>}
       </Boite>
       <Boite sx={blocFeuille}>
-        <Boite sx={{ ...champ, display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
+        <Boite component="label" sx={{ ...champ, cursor: 'text', display: 'flex', alignItems: 'center', gap: space[8], color: 'muted' }}>
           <Loupe taille={20} />
           <Champ
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
             inputProps={{ 'aria-label': 'Rechercher un plat', enterKeyHint: 'search' }}
-            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'text.primary' }}
+            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'ink' }}
           />
         </Boite>
         <Boite sx={{ height: '46dvh', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', mx: `-${space[4]}` }}>

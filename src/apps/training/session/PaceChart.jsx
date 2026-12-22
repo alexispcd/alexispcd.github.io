@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { radius, space, border } from '../../../styles/tokens'
+import { focusContour } from '../../../ui/appui'
 import Carte from '../../../ui/Carte'
 import ControleSegmente from '../../../ui/ControleSegmente'
 import { GRAPHE, etapesGraphe, etapesKm, graphe, ligneKm, zoneSeance } from './vueSeance'
@@ -23,7 +24,7 @@ const VUES = [{ valeur: 'etape', libelle: 'Par étape' }, { valeur: 'km', libell
  * séance faite avec km_laps. Bande et trait cible par étape (couleur de l'intensité
  * pour l'effort, track et muted pour l'échauffement et le retour au calme), réalisé
  * en trait ink de 2 px. Toucher : rien par étape ; par km, chaque km a sa zone sur
- * toute la hauteur et sa ligne sous le graphe. Rien à tracer : pas de carte.
+ * toute la hauteur et sa ligne sous le graphe, et les flèches du clavier passent de l'un à l'autre. Rien à tracer : pas de carte.
  */
 const PaceChart = ({ session }) => {
   const [vue, setVue] = useState('etape')
@@ -41,6 +42,22 @@ const PaceChart = ({ session }) => {
     if (v === vue) return
     setSel(null)
     setVue(v)
+  }
+
+  // Par km, les flèches passent d'un km à l'autre (lecteur d'écran : glisser vers le haut ou le bas).
+  const auClavier = (e) => {
+    const dernier = etapes.length - 1
+    const cible = {
+      ArrowRight: sel == null ? 0 : sel + 1,
+      ArrowUp: sel == null ? 0 : sel + 1,
+      ArrowLeft: sel == null ? 0 : sel - 1,
+      ArrowDown: sel == null ? 0 : sel - 1,
+      Home: 0,
+      End: dernier,
+    }[e.key]
+    if (cible == null) return
+    e.preventDefault()
+    setSel(Math.max(0, Math.min(dernier, cible)))
   }
 
   return (
@@ -61,9 +78,17 @@ const PaceChart = ({ session }) => {
       <Boite
         component="svg"
         viewBox={`0 0 ${GRAPHE.largeur} ${GRAPHE.hauteur}`}
-        role="img"
-        aria-label={parKm ? "Graphe d'allure par km" : "Graphe d'allure de la séance"}
-        sx={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}
+        {...(parKm ? {
+          role: 'slider',
+          tabIndex: 0,
+          'aria-label': "Graphe d'allure par km",
+          'aria-valuemin': 1,
+          'aria-valuemax': etapes.length,
+          'aria-valuenow': (sel ?? 0) + 1,
+          'aria-valuetext': sel == null ? 'Aucun km choisi' : ligneKm(etapes[sel], sel),
+          onKeyDown: auClavier,
+        } : { role: 'img', 'aria-label': "Graphe d'allure de la séance" })}
+        sx={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible', borderRadius: radius.small, ...focusContour }}
       >
         {g.grille.map((l) => (
           <g key={l.libelle}>

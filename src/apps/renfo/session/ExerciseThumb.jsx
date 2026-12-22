@@ -12,7 +12,7 @@ const ExerciseThumb = ({ slug, frame = 0, size = 48, radius = 12, sansContour = 
       sx={{
         width: size, height: size, borderRadius: typeof radius === 'number' ? `${radius}px` : radius,
         flexShrink: 0, overflow: 'hidden',
-        bgcolor: src ? '#ffffff' : 'action.hover', border: sansContour ? 'none' : '1px solid', borderColor: 'divider',
+        bgcolor: src ? '#ffffff' : 'action.hover', border: sansContour ? 'none' : '1px solid', borderColor: 'line',
         display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.disabled',
         ...sx,
       }}

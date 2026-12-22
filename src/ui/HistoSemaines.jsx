@@ -80,7 +80,7 @@ const HistoSemaines = ({ semaines, max, blocs = [], selection, onChoisir, sx }) 
                 component="span"
                 sx={{
                   ...textStyles.legende, textAlign: 'center',
-                  fontWeight: choisie ? 700 : 500, color: choisie ? 'ink' : 'muted',
+                  fontWeight: choisie ? 700 : 400, color: choisie ? 'ink' : 'muted',
                   fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
                   transition: transition('color', DURATION.fade),
                   ...sansMouvement(),

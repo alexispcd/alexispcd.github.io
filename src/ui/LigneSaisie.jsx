@@ -50,10 +50,11 @@ const champ = {
   '& input::placeholder': { color: 'var(--muted)', opacity: 1, fontWeight: 400 },
 }
 
-const Libelle = ({ libelle, sousLigne, avant, fort, double, champ }) => {
+// `entier` : le plus long mot du libellé reste lisible, c'est la valeur qui se coupe.
+const Libelle = ({ libelle, sousLigne, avant, fort, double, champ, entier = false }) => {
   const manque = useManqueChamp(champ)
   return (
-    <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+    <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: entier ? 'min-content' : 0 }}>
       <Texte variant={fort || double ? 'corps-fort' : 'corps'} component="span">{libelle}</Texte>
       {sousLigne && sousLigne !== manque && (
         <Texte variant={double ? 'secondaire' : 'legende'} component="span" sx={{ color: 'muted' }}>{sousLigne}</Texte>
@@ -199,9 +200,9 @@ const LigneSaisie = ({
       {gauche}
       {type === 'action'
         ? <Texte variant="corps" component="span" sx={{ flex: '1 1 0', color: 'muted' }}>{libelle}</Texte>
-        : <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} double={aCocher && double} />}
+        : <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} double={aCocher && double} entier={type === 'choix' && !droite && valeur != null} />}
       {type === 'choix' && (droite ?? (valeur != null && (
-        <Texte component="span" sx={{ ...textStyles['corps-fort'], fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{valeur}</Texte>
+        <Texte component="span" noWrap sx={{ ...textStyles['corps-fort'], fontVariantNumeric: 'tabular-nums', minWidth: 0 }}>{valeur}</Texte>
       )))}
       {type === 'choix' && <Chevron />}
       {type === 'action' && <Chevron />}

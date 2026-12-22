@@ -15,6 +15,19 @@ export const appuiLigne = {
   '&:active': { transform: 'none' },
 }
 
+/**
+ * Zone à toucher plus grande que le dessin (44 px au moins), sans rien changer à
+ * l'écran : `marges` en CSS, ce qui dépasse en haut, à droite, en bas et à gauche
+ * (« 6px 0 »). À poser sur un Appuyable, hors de tout parent qui coupe ce qui dépasse.
+ */
+export const zoneElargie = (marges) => ({
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    inset: marges.split(' ').map((m) => (m === '0' ? m : `-${m}`)).join(' '),
+  },
+})
+
 /** Focus clavier visible : contour 2 px ink, décalé de 2 px. */
 export const focusContour = {
   '&:focus-visible': {

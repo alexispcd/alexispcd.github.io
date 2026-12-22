@@ -14,7 +14,7 @@ import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
 
 const THEMES = [
-  { valeur: 'auto', libelle: 'Automatique' },
+  { valeur: 'auto', libelle: 'Automatique', libelleCourt: 'Auto' },
   { valeur: 'light', libelle: 'Clair' },
   { valeur: 'dark', libelle: 'Sombre' },
 ]

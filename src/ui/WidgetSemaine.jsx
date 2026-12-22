@@ -36,7 +36,7 @@ const WidgetSemaine = ({ numero, faits, prevus, part, jours, onClick, label, sx 
             <Texte
               variant="etiquette"
               component="span"
-              sx={{ textTransform: 'none', letterSpacing: 0, fontWeight: j.aujourdhui ? 700 : 500, color: j.aujourdhui ? 'ink' : 'muted' }}
+              sx={{ textTransform: 'none', letterSpacing: 0, fontWeight: j.aujourdhui ? 700 : 400, color: j.aujourdhui ? 'ink' : 'muted' }}
             >
               {j.initiale}
             </Texte>

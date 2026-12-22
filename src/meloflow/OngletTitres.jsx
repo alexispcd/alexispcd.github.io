@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAppNavigate } from '../hooks/useAppNavigate'
 import { DUREES } from '../lib/durees'
-import { radius, space, textStyles } from '../styles/tokens'
+import { radius, size, space, textStyles } from '../styles/tokens'
 import Appuyable from '../ui/Appuyable'
 import BarreAttente from '../ui/BarreAttente'
 import Champ from '../ui/Champ'
@@ -46,9 +46,9 @@ const OngletTitres = () => {
         if (echec) return <EchecTitres onReessayer={relire} />
         return (
           <>
-            <Boite sx={{
-              display: 'flex', alignItems: 'center', gap: space[8], bgcolor: 'surface', borderRadius: radius.card,
-              pl: space[16], pr: space[4], minHeight: '48px', color: 'muted',
+            <Boite component="label" sx={{
+              cursor: 'text', display: 'flex', alignItems: 'center', gap: space[8], bgcolor: 'surface', borderRadius: radius.card,
+              pl: space[16], pr: space[4], minHeight: size.ligne, color: 'muted',
             }}>
               <Loupe taille={20} />
               <Champ
@@ -56,7 +56,7 @@ const OngletTitres = () => {
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Rechercher"
                 inputProps={{ 'aria-label': 'Rechercher un titre ou un artiste', enterKeyHint: 'search', type: 'search' }}
-                sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'text.primary' }}
+                sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, color: 'ink' }}
               />
               {recherche && (
                 <BoutonIcone label="Effacer la recherche" onClick={() => setRecherche('')} sx={{ color: 'muted' }}>

@@ -7,7 +7,7 @@ import Boite from '../ui/Boite'
 const EcranSysteme = (props) => (
   <Boite sx={{
     height: HAUTEUR_ECRAN,
-    bgcolor: 'background.default',
+    bgcolor: 'bg',
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'center',

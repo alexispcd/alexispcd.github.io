@@ -25,7 +25,7 @@ const effacer = (cle) => {
 }
 
 /**
- * Position de défilement d'une page (Historique, dashboard Training, accueil Renfo),
+ * Position de défilement d'une page (Historique, Historique des plans, dashboard Training, accueil Renfo),
  * gardée dans sessionStorage quand on la quitte et reprise au retour : geste retour ou
  * navigate(-1) (POP), ou chevron d'une page ouverte avec
  * `retourEtat: { ...state, reprise: true }`. Arrivée ordinaire : en haut, position effacée.

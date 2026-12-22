@@ -101,12 +101,12 @@ const Plats = () => {
       <Boite aria-hidden sx={{ flexShrink: 0, mt: `-${space[16]}`, height: `calc(${size.ligne} + 2 * ${space[8]})` }} />
       <Boite sx={{
         position: 'fixed', top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT}px)`, left: 0, right: 0, zIndex: 1100, px: space[16], pb: space[8],
-        pt: space[8], bgcolor: 'background.default', display: 'flex', gap: space[8],
+        pt: space[8], bgcolor: 'bg', display: 'flex', gap: space[8],
       }}>
         <CoinsArrondis sx={{ top: '100%', left: space[16], right: space[16] }} />
-        <Boite sx={{
-          flex: 1, minWidth: 0, height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8],
-          pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'background.paper', color: 'muted',
+        <Boite component="label" sx={{
+          cursor: 'text', flex: 1, minWidth: 0, height: size.ligne, display: 'flex', alignItems: 'center', gap: space[8],
+          pl: space[16], pr: space[4], borderRadius: radius.card, bgcolor: 'surface', color: 'muted',
         }}>
           <Loupe taille={20} />
           <Champ
@@ -114,7 +114,7 @@ const Plats = () => {
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Rechercher un plat"
             inputProps={{ 'aria-label': 'Rechercher un plat', enterKeyHint: 'search' }}
-            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0, color: 'text.primary' }}
+            sx={{ ...textStyles.corps, fontSize: '16px', flex: 1, minWidth: 0, color: 'ink' }}
           />
           {recherche && (
             <BoutonIcone label="Effacer la recherche" onClick={() => setRecherche('')} sx={{ color: 'muted' }}>

@@ -270,7 +270,7 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
             <Texte variant="corps-fort" component="span" sx={{ width: '14px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
               {actifs.length + 1}
             </Texte>
-            <Texte variant="corps" component="span" sx={{ flex: '1 1 0', fontSize: '15px' }}>Ajouter un superset</Texte>
+            <Texte variant="corps" component="span" sx={{ flex: '1 1 0' }}>Ajouter un superset</Texte>
             <Boite component="span" sx={{ display: 'flex', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
           </Appuyable>
         </Depli>

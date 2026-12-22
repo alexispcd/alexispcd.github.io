@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import PageEchecChargement from '../../components/PageEchecChargement'
@@ -11,6 +12,7 @@ import Carte from '../../ui/Carte'
 import Pastille from '../../ui/Pastille'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
+import { usePositionDefilement } from '../../ui/usePositionDefilement'
 import { appuiLigne, focusContourInterieur } from '../../ui/appui'
 import { formatGoalTime, raceDistanceLabel } from './constants'
 import { lignePlan } from './historiquePlans'
@@ -79,8 +81,10 @@ const LignePlan = ({ plan, onClick }) => {
  */
 const HistoriquePlans = () => {
   const navigate = useAppNavigate()
+  const location = useLocation()
   const [etat, setEtat] = useState({ statut: 'chargement', plans: [], essai: 0 })
   const attente = useFinAttente(etat.statut === 'chargement')
+  const brancherPosition = usePositionDefilement('cairn-plans-scroll', etat.statut === 'pret' && !attente.visible)
 
   useEffect(() => {
     let annule = false
@@ -124,11 +128,11 @@ const HistoriquePlans = () => {
   }
 
   return (
-    <Page>
+    <Page refZone={brancherPosition}>
       <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>Plans passés</Texte>
       <Carte sansMarge>
         {etat.plans.map((p) => (
-          <LignePlan key={p.id} plan={p} onClick={() => navigate(`/training/plan/${p.id}`, { direction: 'forward', state: { retour: '/training/historique' } })} />
+          <LignePlan key={p.id} plan={p} onClick={() => navigate(`/training/plan/${p.id}`, { direction: 'forward', state: { retour: '/training/historique', retourEtat: { ...location.state, reprise: true } } })} />
         ))}
       </Carte>
     </Page>

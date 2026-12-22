@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { radius, space } from '../styles/tokens'
+import { zoneElargie } from '../ui/appui'
+import { useReduireAnimations } from '../ui/useReduireAnimations'
 import BandeauChiffres from '../ui/BandeauChiffres'
 import Carte from '../ui/Carte'
 import PastilleACocher from '../ui/PastilleACocher'
@@ -48,6 +50,7 @@ export const LignesArtistes = ({ artistes }) => artistes.map((a, i) => (
  */
 export const ChoixPeriode = ({ periode, aujourdhui, premiere, onChange }) => {
   const rangee = useRef(null)
+  const sansAnim = useReduireAnimations()
   const liste = periodesRangee(aujourdhui, premiere)
   const cle = `${periode.type}-${periode.debut}`
 
@@ -55,8 +58,8 @@ export const ChoixPeriode = ({ periode, aujourdhui, premiere, onChange }) => {
     const zone = rangee.current
     const choisie = zone?.querySelector('[aria-pressed="true"]')
     if (!zone || !choisie) return
-    zone.scrollTo({ left: choisie.offsetLeft - (zone.clientWidth - choisie.offsetWidth) / 2, behavior: 'smooth' })
-  }, [cle])
+    zone.scrollTo({ left: choisie.offsetLeft - (zone.clientWidth - choisie.offsetWidth) / 2, behavior: sansAnim ? 'auto' : 'smooth' })
+  }, [cle, sansAnim])
 
   return (
     <Boite
@@ -82,7 +85,7 @@ const Section = ({ titre, onToutVoir, children }) => (
     <Boite sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: space[4], minHeight: '32px' }}>
       <Texte variant="titre-section" component="h2">{titre}</Texte>
       {onToutVoir && (
-        <Appuyable onClick={onToutVoir} sx={{ px: space[8], minHeight: '32px', borderRadius: radius.pill, color: 'muted' }}>
+        <Appuyable onClick={onToutVoir} sx={{ px: space[8], minHeight: '32px', borderRadius: radius.pill, color: 'muted', ...zoneElargie('6px 0') }}>
           <Texte variant="secondaire" component="span" sx={{ fontWeight: 600 }}>Tout voir</Texte>
         </Appuyable>
       )}
@@ -213,7 +216,7 @@ const Stats = ({ stats, periode, aujourdhui, premiere, onPeriode, onToutVoir, en
       {!stats ? (
         <Carte sx={{ gap: space[8] }}>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>Tes statistiques n'ont pas pu être lues.</Texte>
-          <Appuyable onClick={onReessayer} sx={{ alignSelf: 'flex-start', minHeight: '32px' }}>
+          <Appuyable onClick={onReessayer} sx={{ alignSelf: 'flex-start', minHeight: '32px', ...zoneElargie('6px 0') }}>
             <Texte variant="secondaire" component="span" sx={{ fontWeight: 600 }}>Réessayer</Texte>
           </Appuyable>
         </Carte>

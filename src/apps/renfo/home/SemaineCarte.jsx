@@ -48,7 +48,7 @@ const SemaineCarte = ({ semaine, objectif, today }) => {
                   sx={{
                     ...textStyles.etiquette,
                     letterSpacing: 0,
-                    fontWeight: aujourdhui ? 700 : 500,
+                    fontWeight: aujourdhui ? 700 : 400,
                     color: aujourdhui ? 'ink' : 'muted',
                   }}
                 >

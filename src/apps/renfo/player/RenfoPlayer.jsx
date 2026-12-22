@@ -425,7 +425,7 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
   return createPortal(
     <Boite
       sx={{
-        position: 'fixed', inset: 0, zIndex: PLAYER_Z, bgcolor: 'background.default', color: 'ink',
+        position: 'fixed', inset: 0, zIndex: PLAYER_Z, bgcolor: 'bg', color: 'ink',
         display: 'flex', flexDirection: 'column', gap: paysage ? space[12] : space[16], boxSizing: 'border-box',
         // En portrait, sous le flou qu'iOS pose sous l'heure, comme les boutons de la
         // barre du haut (inset haut plus MARGE_BARRE_HAUT) ; en paysage, l'inset haut est nul.

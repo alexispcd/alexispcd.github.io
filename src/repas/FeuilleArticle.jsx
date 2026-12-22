@@ -15,12 +15,12 @@ import Champ from '../ui/Champ'
 import Texte from '../ui/Texte'
 
 const pastille = (actif) => ({
-  ...textStyles['corps-fort'], fontSize: 14, minHeight: size.cible, px: space[12], borderRadius: radius.inner,
+  ...textStyles['corps-fort'], minHeight: size.cible, px: space[12], borderRadius: radius.inner,
   bgcolor: actif ? 'ink' : 'chip', color: actif ? 'on-ink' : 'ink', ...focusContour,
 })
 
 const Erreur = ({ children }) => (
-  <Texte role="alert" variant="corps-fort" sx={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: '6px' }}>
+  <Texte role="alert" variant="corps-fort" sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
     <Alerte taille={18} />
     {children}
   </Texte>
@@ -137,7 +137,7 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
                 key={c.name_key}
                 onClick={() => { setNom(c.name); setRayon(c.aisle_id); setAuto(true); setErreur(null) }}
                 sx={{
-                  ...textStyles['corps-fort'], fontSize: 13, height: 36, px: space[12], borderRadius: radius.pill,
+                  ...textStyles.secondaire, fontWeight: 600, height: size.cible, px: space[12], borderRadius: radius.pill,
                   boxShadow: 'inset 0 0 0 1px var(--line)', color: 'ink', ...focusContour,
                 }}
               >

@@ -322,7 +322,7 @@ const SessionPage = () => {
           )}
 
           {chiffres.length > 0 && (
-            <Boite sx={{ ...filet, display: 'grid', gridTemplateColumns: `repeat(${chiffres.length}, minmax(0, 1fr))`, gap: space[8], pt: space[12] }}>
+            <Boite sx={{ ...filet, display: 'grid', gridTemplateColumns: `repeat(${chiffres.length}, minmax(max-content, 1fr))`, gap: space[8], pt: space[12] }}>
               {chiffres.map((c) => (
                 <Boite key={c.etiquette} sx={{ display: 'flex', flexDirection: 'column', gap: space[4], minWidth: 0 }}>
                   <Texte variant="etiquette" sx={{ color: 'muted' }}>{c.etiquette}</Texte>
@@ -331,7 +331,8 @@ const SessionPage = () => {
                     {c.unite && <Boite component="span" sx={{ ...textStyles.secondaire, fontWeight: 600, color: 'muted', letterSpacing: 0 }}>{c.unite}</Boite>}
                   </Texte>
                   {c.prevu && (
-                    <Texte variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>{c.prevu}</Texte>
+                    // La colonne se règle sur le chiffre ; le prévu passe à la ligne s'il est plus long.
+                    <Texte variant="legende" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums', width: 0, minWidth: '100%' }}>{c.prevu}</Texte>
                   )}
                 </Boite>
               ))}

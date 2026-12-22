@@ -115,7 +115,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
   return (
     <Boite sx={{
       height: HAUTEUR_ECRAN,
-      bgcolor: 'background.default',
+      bgcolor: 'bg',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',

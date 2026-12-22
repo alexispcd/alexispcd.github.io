@@ -56,7 +56,7 @@ const BarreOnglets = ({ onglets }) => {
             sx={{
               position: 'relative', flex: 1, flexDirection: 'column', gap: '2px',
               borderRadius: `${RAYON_PASTILLE}px`,
-              color: i === actif ? 'text.primary' : 'text.secondary',
+              color: i === actif ? 'ink' : 'muted',
               ...textStyles.legende, fontSize: 11, fontWeight: i === actif ? 700 : 600,
               transition: avecRetour('color 200ms'),
               ...focusContourInterieur,

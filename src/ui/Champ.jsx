@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { textStyles } from '../styles/tokens'
 import Boite from './Boite'
-import { useThemeCairn } from './themeCairn'
 
 // Styles de l'ancien InputBase de MUI, repris tels quels : un conteneur (div) qui porte
 // `sx`, le vrai champ dedans (`& input`, `& textarea` dans sx pour le viser).
@@ -74,7 +73,6 @@ const Champ = ({
 }) => {
   const ref = useRef(null)
   useHauteurAuto(ref, multiline, value, minRows, maxRows)
-  const sombre = useThemeCairn().palette.mode === 'dark'
 
   return (
     <Boite
@@ -101,7 +99,7 @@ const Champ = ({
         autoFocus={autoFocus}
         disabled={disabled}
         {...inputProps}
-        sx={[CHAMP, { '&::placeholder': { color: 'currentColor', opacity: sombre ? 0.5 : 0.42 } }, multiline && MULTILIGNE]}
+        sx={[CHAMP, { '&::placeholder': { color: 'var(--muted)', opacity: 1 } }, multiline && MULTILIGNE]}
       />
     </Boite>
   )
