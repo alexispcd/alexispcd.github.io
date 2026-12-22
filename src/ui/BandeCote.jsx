@@ -13,7 +13,7 @@ const LARGEUR = '10px'
  * - cote : 'gauche', 'droite', ou null (deux côtés à la fois : aucune bande).
  * Les deux bandes restent montées : au changement de côté, l'une s'efface et l'autre
  * apparaît en fondu enchaîné de 150 ms, sans traverser l'écran. Décorative
- * (aria-hidden) : le texte « Gauche · 1 / 2 » porte l'information.
+ * (aria-hidden) : le texte « Gauche, 1 / 2 » porte l'information.
  */
 const BandeCote = ({ cote = null, ecart = '150px' }) => (
   <>

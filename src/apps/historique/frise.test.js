@@ -33,8 +33,8 @@ test('séance de course faite : chiffres, verdict et effort, couleur de son inte
   const f = construireFrise({ seances: [course()], plans: [plan()], aujourdhui: '2026-11-05' })
   const s = lignes(f, 'seance')[0]
   assert.equal(s.titre, 'Footing')
-  assert.equal(s.chiffres, '9,6 km · 5:05 /km · 48:44')
-  assert.equal(s.legende, 'Séance réussie · effort 8 / 10')
+  assert.equal(s.chiffres, '9,6 km, 5:05 /km, 48:44')
+  assert.equal(s.legende, 'Séance réussie, effort 8 / 10')
   assert.deepEqual(s.marque, { etat: 'faite', zone: 'facile' })
   assert.equal(s.lien, '/training/plan/p1/session/s1')
   assert.equal(s.date, 'Lun 2')
@@ -91,7 +91,7 @@ test('séance sautée : à sa date prévue, jamais après aujourd\'hui', () => {
   const sautees = lignes(f, 'seance').filter((s) => s.marque.etat === 'sautee')
   assert.equal(sautees.length, 1)
   assert.equal(sautees[0].date, 'Mer 4')
-  assert.equal(sautees[0].chiffres, 'Sautée · créneau Mer-Ven')
+  assert.equal(sautees[0].chiffres, 'Sautée, créneau Mer-Ven')
   assert.equal(sautees[0].legende, null)
   assert.deepEqual(sautees[0].marque, { etat: 'sautee', zone: 'qualite' })
 })
@@ -151,8 +151,8 @@ test('total du mois : km des courses faites, séances course et Renfo, rien de s
   })
   const mois = lignes(f, 'mois')
   assert.deepEqual(mois.map((m) => m.titre), ['Novembre', 'Octobre'])
-  assert.equal(mois[0].total, '21,9 km · 3 séances')
-  assert.equal(mois[1].total, '9,6 km · 1 séance')
+  assert.equal(mois[0].total, '21,9 km, 3 séances')
+  assert.equal(mois[1].total, '9,6 km, 1 séance')
   // Un mois sans rien.
   const g = construireFrise({ renfo: [renfo({ completed_at: local(2026, 9, 30) })], aujourdhui: '2026-11-05' })
   assert.deepEqual(lignes(g, 'mois').map((m) => m.total), ['Aucune séance', 'Aucune séance', '1 séance'])
@@ -171,8 +171,8 @@ test('jalons : début du plan sous son premier jour, course passée avec ou sans
   const f = construireFrise({ renfo: [renfo({ completed_at: local(2026, 9, 10) })], plans, aujourdhui: '2026-09-14' })
   const c = lignes(f, 'course')[0]
   assert.equal(c.titre, 'Auray Vannes')
-  assert.equal(c.chiffres, 'Semi · 1:45:24')
-  assert.equal(c.legende, 'Course · objectif 1:38:00')
+  assert.equal(c.chiffres, 'Semi, 1:45:24')
+  assert.equal(c.legende, 'Course, objectif 1:38:00')
   assert.equal(c.date, 'Dim 13')
   assert.equal(c.lien, undefined)
   const debut = lignes(f, 'debut')[0]
@@ -203,7 +203,7 @@ test('compte Renfo seul : titre court, durée estimée, effort', () => {
   assert.deepEqual(s.marque, { etat: 'faite', zone: 'ink' })
   assert.equal(s.lien, '/renfo/session/r1')
   const g = construireFrise({ renfo: [renfo()], aujourdhui: '2026-11-03' })
-  assert.equal(lignes(g, 'seance')[0].chiffres, 'Renfo · ≈ 35 min')
+  assert.equal(lignes(g, 'seance')[0].chiffres, 'Renfo, ≈ 35 min')
   assert.equal(lignes(g, 'seance')[0].legende, 'Effort 6 / 10')
 })
 

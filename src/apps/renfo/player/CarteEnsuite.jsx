@@ -13,7 +13,7 @@ const filet = { borderTop: `${border.filet} solid`, borderColor: 'line', pt: spa
 
 /**
  * Carte « Ensuite » d'une pause : photo de l'exercice suivant (départ et arrivée en
- * alternance), surtitre (« Ensuite · côté gauche »), nom, dose, pastilles, puis
+ * alternance), surtitre (« Ensuite : côté gauche »), nom, dose, pastilles, puis
  * l'installation sur une récupération et « Déplace la barre … » si la hauteur change.
  * Toute la carte ouvre la fiche de l'exercice suivant. Paysage : photo à gauche.
  */

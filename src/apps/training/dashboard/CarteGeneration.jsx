@@ -44,9 +44,9 @@ const CarteGeneration = ({ plan }) => {
     <Page>
       <Carte sx={{ gap: space[14] }}>
         <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
-          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>{depuis ? 'Régénération de ton plan' : 'Génération de ton plan'}</Texte>
+          <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700 }}>{depuis ? 'Régénération de ton plan' : 'Génération de ton plan'}</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>
-            {plan.race_name} · {libelleSemaines(total)}
+            {plan.race_name}, {libelleSemaines(total)}
           </Texte>
         </Boite>
         <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[8], px: space[4] }}>

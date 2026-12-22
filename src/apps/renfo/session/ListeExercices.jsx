@@ -18,7 +18,7 @@ import Texte from '../../../ui/Texte'
 const ListeExercices = ({ titre, sousLigne, sections, onChoisir, desactive = false }) => (
   <>
     <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], px: space[4] }}>
-      <Texte variant="titre-section" component="h1" sx={{ textWrap: 'balance' }}>{titre}</Texte>
+      <Texte variant="titre-section" component="h2" sx={{ textWrap: 'balance' }}>{titre}</Texte>
       <Texte variant="secondaire" sx={{ color: 'muted' }}>{sousLigne}</Texte>
     </Boite>
     {sections.length ? sections.map((section) => (

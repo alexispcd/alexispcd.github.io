@@ -17,13 +17,9 @@ import Texte from '../../ui/Texte'
 import { Etincelles, Etoile, LienExterne } from '../../ui/Icones'
 import { useMessage } from '../../ui/useMessage'
 import { useFinAttente } from '../../ui/useFinAttente'
+import { formatShortDayAnnee, jourLocal } from '../../lib/dates'
 import { DUREES } from '../../lib/durees'
 import { space } from '../../styles/tokens'
-
-const formatDate = (iso) => {
-  const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-}
 
 const ArticleDetail = () => {
   const { articleId } = useParams()
@@ -134,7 +130,7 @@ const ArticleDetail = () => {
       <Carte sx={{ gap: space[12] }}>
         <Boite sx={{ display: 'flex', alignItems: 'flex-start', gap: space[12] }}>
           <Boite sx={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: space[4] }}>
-            <Texte variant="legende" sx={{ color: 'muted' }}>{article.source} · {formatDate(article.published_at)}</Texte>
+            <Texte variant="legende" sx={{ color: 'muted' }}>{[article.source, formatShortDayAnnee(jourLocal(article.published_at))].filter(Boolean).join(', ')}</Texte>
             <Texte variant="titre-section" component="h2">{article.title}</Texte>
           </Boite>
           <BoutonIcone
@@ -166,12 +162,12 @@ const ArticleDetail = () => {
             <Texte variant="corps-fort">Générer une fiche</Texte>
           </Boite>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>
-            Résumé, points clés et thèmes suggérés par Mistral.
+            Résumé, points clés et thèmes suggérés par l&apos;IA.
           </Texte>
           {summarizeError && <Texte variant="secondaire">{summarizeError}</Texte>}
           {attenteResume.visible
             ? <BarreAttente place="barre" phrase="Résumé de l'article" duree={DUREES.resumeArticle} {...attenteResume} />
-            : <Bouton variante="ink" pleineLargeur onClick={handleSummarize}>Résumer avec Mistral</Bouton>}
+            : <Bouton variante="ink" pleineLargeur onClick={handleSummarize}>Résumer l&apos;article</Bouton>}
         </Carte>
       )}
     </Page>

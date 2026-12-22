@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
-import { slopeColor } from './utils'
+import { slopeColor, virgule } from './utils'
 import Boite from '../../ui/Boite'
 import BoutonIcone from '../../ui/BoutonIcone'
 import Texte from '../../ui/Texte'
@@ -82,7 +82,7 @@ const ResultCard = ({ results, activeIdx, setActiveIdx }) => {
                 <Chiffre etiquette="Pente">
                   {/* Vraie couleur de la pente, comme sur la carte. */}
                   <Boite component="span" sx={{ width: '8px', height: '8px', borderRadius: radius.pill, flexShrink: 0, bgcolor: slopeColor(parseFloat(r.slope)) }} />
-                  {r.slope} %
+                  {virgule(r.slope)} %
                 </Chiffre>
                 <Chiffre etiquette="Dénivelé">{r.gain} m</Chiffre>
                 <Chiffre etiquette="Longueur">{r.len} m</Chiffre>

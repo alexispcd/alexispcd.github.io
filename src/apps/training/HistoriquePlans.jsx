@@ -114,7 +114,7 @@ const HistoriquePlans = () => {
     return (
       <Page>
         <Carte sx={{ gap: space[4] }}>
-          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700, pt: space[4], px: space[4] }}>Aucun plan terminé</Texte>
+          <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700, pt: space[4], px: space[4] }}>Aucun plan terminé</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted', px: space[4], pb: space[4] }}>
             Tes plans terminés ou archivés apparaîtront ici.
           </Texte>

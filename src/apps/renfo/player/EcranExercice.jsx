@@ -11,14 +11,14 @@ const unite = { ...textStyles['titre-barre'], color: 'muted' }
 
 /**
  * Écran d'un exercice dans le player, sans photo : nom (ouvre la fiche), pastilles de
- * matériel, puis les répétitions (« 12 rép. », côté « Gauche · 1 / 2 ») ou le décompte
- * (« sur 0:50 », « en pause · sur 0:50 » et le chiffre en muted, barre sans transition).
+ * matériel, puis les répétitions (« 12 rép. », côté « Gauche, 1 / 2 ») ou le décompte
+ * (« sur 0:50 », « en pause, sur 0:50 » et le chiffre en muted, barre sans transition).
  * `commandes` : les boutons, sous le contenu en portrait, à droite en paysage.
  */
 const EcranExercice = ({ step, kg, bands, enPause, restant, fraction, paysage, onFiche, commandes }) => {
   const chrono = step.advance === 'auto'
   const valeur = chrono ? formatClock(restant) : String(step.reps)
-  const sous = chrono ? `${enPause ? 'en pause · ' : ''}sur ${formatClock(step.duration_sec)}` : 'rép.'
+  const sous = chrono ? `${enPause ? 'en pause, ' : ''}sur ${formatClock(step.duration_sec)}` : 'rép.'
   const nom = step.exercise?.name ?? step.slug
   const pastilles = <PastillesExercice slug={step.slug} kg={kg} bands={bands} />
 

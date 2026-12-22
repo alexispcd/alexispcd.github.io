@@ -45,12 +45,12 @@ export const pastillesFiche = (compte, moi) => [
     : { texte: 'Aucune source', pleine: false },
 ].filter(Boolean)
 
-/** « Créé le mar 9 juin · dernière connexion jeu 8 oct », ou « … · jamais connecté ». */
+/** « Créé le mar 9 juin, dernière connexion jeu 8 oct », ou « …, jamais connecté ». */
 export const phraseDates = (compte) => {
   const cree = `Créé le ${jour(compte.created_at)}`
   return compte.last_sign_in_at
-    ? `${cree} · dernière connexion ${jour(compte.last_sign_in_at)}`
-    : `${cree} · jamais connecté`
+    ? `${cree}, dernière connexion ${jour(compte.last_sign_in_at)}`
+    : `${cree}, jamais connecté`
 }
 
 /** « Désactivé depuis le jeu 10 déc », ou null si le compte est actif ou la date inconnue. */

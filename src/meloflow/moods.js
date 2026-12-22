@@ -150,8 +150,8 @@ export const selectionner = (titres, reglages, { retires = [], graine = 0 } = {}
 /** Nom de l'entrée : « Mélancolique », « Nuit », « Sur mesure ». */
 export const nomEntree = (id) => entreeDe(id)?.nom ?? id
 
-/** « Meloflow · Mélancolique » (nom de la playlist sur Spotify). */
-export const nomPlaylistMood = (id) => `Meloflow · ${nomEntree(id)}`
+/** « Meloflow : Mélancolique » (nom de la playlist sur Spotify). */
+export const nomPlaylistMood = (id) => `Meloflow : ${nomEntree(id)}`
 
 /** « 40 titres, 2 h 12 ». */
 export const resumeMood = (titres) => {

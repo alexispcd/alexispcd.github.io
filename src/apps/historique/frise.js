@@ -41,31 +41,31 @@ const sommeLaps = (laps) => {
   return { distance, duree }
 }
 
-/** « 9,6 km · 5:03 /km · 48:44 », ou ce qui est connu ; null sans laps. */
+/** « 9,6 km, 5:03 /km, 48:44 », ou ce qui est connu ; null sans laps. */
 const chiffresCourse = ({ distance, duree }) => {
   const parts = []
   if (distance > 0) parts.push(km(distance))
   if (distance > 0 && duree > 0) parts.push(`${formatPace(Math.round(duree / (distance / 1000)))} /km`)
   if (duree > 0) parts.push(formatGoalTime(duree))
-  return parts.length ? parts.join(' · ') : null
+  return parts.length ? parts.join(', ') : null
 }
 
-/** « Séance réussie · effort 8 / 10 », « Séance réussie », « Effort 8 / 10 », ou null. */
+/** « Séance réussie, effort 8 / 10 », « Séance réussie », « Effort 8 / 10 », ou null. */
 const legendeCourse = (verdict, rpe) => {
   const libelle = VERDICT[verdict]?.label ?? null
   const effort = rpe != null ? `effort ${rpe} / 10` : null
-  if (libelle && effort) return `${libelle} · ${effort}`
+  if (libelle && effort) return `${libelle}, ${effort}`
   if (libelle) return libelle
   return effort ? majuscule(effort) : null
 }
 
 const effortRenfo = (rpe) => (rpe != null ? `Effort ${rpe} / 10` : null)
 
-/** « 87,7 km · 12 séances », « 2 séances », « Aucune séance ». */
+/** « 87,7 km, 12 séances », « 2 séances », « Aucune séance ». */
 const totalMois = ({ metres, seances }) => {
   if (seances === 0) return 'Aucune séance'
   const compte = `${seances} séance${seances > 1 ? 's' : ''}`
-  return metres > 0 ? `${km(metres)} · ${compte}` : compte
+  return metres > 0 ? `${km(metres)}, ${compte}` : compte
 }
 
 /** Plan qui contient le jour (start_date à race_date), ou null. */
@@ -131,7 +131,7 @@ export const construireFrise = ({ seances = [], plans = [], renfo = [], aujourdh
         tri: '',
         marque: { etat: 'sautee', zone: ZONE_MARQUE[intensityOf(s.type)] },
         titre: cleanText(s.title),
-        chiffres: ZONE_DAYS[s.zone] ? `Sautée · créneau ${ZONE_DAYS[s.zone]}` : 'Sautée',
+        chiffres: ZONE_DAYS[s.zone] ? `Sautée, créneau ${ZONE_DAYS[s.zone]}` : 'Sautée',
         legende: null,
         lien: `/training/plan/${s.plan_id}/session/${s.id}`,
       })
@@ -148,7 +148,7 @@ export const construireFrise = ({ seances = [], plans = [], renfo = [], aujourdh
       tri: r.completed_at,
       marque: { etat: 'faite', zone: 'ink' },
       titre: titreAffiche(r.title),
-      chiffres: Number.isFinite(minutes) && minutes > 0 ? `Renfo · ≈ ${Math.round(minutes)} min` : 'Renfo',
+      chiffres: Number.isFinite(minutes) && minutes > 0 ? `Renfo, ≈ ${Math.round(minutes)} min` : 'Renfo',
       legende: effortRenfo(r.rpe),
       lien: `/renfo/session/${r.id}`,
     })
@@ -168,8 +168,8 @@ export const construireFrise = ({ seances = [], plans = [], renfo = [], aujourdh
       ajouter(courses, course, {
         type: 'course',
         titre: cleanText(p.race_name),
-        chiffres: [distance, temps].filter(Boolean).join(' · ') || null,
-        legende: p.goal_time_sec ? `Course · objectif ${formatGoalTime(p.goal_time_sec)}` : 'Course',
+        chiffres: [distance, temps].filter(Boolean).join(', ') || null,
+        legende: p.goal_time_sec ? `Course, objectif ${formatGoalTime(p.goal_time_sec)}` : 'Course',
       })
     }
     const debut = p.start_date?.slice(0, 10)

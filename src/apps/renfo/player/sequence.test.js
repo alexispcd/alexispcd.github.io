@@ -216,9 +216,9 @@ test('ancien superset a, b, c : enchaînés, repos après c sauf au dernier tour
 test('ancien superset a, b, c : libellé du bloc avec son thème, sans rôle', () => {
   const { steps } = buildSequence(FULL)
   const c = steps.find((s) => s.slug === 'curl_biceps')
-  assert.equal(c.heading, 'Superset 2 · Haut du corps')
+  assert.equal(c.heading, 'Superset 2 : haut du corps')
   assert.equal(c.rang, 2)
-  assert.equal(steps.find((s) => s.blockIndex === 3 && s.kind === 'work').heading, 'Superset 3 · Tronc')
+  assert.equal(steps.find((s) => s.blockIndex === 3 && s.kind === 'work').heading, 'Superset 3 : tronc')
   assert.ok(steps.every((s) => !('role' in s) && !('roles' in s)))
   assert.ok(steps.every((s) => !String(s.heading ?? '').includes('Triset')))
   assert.equal(steps.at(-1).slug, 'posture_enfant')
@@ -261,7 +261,7 @@ test('blockProgress : un segment par bloc, poids et fraction faite', () => {
   const { steps, totalSeconds } = buildSequence(FULL)
   const start = blockProgress(steps, 0)
   assert.deepEqual(start.map((s) => s.heading), [
-    'Échauffement', 'Superset 1 · Jambes', 'Superset 2 · Haut du corps', 'Superset 3 · Tronc', 'Retour au calme',
+    'Échauffement', 'Superset 1 : jambes', 'Superset 2 : haut du corps', 'Superset 3 : tronc', 'Retour au calme',
   ])
   assert.ok(start.every((s) => s.done === 0))
   assert.equal(start.reduce((sum, s) => sum + s.weight, 0), totalSeconds)
@@ -292,7 +292,7 @@ test('séance jambes à trois supersets : libellés des thèmes propres au type'
   const { steps, totalSeconds } = buildSequence(content)
   const labels = [...new Set(works(steps).map((s) => s.heading))]
   assert.deepEqual(labels, [
-    'Échauffement', 'Superset 1 · Quadriceps', 'Superset 2 · Ischios et fessiers', 'Superset 3 · Pied et mollet', 'Retour au calme',
+    'Échauffement', 'Superset 1 : quadriceps', 'Superset 2 : ischios et fessiers', 'Superset 3 : pied et mollet', 'Retour au calme',
   ])
   assert.equal(Math.round(totalSeconds / 60), estimateSessionMinutes(content))
 })
@@ -330,7 +330,7 @@ test('superset de 4 exercices sur 5 tours : A, B, C, D, repos après D sauf au d
     ...round(4), 'rest:round:60', ...round(5),
   ])
   const d = steps.find((s) => s.slug === 'dead_bug')
-  assert.equal(d.heading, 'Superset 1 · Quadriceps')
+  assert.equal(d.heading, 'Superset 1 : quadriceps')
   assert.equal(d.roundCount, 5)
 })
 

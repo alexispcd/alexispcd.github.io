@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
@@ -106,7 +107,7 @@ const PlaylistMoodPage = ({ id }) => {
     [reserve, reglages, retires, graine],
   )
 
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/')
 
   if (!entree) {
     return (

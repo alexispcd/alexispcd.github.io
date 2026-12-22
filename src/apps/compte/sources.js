@@ -15,10 +15,10 @@ export const capacitesDe = (id) => {
   return CAPACITES.filter(([cle]) => capacites[cle]).map(([, texte]) => texte).join(', ')
 }
 
-/** Titre de la feuille d'actions d'une source connectée : « Coros · forme, activités et laps, envoi sur la montre ». */
+/** Titre de la feuille d'actions d'une source connectée : « Coros : forme, activités et laps, envoi sur la montre ». */
 export const titreActions = (id) => {
   const capacites = capacitesDe(id)
-  return capacites ? `${nomSource(id)} · ${capacites}` : nomSource(id)
+  return capacites ? `${nomSource(id)} : ${capacites}` : nomSource(id)
 }
 
 /** Titre de la feuille d'actions d'une connexion expirée. */

@@ -3,7 +3,7 @@
 
 /**
  * -> { termine, etat, course, suivi, temps, objectif }
- * - course : « Semi · dim 13 sept 2026 » ; suivi : « 9 semaines · 19 séances faites sur 27 ».
+ * - course : « Semi, dim 13 sept 2026 » ; suivi : « 9 semaines, 19 séances faites sur 27 ».
  * - temps : temps réel d'un plan terminé (race_time_sec), sinon null ; objectif : null sans objectif.
  */
 export const lignePlan = (plan, { raceDistanceLabel, formatShortDayAnnee, formatGoalTime }) => {
@@ -14,8 +14,8 @@ export const lignePlan = (plan, { raceDistanceLabel, formatShortDayAnnee, format
   return {
     termine,
     etat: termine ? 'Terminé' : 'Archivé',
-    course: [raceDistanceLabel(plan.race_distance_m), formatShortDayAnnee(plan.race_date)].filter(Boolean).join(' · '),
-    suivi: `${semaines} semaine${semaines > 1 ? 's' : ''} · ${faites} séance${faites > 1 ? 's' : ''} faite${faites > 1 ? 's' : ''} sur ${total}`,
+    course: [raceDistanceLabel(plan.race_distance_m), formatShortDayAnnee(plan.race_date)].filter(Boolean).join(', '),
+    suivi: `${semaines} semaine${semaines > 1 ? 's' : ''}, ${faites} séance${faites > 1 ? 's' : ''} faite${faites > 1 ? 's' : ''} sur ${total}`,
     temps: termine && plan.race_time_sec ? formatGoalTime(plan.race_time_sec) : null,
     objectif: plan.goal_time_sec ? formatGoalTime(plan.goal_time_sec) : null,
   }

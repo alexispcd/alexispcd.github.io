@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { texteErreur } from '../lib/reseau'
 import { space } from '../styles/tokens'
 import Page from '../ui/Page'
@@ -45,8 +46,7 @@ const Import = () => {
 
   const retour = () => {
     if (occupe) return
-    if (location.key === 'default') navigate('/', { replace: true, direction: 'back' })
-    else navigate(-1)
+    revenir(navigate, location, '/')
   }
 
   const envoyer = async (paquets, depart, cumul) => {
@@ -164,7 +164,7 @@ const Import = () => {
         {etat.etape === 'fini' && (
           <Bloc titre="Import terminé">
             <Texte variant="secondaire" sx={{ color: 'muted' }}>{etat.bilan}</Texte>
-            <Bouton pleineLargeur onClick={() => navigate('/', { replace: true, direction: 'back' })}>Revenir à l'accueil</Bouton>
+            <Bouton pleineLargeur onClick={() => navigate('/', { replace: true, direction: 'back' })}>Revenir aux playlists</Bouton>
           </Bloc>
         )}
       </Page>

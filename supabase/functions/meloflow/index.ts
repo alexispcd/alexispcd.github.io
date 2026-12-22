@@ -657,7 +657,7 @@ async function poserPlaylist(admin: SupabaseClient, userId: string, cible: Cible
   return json(200, { spotify_id: id, nom: cible.nom, titres: cible.titres.length, cree })
 }
 
-/** Playlist d'un mois (lot M3) : une seule par mois, « Meloflow · Novembre 2026 ». */
+/** Playlist d'un mois (lot M3) : une seule par mois, « Meloflow : Novembre 2026 ». */
 async function playlist(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
   const demande = validerPlaylist(body)
   if (!demande) return json(400, { error: "Playlist invalide." })
@@ -673,7 +673,7 @@ async function playlist(admin: SupabaseClient, userId: string, body: Record<stri
   })
 }
 
-/** Playlist d'un mood : une seule par mood, « Meloflow · Énergique ». */
+/** Playlist d'un mood : une seule par mood, « Meloflow : Énergique ». */
 async function playlistMood(admin: SupabaseClient, userId: string, body: Record<string, unknown>): Promise<Response> {
   const demande = validerPlaylistMood(body)
   if (!demande) return json(400, { error: "Playlist invalide." })

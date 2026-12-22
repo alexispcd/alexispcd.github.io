@@ -278,7 +278,7 @@ const EditeurExercices = ({
         valeur={reglage}
         onChange={setReglage}
         bands={bands}
-        libelle="Valider"
+        libelle="Appliquer"
         onEnregistrer={appliquerReglage}
         onAnnuler={() => setVue('fiche')}
       />

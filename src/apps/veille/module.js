@@ -6,7 +6,7 @@ const veille = {
   path: '/veille',
   routes: [
     { path: '/veille', load: () => import('./VeillePage'), handle: { title: 'Veille', backTo: '/' } },
-    { path: '/veille/article/:articleId', load: () => import('./ArticleDetail'), handle: { title: 'Veille', backTo: '/veille' } },
+    { path: '/veille/article/:articleId', load: () => import('./ArticleDetail'), handle: { title: 'Article', backTo: '/veille' } },
   ],
 }
 

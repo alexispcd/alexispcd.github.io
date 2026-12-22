@@ -22,7 +22,7 @@ export const themesSeance = (content) => [
   ...new Set(supersetsDe(content).map((b) => TRISET_FOCUS_LABELS[b.focus]).filter(Boolean)),
 ].join(', ')
 
-/** Ligne sous le titre : « ≈ 63 min · 3 supersets », précédée de « Faite sam 24 oct » une fois faite. */
+/** Ligne sous le titre : « ≈ 63 min, 3 supersets », précédée de « Faite sam 24 oct » une fois faite. */
 export const ligneEnTete = (session) => {
   const parts = []
   const jour = session?.status === 'done' ? jourFaite(session) : ''
@@ -31,7 +31,7 @@ export const ligneEnTete = (session) => {
   if (minutes != null) parts.push(`≈ ${minutes} min`)
   const n = supersetsDe(session?.content).length
   if (n) parts.push(libelleSupersets(n))
-  return parts.join(' · ')
+  return parts.join(', ')
 }
 
 /** Rang d'un superset parmi ceux de la séance (1, 2, 3), ou null pour un autre bloc. */
@@ -52,25 +52,25 @@ export const titreBloc = (block) => {
 }
 
 /**
- * Ligne d'un bloc : « 3 exercices · 3 tours · repos 60 s » pour un superset, sinon
+ * Ligne d'un bloc : « 3 exercices, 3 tours, repos 60 s » pour un superset, sinon
  * la liste des noms (« Cercles de hanche, Balancements de jambe »).
  */
 export const ligneBloc = (block) => {
   if (block?.type === 'superset') {
     const n = supersetMembers(block).length
-    return `${pluriel(n, 'exercice')} · ${pluriel(block.rounds, 'tour')} · repos ${block.rest_sec} s`
+    return `${pluriel(n, 'exercice')}, ${pluriel(block.rounds, 'tour')}, repos ${block.rest_sec} s`
   }
   return exercicesDuBloc(block).map((d) => nomDe(d.slug)).join(', ')
 }
 
-/** Dose d'une ligne d'exercice : « 12 rép. par côté », ou « 4 × 8 · repos 90 s » dans un bloc principal. */
+/** Dose d'une ligne d'exercice : « 12 rép. par côté », ou « 4 × 8, repos 90 s » dans un bloc principal. */
 export const doseDeLigne = (dose, block) => (block?.type === 'main' ? mainDoseLabel(dose) : doseLabel(dose))
 
-/** Ligne de dose de la fiche : « 10 rép. · élastique 15 kg » (élastique joué s'il y en a un). */
+/** Ligne de dose de la fiche : « 10 rép., élastique 15 kg » (élastique joué s'il y en a un). */
 export const ligneDose = (dose, bandsUsed, block) => {
   const kg = bandOf(dose, bandsUsed)
   const base = doseDeLigne(dose, block)
-  return kg == null ? base : `${base} · élastique ${formatKg(kg)} kg`
+  return kg == null ? base : `${base}, élastique ${formatKg(kg)} kg`
 }
 
 /** « prévu 15 kg » quand la bande jouée diffère de la bande prévue, sinon null. */
@@ -105,14 +105,15 @@ export const titreRemplacer = (slug) => `Remplacer ${nomDe(slug)}`
 export const titreListe = (slug) => (slug ? titreRemplacer(slug) : 'Ajouter un exercice')
 
 /**
- * Sous-ligne de la liste : « Superset 1 · Quadriceps · avec ton matériel »,
- * « Échauffement · avec ton matériel », « Retour au calme · avec ton matériel ».
+ * Sous-ligne de la liste : « Superset 1 : quadriceps, avec ton matériel »,
+ * « Échauffement, avec ton matériel », « Retour au calme, avec ton matériel ».
  * - bloc : 'warmup', 'cooldown' ou l'index du superset (à partir de 0) ; focus : son thème.
  */
 export const sousLigneListe = (bloc, focus) => {
-  if (bloc === 'warmup') return 'Échauffement · avec ton matériel'
-  if (bloc === 'cooldown') return 'Retour au calme · avec ton matériel'
-  return [`Superset ${bloc + 1}`, TRISET_FOCUS_LABELS[focus], 'avec ton matériel'].filter(Boolean).join(' · ')
+  if (bloc === 'warmup') return 'Échauffement, avec ton matériel'
+  if (bloc === 'cooldown') return 'Retour au calme, avec ton matériel'
+  const theme = TRISET_FOCUS_LABELS[focus]
+  return `Superset ${bloc + 1}${theme ? ` : ${theme.toLowerCase()}` : ''}, avec ton matériel`
 }
 
 /**

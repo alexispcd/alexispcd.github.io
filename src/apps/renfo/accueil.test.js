@@ -58,8 +58,8 @@ test('phraseEnAttente : jour de création', () => {
 
 test('resumeComposition : intensité et supersets', async () => {
   const { resumeComposition } = await import('./accueil.js')
-  assert.equal(resumeComposition('normale', 3), 'Normale · 3 supersets')
-  assert.equal(resumeComposition('legere', 1), 'Légère · 1 superset')
+  assert.equal(resumeComposition('normale', 3), 'Normale, 3 supersets')
+  assert.equal(resumeComposition('legere', 1), 'Légère, 1 superset')
 })
 
 test('ligneHistorique : séances faites du mois en cours, jour local', () => {

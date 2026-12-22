@@ -1,11 +1,11 @@
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
-import { cleanText, formatShortDay, isCorosCopyUpcoming } from '../constants'
+import { NOM_SOURCE, cleanText, formatShortDay, isCorosCopyUpcoming } from '../constants'
 
 /** Phrase de la confirmation « Sauter » (vue 10b) ; la montre seulement si la copie est à venir. */
 const titreSaut = (session) => {
   if (!session) return ''
   const montre = isCorosCopyUpcoming(session)
-    ? ` Elle reste sur ta montre (${formatShortDay(session.coros_workout_date)}) : supprime-la dans l'app Coros.`
+    ? ` Elle reste sur ta montre (${formatShortDay(session.coros_workout_date)}) : supprime-la dans l'app ${NOM_SOURCE}.`
     : ''
   return `Tu sautes ${cleanText(session.title)}.${montre} Adapter les séances des 10 prochains jours pour compenser ?`
 }

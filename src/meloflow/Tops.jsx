@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
@@ -16,7 +17,7 @@ import { LignesArtistes, LignesTitres } from './Stats'
 import { libellePeriode } from './stats'
 import { chargerStats, periodeMemorisee } from './statsCharge'
 
-const TITRES = { titres: 'Titres', artistes: 'Artistes' }
+const TITRES = { titres: 'Titres les plus écoutés', artistes: 'Artistes les plus écoutés' }
 
 /**
  * « Tout voir » (lot M2) : les 50 premiers titres ou artistes de la période choisie
@@ -29,7 +30,7 @@ const Tops = () => {
   const [periode] = useState(periodeMemorisee)
   const [etat, setEtat] = useState({ status: 'loading', essai: 0 })
   const attente = useFinAttente(etat.status === 'loading')
-  const titre = TITRES[quoi] ?? 'Titres'
+  const titre = TITRES[quoi] ?? TITRES.titres
 
   useEffect(() => {
     if (etat.status !== 'loading') return undefined
@@ -40,7 +41,7 @@ const Tops = () => {
     return () => { annule = true }
   }, [etat.status, etat.essai, periode])
 
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/')
 
   if (attente.visible) {
     return (

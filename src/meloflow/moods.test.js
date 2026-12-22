@@ -91,7 +91,7 @@ test('selectionner : taille, 2 par artiste, retirés, ordre Montée', () => {
 })
 
 test('textes et mise à jour', () => {
-  assert.equal(nomPlaylistMood('moment-maison'), 'Meloflow · Chill à la maison')
+  assert.equal(nomPlaylistMood('moment-maison'), 'Meloflow : Chill à la maison')
   assert.equal(resumeMood([{ dureeMs: 3600000 }, { dureeMs: 1800000 }]), '2 titres, 1 h 30')
   const titres = reserve([t('a', {}), t('b', {})])
   const classe = { ...titres[0].classe, perso: true }

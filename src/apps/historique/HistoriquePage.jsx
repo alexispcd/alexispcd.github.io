@@ -187,7 +187,7 @@ const HistoriquePage = () => {
     return (
       <Boite sx={haut}>
         <Carte sx={{ gap: space[4], p: space[16] }}>
-          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucune séance faite</Texte>
+          <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700 }}>Aucune séance faite</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>
             Tes séances de course et de Renfo apparaîtront ici une fois validées.
           </Texte>

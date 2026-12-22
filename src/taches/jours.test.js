@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ajouterJours, dateCourte, deplacerLocal, formatEcheance, libelleRecurrence, nomJour,
+  ajouterJours, dateCourte, deplacerLocal, libelleRecurrence, nomJour,
   resumeTache, sectionsParJour, sousLigne,
 } from './jours.js'
 
@@ -32,7 +32,6 @@ test('dates courtes et noms de jour', () => {
   assert.equal(nomJour(MARDI, MARDI), "Aujourd'hui")
   assert.equal(nomJour('2026-12-02', MARDI), 'Demain')
   assert.equal(nomJour('2026-12-03', MARDI), 'Jeudi')
-  assert.equal(formatEcheance('2026-12-04'), '04/12')
 })
 
 test('sept jours au moins, vides compris', () => {
@@ -71,8 +70,8 @@ test('faite en avance : reste sur son jour prévu', () => {
 })
 
 test('sous-ligne : rappel et échéance', () => {
-  assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), 'Avant le 04/12')
-  assert.equal(sousLigne(tache({ deadline: '2026-12-04', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), 'Rappel à 9h30 · Avant le 04/12')
+  assert.equal(sousLigne(tache({ deadline: '2026-12-04' })), 'Avant le ven 4 déc')
+  assert.equal(sousLigne(tache({ deadline: '2026-12-04', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), 'Rappel à 9h30, avant le ven 4 déc')
   assert.equal(sousLigne(tache({ status: 'done', remind_at: new Date(2026, 11, 3, 9, 30).toISOString() })), null)
   assert.equal(sousLigne(tache()), null)
 })
@@ -98,12 +97,12 @@ test('libellés de récurrence', () => {
 })
 
 test('résumé de la feuille d\'actions', () => {
-  assert.equal(resumeTache(tache({ points: 2 }), MARDI), "Aujourd'hui · 2 points")
-  assert.equal(resumeTache(tache({ scheduled_date: '2026-11-28' }), MARDI), "Aujourd'hui · 1 point")
-  assert.equal(resumeTache(tache({ scheduled_date: '2026-12-02', fixed: true }), MARDI), 'Demain, jour fixe · 1 point')
+  assert.equal(resumeTache(tache({ points: 2 }), MARDI), "Aujourd'hui, 2 points")
+  assert.equal(resumeTache(tache({ scheduled_date: '2026-11-28' }), MARDI), "Aujourd'hui, 1 point")
+  assert.equal(resumeTache(tache({ scheduled_date: '2026-12-02', fixed: true }), MARDI), 'Demain, jour fixe, 1 point')
   assert.equal(
     resumeTache(tache({ scheduled_date: '2026-12-10', deadline: '2026-12-11', priority: 'haute', points: null }), MARDI),
-    'Jeudi 10 déc · Avant le 11/12 · 2 points · Priorité haute',
+    'Jeudi 10 déc, avant le ven 11 déc, 2 points, priorité haute',
   )
-  assert.equal(resumeTache(tache({ status: 'done', done_on: MARDI }), MARDI), 'Faite · 1 point')
+  assert.equal(resumeTache(tache({ status: 'done', done_on: MARDI }), MARDI), 'Faite, 1 point')
 })

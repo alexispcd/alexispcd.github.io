@@ -11,6 +11,8 @@ test('unités et quantités', () => {
   assert.equal(lireQuantite('abc'), null)
   assert.equal(texteQuantite(1.5, 'kg'), '1,5 kg')
   assert.equal(texteQuantite(3, 'pce'), '3 pce')
+  assert.equal(texteQuantite(2, 'boîte'), '2 boîtes')
+  assert.equal(texteQuantite(1.5, 'bouteille'), '1,5 bouteille')
   assert.equal(texteQuantite(null, null), '')
 })
 

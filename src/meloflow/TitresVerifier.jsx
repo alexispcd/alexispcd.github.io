@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import { DUREES } from '../lib/durees'
 import { space } from '../styles/tokens'
@@ -26,7 +27,7 @@ const TitresVerifier = () => {
   const { reserve, attente, echec, relire } = useReserve()
   const titres = useMemo(() => (reserve ? listeTitres(reserve.filter(aVerifier)) : []), [reserve])
   const brancherPosition = usePositionDefilement('meloflow-defilement-verifier', Boolean(reserve) && !attente.visible)
-  const retour = () => (location.key === 'default' ? navigate('/titres', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/titres')
 
   if (attente.visible) {
     return (

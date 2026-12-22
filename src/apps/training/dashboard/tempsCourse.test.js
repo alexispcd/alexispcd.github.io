@@ -9,8 +9,8 @@ const AURAY = {
 }
 
 test('sous-titre', () => {
-  assert.equal(sousTitreTemps(AURAY), 'Auray Vannes · semi du dim 13 sept 2026')
-  assert.equal(sousTitreTemps({ ...AURAY, race_name: 'Pr 10k', race_distance_m: 10000, race_date: '2026-12-20' }), 'Pr 10k · 10 km du dim 20 déc 2026')
+  assert.equal(sousTitreTemps(AURAY), 'Auray Vannes, semi du dim 13 sept 2026')
+  assert.equal(sousTitreTemps({ ...AURAY, race_name: 'Pr 10k', race_distance_m: 10000, race_date: '2026-12-20' }), 'Pr 10k, 10 km du dim 20 déc 2026')
 })
 
 test('course courue, jour de course compris', () => {

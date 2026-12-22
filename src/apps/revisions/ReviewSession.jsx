@@ -179,7 +179,7 @@ const ReviewSession = () => {
       {/* Avancement, distinct entre file principale et deuxième passage. */}
       <Boite sx={{ display: 'flex', alignItems: 'center', gap: space[12], flex: 'none' }}>
         <Texte variant="etiquette" sx={{ color: 'muted', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-          {second ? 'Deuxième passage · ' : ''}{index + 1} / {total}
+          {second ? 'Deuxième passage : ' : ''}{index + 1} / {total}
         </Texte>
         <BarreProgression valeur={index + 1} max={total} label="Avancement de la session" sx={{ flex: '1 1 0' }} />
       </Boite>

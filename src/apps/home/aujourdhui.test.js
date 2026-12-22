@@ -80,7 +80,7 @@ test('faite aujourd\'hui avant créneau ouvert : km, allure, durée et verdict',
   assert.equal(w.etat, 'faite')
   assert.equal(w.libelle, 'Séance faite')
   assert.equal(w.valeur, '7,9 km')
-  assert.equal(w.sousLigne, '5:49 /km · 45:56')
+  assert.equal(w.sousLigne, '5:49 /km, 45:56')
   assert.deepEqual(w.bas, { verdict: 'Séance réussie', titre: 'Sortie longue 16 km' })
   assert.equal(w.sessionId, 'c5')
 })
@@ -98,7 +98,7 @@ test('semaine terminée, avec la semaine prochaine', () => {
   assert.equal(w.zone, null)
   assert.equal(w.valeur, '3 sur 3')
   assert.equal(w.sousLigne, 'séances faites')
-  assert.deepEqual(w.bas, { titre: 'Semaine prochaine', texte: 'S6 · 37,3 km prévus' })
+  assert.deepEqual(w.bas, { titre: 'Semaine prochaine', texte: 'S6 : 37,3 km prévus' })
 })
 
 test('semaine terminée en dernière semaine du plan : pas de ligne du bas', () => {
@@ -176,22 +176,22 @@ const suggestion = { intensity: 'normale', supersets: [{ focus: 'legs' }, { focu
 
 test('bande Renfo : séance créée pas encore faite', () => {
   const b = bandeRenfo({ profile: { frequency: 1 }, done: [], pending: { id: 'r1', title: 'Jambes et tronc', content }, suggestion, aujourdhui: '2026-11-07' })
-  assert.equal(b.ligne, 'Renfo · créée, pas encore faite')
+  assert.equal(b.ligne, 'Renfo : créée, pas encore faite')
   assert.equal(b.titre, 'Jambes et tronc')
-  assert.equal(b.detail, 'Normale · 3 supersets')
+  assert.equal(b.detail, 'Normale, 3 supersets')
   assert.equal(b.cible, '/renfo/session/r1')
 })
 
 test('bande Renfo : objectif manquant, puis atteint', () => {
   const done = [{ completed_at: '2026-10-20T10:00:00', content }]
   const b = bandeRenfo({ profile: { frequency: 1 }, done, pending: null, suggestion, aujourdhui: '2026-11-07' })
-  assert.equal(b.ligne, 'Renfo · 0 sur 1 cette semaine')
+  assert.equal(b.ligne, 'Renfo : 0 sur 1 cette semaine')
   assert.equal(b.titre, 'Jambes et tronc')
   assert.equal(b.detail, 'Jambes et tronc : rien depuis mar 20 oct')
   assert.equal(b.cible, '/renfo')
   const atteint = [{ completed_at: '2026-11-03T10:00:00', content }]
   const a = bandeRenfo({ profile: { frequency: 1 }, done: atteint, pending: null, suggestion, aujourdhui: '2026-11-07' })
-  assert.equal(a.ligne, 'Renfo · 1 sur 1 cette semaine')
+  assert.equal(a.ligne, 'Renfo : 1 sur 1 cette semaine')
   assert.equal(a.titre, 'Objectif atteint')
   assert.equal(a.detail, 'Prochaine : Jambes et tronc')
   assert.equal(a.cible, '/renfo')
@@ -202,7 +202,7 @@ test('bande Renfo : objectif manquant, puis atteint', () => {
 test('bande Renfo : plus de séances que l\'objectif', () => {
   const deux = [{ completed_at: '2026-11-03T10:00:00', content }, { completed_at: '2026-11-05T10:00:00', content }]
   const b = bandeRenfo({ profile: { frequency: 1 }, done: deux, pending: null, suggestion, aujourdhui: '2026-11-07' })
-  assert.equal(b.ligne, 'Renfo · 2 sur 1 cette semaine')
+  assert.equal(b.ligne, 'Renfo : 2 sur 1 cette semaine')
   assert.equal(b.titre, 'Objectif atteint')
 })
 
@@ -212,5 +212,5 @@ test('bande Renfo : sans suggestion possible, objectif atteint puis manquant', (
   const a = bandeRenfo({ profile: { frequency: 1 }, done: atteint, pending: null, suggestion: vide, aujourdhui: '2026-11-07' })
   assert.deepEqual([a.titre, a.detail, a.cible], ['Objectif atteint', null, '/renfo'])
   const m = bandeRenfo({ profile: { frequency: 1 }, done: [], pending: null, suggestion: null, aujourdhui: '2026-11-07' })
-  assert.deepEqual([m.ligne, m.titre, m.detail], ['Renfo · 0 sur 1 cette semaine', 'Crée ta prochaine séance', null])
+  assert.deepEqual([m.ligne, m.titre, m.detail], ['Renfo : 0 sur 1 cette semaine', 'Crée ta prochaine séance', null])
 })

@@ -5,11 +5,11 @@ import { formatShortDay, formatShortDayAnnee } from '../../../lib/dates.js'
 import { raceDistanceLabel } from '../constants.js'
 import { nomSource } from '../../../../supabase/functions/_shared/sources/catalog.ts'
 
-/** « Auray Vannes · semi du dim 13 sept 2026 ». */
+/** « Auray Vannes, semi du dim 13 sept 2026 ». */
 export const sousTitreTemps = (plan) => {
   const distance = raceDistanceLabel(plan.race_distance_m)
   const libelle = distance === 'Semi' || distance === 'Marathon' ? distance.toLowerCase() : distance
-  return `${plan.race_name} · ${libelle ? `${libelle} du ` : ''}${formatShortDayAnnee(plan.race_date)}`
+  return `${plan.race_name}, ${libelle ? `${libelle} du ` : ''}${formatShortDayAnnee(plan.race_date)}`
 }
 
 /** La course a-t-elle eu lieu (jour de course compris) ? */

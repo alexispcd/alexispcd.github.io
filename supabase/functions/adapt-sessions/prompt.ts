@@ -50,7 +50,7 @@ function describeFeedback(r: FeedbackHistoryRow): string {
     parts.push(`douleurs : ${r.pain_areas.map((c) => PAIN_LABELS[c] ?? c).join(", ")}`)
   }
   if (r.feedback_note) parts.push(`note : ${r.feedback_note}`)
-  return `  · ${r.scheduled_date} · Zone ${r.zone} / ${r.type} · "${r.title}" · ${parts.join(" · ")}`
+  return `  - ${r.scheduled_date} | Zone ${r.zone} / ${r.type} | "${r.title}" | ${parts.join(" | ")}`
 }
 
 export function buildAdaptSystemPrompt(): string {
@@ -76,10 +76,10 @@ SORTIE :
 }
 
 function describeSession(s: SessionContent): string {
-  const base = `id="${s.id}" · ${s.scheduled_date} · Zone ${s.zone} / ${s.type} · "${s.title}"`
+  const base = `id="${s.id}" | ${s.scheduled_date} | Zone ${s.zone} / ${s.type} | "${s.title}"`
   // Steps présentés au format COMPACT (comme la sortie attendue).
   const content = `steps: ${JSON.stringify(foldSteps(s.steps as PlanStep[]))}`
-  return `  · ${base}\n    ${content}`
+  return `  - ${base}\n    ${content}`
 }
 
 export function buildAdaptUserPrompt(

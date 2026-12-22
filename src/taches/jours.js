@@ -1,7 +1,7 @@
 // Liste de l'accueil de Tâches : une section par jour, d'aujourd'hui au dernier jour
 // qui a une tâche. Pur, testé par jours.test.js ; dates yyyy-MM-dd lues en UTC.
 
-import { MOIS_COURTS, jourLocal } from '../lib/dates.js'
+import { MOIS_COURTS, formatShortDay, jourLocal } from '../lib/dates.js'
 import { positionEntre } from '../../supabase/functions/_shared/taches/ordre.ts'
 
 const JOURS_LONGS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
@@ -45,9 +45,6 @@ export const nomJour = (iso, aujourdhui) => {
   if (iso === ajouterJours(aujourdhui, 1)) return 'Demain'
   return JOURS_LONGS[lire(iso).getUTCDay()]
 }
-
-/** « 04/12 » : échéance sans année. */
-export const formatEcheance = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : null)
 
 /** Jour où la tâche s'affiche : en retard ou pas encore placée, aujourd'hui. */
 export const jourAffiche = (tache, aujourdhui) => {
@@ -103,15 +100,18 @@ export const libelleHeure = (instant) => {
   return minutes === 0 ? `${date.getHours()}h` : `${date.getHours()}h${String(minutes).padStart(2, '0')}`
 }
 
+const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1)
+const minuscule = (texte) => texte.charAt(0).toLowerCase() + texte.slice(1)
+
 /**
- * Sous-ligne d'une tâche : rappel (« Rappel à 9h »), échéance (« Avant le 04/12 »),
- * parties séparées par « · » ; null s'il n'y a rien.
+ * Sous-ligne d'une tâche : rappel (« Rappel à 9h »), échéance (« avant le ven 4 déc »),
+ * séparés par une virgule, majuscule en tête ; null s'il n'y a rien.
  */
 export const sousLigne = (tache) => {
   const parts = []
-  if (tache.status === 'todo' && tache.remind_at) parts.push(`Rappel à ${libelleHeure(tache.remind_at)}`)
-  if (tache.deadline) parts.push(`Avant le ${formatEcheance(tache.deadline)}`)
-  return parts.length > 0 ? parts.join(' · ') : null
+  if (tache.status === 'todo' && tache.remind_at) parts.push(`rappel à ${libelleHeure(tache.remind_at)}`)
+  if (tache.deadline) parts.push(`avant le ${formatShortDay(tache.deadline)}`)
+  return parts.length > 0 ? majuscule(parts.join(', ')) : null
 }
 
 /**
@@ -129,10 +129,10 @@ export const resumeTache = (tache, aujourdhui) => {
     parts.push(`${jour === aujourdhui || nom === 'Demain' ? nom : `${nom} ${dateCourte(jour)}`}${tache.fixed ? ', jour fixe' : ''}`)
   }
   const sous = sousLigne(tache)
-  if (sous) parts.push(sous)
+  if (sous) parts.push(minuscule(sous))
   parts.push(libellePoints(pointsDe(tache)))
-  if (tache.priority && tache.priority !== 'normale') parts.push(`Priorité ${libellePriorite(tache.priority).toLowerCase()}`)
-  return parts.join(' · ')
+  if (tache.priority && tache.priority !== 'normale') parts.push(`priorité ${libellePriorite(tache.priority).toLowerCase()}`)
+  return parts.join(', ')
 }
 
 /** Points comptés : 2 tant que l'IA n'a pas estimé (miroir de POINTS_PAR_DEFAUT). */

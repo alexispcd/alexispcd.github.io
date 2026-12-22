@@ -12,8 +12,8 @@ import ChoixDate from './ChoixDate'
 import Boite from '../../../../ui/Boite'
 import Texte from '../../../../ui/Texte'
 
-/** « 10 km · dim 12 avr 2026 ». */
-const sousLigneCourse = (r) => [formatDistance(r.distance_m), formatShortDayAnnee(r.date)].filter(Boolean).join(' · ')
+/** « 10 km, dim 12 avr 2026 ». */
+const sousLigneCourse = (r) => [formatDistance(r.distance_m), formatShortDayAnnee(r.date)].filter(Boolean).join(', ')
 
 /** Écran « Ajouter une course » : nom, distance, date et temps. */
 const AjoutCourse = ({ course, setCourse }) => {
@@ -69,7 +69,7 @@ const AjoutCourse = ({ course, setCourse }) => {
         ouverte={feuille === 'temps'}
         onFermer={() => setFeuille(null)}
         libelleAria="Ton temps"
-        lignes={[{ libelle: 'Valider', onClick: () => changer({ timeSec: temps }) }]}
+        lignes={[{ libelle: 'Appliquer', onClick: () => changer({ timeSec: temps }) }]}
         fermerLibelle="Annuler"
       >
         <Boite sx={{ display: 'flex', flexDirection: 'column', pt: space[16] }}>

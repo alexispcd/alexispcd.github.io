@@ -15,7 +15,7 @@ const EcranSysteme = (props) => (
     pb: '60px',
     boxSizing: 'border-box',
   }}>
-    <CarteSysteme {...props} />
+    <CarteSysteme {...props} principal />
   </Boite>
 )
 

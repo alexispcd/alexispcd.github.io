@@ -18,13 +18,13 @@ const ZONE_DE = { A: 'facile', B: 'qualite', C: 'longue' }
 /** Zone de couleur d'une séance (facile, qualite, longue), d'après son type. */
 export const zoneSeance = (type) => ZONE_DE[intensityOf(type)]
 
-/** « Facile », « Longue », « Qualité · Tempo », « Qualité · Fractionné », ou « Course ». */
+/** « Facile », « Longue », « Qualité : tempo », « Qualité : fractionné », ou « Course ». */
 export const libelleIntensite = (session, plan) => {
   if (estCourse(session, plan)) return 'Course'
   switch (session.type) {
     case 'sortie_longue': return 'Longue'
-    case 'tempo': return 'Qualité · Tempo'
-    case 'fractionne': return 'Qualité · Fractionné'
+    case 'tempo': return 'Qualité : tempo'
+    case 'fractionne': return 'Qualité : fractionné'
     default: return 'Facile'
   }
 }
@@ -318,13 +318,13 @@ export const etapesKm = (session) => {
   })
 }
 
-/** Ligne du km touché : « Km 3 · 5:48 /km · cible 5:50 · -2 s », ou sans cible. */
+/** Ligne du km touché : « Km 3 : 5:48 /km, cible 5:50, -2 s », ou sans cible. */
 export const ligneKm = (etape, index) => {
   const km = `Km ${index + 1}`
   if (!etape || etape.realise == null) return km
-  const allure = `${km} · ${formatPace(etape.realise)} /km`
+  const allure = `${km} : ${formatPace(etape.realise)} /km`
   if (etape.cible == null) return allure
-  return `${allure} · cible ${formatPace(etape.cible)} · ${formatEcart(Math.round(etape.realise) - etape.cible)}`
+  return `${allure}, cible ${formatPace(etape.cible)}, ${formatEcart(Math.round(etape.realise) - etape.cible)}`
 }
 
 /** Géométrie du graphe, en unités du viewBox. */

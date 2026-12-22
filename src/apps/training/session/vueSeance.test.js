@@ -51,8 +51,8 @@ const tempo = {
 test('libellé : intensité du type, et Course le jour de la course', () => {
   assert.equal(libelleIntensite({ type: 'facile' }, plan), 'Facile')
   assert.equal(libelleIntensite({ type: 'sortie_longue' }, plan), 'Longue')
-  assert.equal(libelleIntensite({ type: 'tempo' }, plan), 'Qualité · Tempo')
-  assert.equal(libelleIntensite({ type: 'fractionne' }, plan), 'Qualité · Fractionné')
+  assert.equal(libelleIntensite({ type: 'tempo' }, plan), 'Qualité : tempo')
+  assert.equal(libelleIntensite({ type: 'fractionne' }, plan), 'Qualité : fractionné')
   assert.equal(libelleIntensite({ type: 'sortie_longue', scheduled_date: '2026-12-20' }, plan), 'Course')
 })
 
@@ -122,7 +122,7 @@ test('analyse : verdict, étapes dans la cible et conseil nettoyé', () => {
   assert.equal(etapesDansCible(comps3x8), '3 étapes sur 5 dans la cible')
   assert.equal(etapesDansCible([{ status: 'ok' }, { status: 'ecart' }]), '1 étape sur 2 dans la cible')
   assert.deepEqual(analyseSeance(faite), {
-    verdict: 'Séance partiellement réussie', cible: '3 étapes sur 5 dans la cible', conseil: 'Conseil · net.', repli: null,
+    verdict: 'Séance partiellement réussie', cible: '3 étapes sur 5 dans la cible', conseil: 'Conseil, net.', repli: null,
   })
 })
 
@@ -231,8 +231,8 @@ test('graphe par km : cible de l\'étape couvrante', () => {
 })
 
 test('ligne du km touché, avec et sans cible', () => {
-  assert.equal(ligneKm({ realise: 348, cible: 350 }, 2), 'Km 3 · 5:48 /km · cible 5:50 · -2 s')
-  assert.equal(ligneKm({ realise: 348, cible: null }, 2), 'Km 3 · 5:48 /km')
+  assert.equal(ligneKm({ realise: 348, cible: 350 }, 2), 'Km 3 : 5:48 /km, cible 5:50, -2 s')
+  assert.equal(ligneKm({ realise: 348, cible: null }, 2), 'Km 3 : 5:48 /km')
   assert.equal(ligneKm({ realise: null, cible: 350 }, 0), 'Km 1')
 })
 

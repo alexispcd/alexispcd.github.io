@@ -60,9 +60,9 @@ export const INTENSITE_LABELS = { legere: 'Légère', normale: 'Normale', souten
 /** « 1 superset », « 3 supersets ». */
 export const libelleSupersets = (n) => `${n} superset${n > 1 ? 's' : ''}`
 
-/** « Normale · 3 supersets ». */
+/** « Normale, 3 supersets ». */
 export const resumeComposition = (intensity, n) =>
-  `${INTENSITE_LABELS[intensity] ?? ''} · ${libelleSupersets(n)}`
+  `${INTENSITE_LABELS[intensity] ?? ''}, ${libelleSupersets(n)}`
 
 /**
  * Sous-ligne de la ligne « Historique des séances » : séances faites dans le mois de

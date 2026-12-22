@@ -409,7 +409,7 @@ async function adviceFromFeedback(type: string, feedback: Feedback): Promise<str
     "comme un signe de fatigue à surveiller. " +
     "Tutoie l'athlète, jamais de vouvoiement. Écris les allures en m:ss /km (exemple : \"5:50 /km\"), jamais en secondes ni en \"s/km\". " +
     "N'utilise JAMAIS de tiret cadratin (\u2014) ni demi-cadratin (\u2013) : " +
-    "utilise \" : \", \" · \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, " +
+    "utilise \" : \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, " +
     'format : {"advice":"1-2 phrases en français"}'
 
   const userPrompt = [`Séance de type ${type}, réalisée.`, feedbackPromptBlock(feedback).trim()].join("\n")
@@ -677,7 +677,7 @@ async function analyze(
     "fatigue, et toute douleur mentionnée doit être prise en compte. " +
     "Tutoie l'athlète, jamais de vouvoiement. Écris les allures en m:ss /km (exemple : \"5:50 /km\"), jamais en secondes ni en \"s/km\". " +
     "N'utilise JAMAIS de tiret cadratin (\u2014) ni demi-cadratin (\u2013) dans le conseil : " +
-    "utilise \" : \", \" · \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, format : " +
+    "utilise \" : \", une virgule ou reformule. Réponds UNIQUEMENT en JSON, commence par { et termine par }, format : " +
     '{"verdict":"reussie|partiellement|a_retravailler","advice":"2-3 phrases concrètes en français"}'
 
   const kmLines = kmSplitLines(steps, kmLaps)

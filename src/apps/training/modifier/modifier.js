@@ -106,7 +106,7 @@ const libelleForme = (d) => {
   if (d.vmaKmh) parts.push(`VMA ${d.vmaKmh}`)
   if (d.thresholdPace?.trim() && parsePaceInput(d.thresholdPace) != null) parts.push(`seuil ${d.thresholdPace.trim()}`)
   if (d.vo2max) parts.push(`VO2max ${d.vo2max}`)
-  return parts.join(' · ') || 'À compléter'
+  return parts.join(' ; ') || 'À compléter'
 }
 
 /** Début d'un texte libre, coupé à 22 caractères. */

@@ -70,17 +70,17 @@ test('selectionner : taille, plafond par artiste, retirés, mois d\'avant et ord
 })
 
 test('textes', () => {
-  assert.equal(nomPlaylist('2026-11-01'), 'Meloflow · Novembre 2026')
+  assert.equal(nomPlaylist('2026-11-01'), 'Meloflow : Novembre 2026')
   assert.deepEqual(lignesPochette('2026-08-01'), ['Août', '2026'])
-  assert.equal(resumeSelection([{ dureeMs: 3600000 }, { dureeMs: 3120000 }]), '2 titres · 1 h 52')
-  assert.equal(sousLigne({ artistes: [{ nom: 'Kavinsky' }], n: 0 }), 'Kavinsky · liké ce mois-ci')
-  assert.equal(sousLigne({ artistes: [{ nom: 'M83' }], n: 1 }), 'M83 · 1 écoute')
+  assert.equal(resumeSelection([{ dureeMs: 3600000 }, { dureeMs: 3120000 }]), '2 titres, 1 h 52')
+  assert.equal(sousLigne({ artistes: [{ nom: 'Kavinsky' }], n: 0 }), 'Kavinsky : liké ce mois-ci')
+  assert.equal(sousLigne({ artistes: [{ nom: 'M83' }], n: 1 }), 'M83 : 1 écoute')
   assert.deepEqual(pochettesDe([{ image: 'a' }, { image: 'a' }, { image: null }, { image: 'b' }]), ['a', 'b'])
   assert.equal(phrasePrecedente({ mois: '2026-10-01' }), 'Déjà dans la playlist d\'octobre')
   assert.equal(phrasePrecedente({ mois: '2026-09-01' }), 'Déjà dans la playlist de septembre')
   assert.equal(phrasePrecedente(null), 'Aucune playlist le mois d\'avant')
   assert.equal(etatPlaylist(null), 'À créer')
-  assert.equal(etatPlaylist({ titres: ['a'] }), 'Créée · 1 titre')
+  assert.equal(etatPlaylist({ titres: ['a'] }), 'Créée, 1 titre')
 })
 
 test('mois : adresse, voisins et bornes', () => {
@@ -108,8 +108,8 @@ test('ordre Tempo : du plus calme au plus rapide, sans BPM à la fin', () => {
   const d = donnees([c('vite', 9, { bpm: 150 }), c('sans', 8), c('lent', 7, { bpm: 86.5 }), c('zero', 6, { bpm: 0 })])
   const choisis = selectionner(noter(d, 'plus'), { ...REGLAGES_DEFAUT, ordre: 'tempo' })
   assert.deepEqual(choisis.map((t) => t.id), ['lent', 'vite', 'sans', 'zero'])
-  assert.equal(sousLigne(choisis[0], 'tempo'), 'lent · 87 BPM')
-  assert.equal(sousLigne(choisis[2], 'tempo'), 'sans · BPM inconnu')
+  assert.equal(sousLigne(choisis[0], 'tempo'), 'lent : 87 BPM')
+  assert.equal(sousLigne(choisis[2], 'tempo'), 'sans : BPM inconnu')
   assert.equal(phraseOrdre('tempo', choisis), 'Du plus calme au plus rapide. 2 titres sans BPM connu : à la fin.')
   assert.equal(phraseOrdre('tempo', choisis.slice(0, 2)), 'Du plus calme au plus rapide.')
 })

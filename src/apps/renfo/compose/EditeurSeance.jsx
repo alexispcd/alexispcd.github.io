@@ -86,7 +86,7 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
   }
   const minutes = estimerComposition(composition, available, { bases: donnees.bases ?? {}, bandsKg })
   const sousLigne = actifs.length
-    ? `${libelleSupersets(actifs.length)} · ≈ ${minutes} min`
+    ? `${libelleSupersets(actifs.length)}, ≈ ${minutes} min`
     : 'Aucun superset'
 
   const choisirIntensite = (valeur) => {
@@ -220,7 +220,7 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
               key={s.id}
               numero={numero > 0 ? numero : ''}
               titre={TRISET_FOCUS_LABELS[s.focus] ?? ''}
-              sousLigne={`${GROUP_LABELS[groupOfFocus(s.focus)] ?? ''} · ${s.exercise_count} exercices, ${s.rounds} tours`}
+              sousLigne={`${GROUP_LABELS[groupOfFocus(s.focus)] ?? ''} : ${s.exercise_count} exercices, ${s.rounds} tours`}
               ouvert={ouvert === s.id && !s.retire}
               present={!s.retire}
               apparait={s.apparait}

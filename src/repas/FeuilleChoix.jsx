@@ -80,7 +80,7 @@ const FeuilleChoix = ({
                     key={p.id}
                     nom={p.name}
                     icone={<Boite component="span" sx={{ display: 'flex', color: 'muted' }}><Flocon taille={16} /></Boite>}
-                    sous={`x${stock[p.id]}${age ? ` · ${age.texte.replace('Congelé ', '')}` : ''}`}
+                    sous={`x${stock[p.id]}${age ? `, ${age.texte.replace('Congelé ', '')}` : ''}`}
                     onClick={() => onChoisir({ type: 'freezer', plat: p, disponibles: stock[p.id] })}
                   />
                 )

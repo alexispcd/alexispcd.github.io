@@ -16,7 +16,7 @@ export const TRAINING_RULES = `MÉTHODOLOGIE
 
 TYPOGRAPHIE (titres, focus, rationale, advice)
 - N'utilise JAMAIS de tiret cadratin (\u2014) ni de tiret demi-cadratin (\u2013) dans le texte généré.
-- Pour séparer deux idées, utilise " : ", " · ", une virgule, ou reformule en deux phrases.
+- Pour séparer deux idées, utilise " : ", une virgule, ou reformule en deux phrases.
 
 RÉDACTION DES TEXTES AFFICHÉS À L'ATHLÈTE (title, focus, rationale, summary)
 - Ces règles ne concernent que les textes affichés. Les données techniques de ce prompt (zones, allures en secondes, fractions) restent ta référence de calcul.

@@ -43,7 +43,7 @@ async function timed<T>(planId: string, phase: string, fn: () => Promise<T>): Pr
   try {
     return await fn()
   } finally {
-    console.log(`[regenerate-plan] ${planId} · ${phase} : ${Date.now() - t0} ms`)
+    console.log(`[regenerate-plan] ${planId}, ${phase} : ${Date.now() - t0} ms`)
   }
 }
 
@@ -104,7 +104,7 @@ async function buildRegeneratedText(admin: SupabaseClient, planId: string, from:
   return ((data ?? []) as Array<Record<string, unknown>>)
     .map((w) => {
       const sess = ((w.training_sessions ?? []) as Array<Record<string, unknown>>).map((s) => `${s.zone}/${s.type}`).join(", ")
-      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} · ${sess}`
+      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} | ${sess}`
     })
     .join("\n")
 }

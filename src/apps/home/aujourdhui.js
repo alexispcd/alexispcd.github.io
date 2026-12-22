@@ -96,7 +96,7 @@ export const widgetSeance = ({ plan, weeks, sessions, aujourdhui }) => {
       zone: zoneDe(faite, plan),
       libelle: 'Séance faite',
       valeur,
-      sousLigne: r ? `${formatPace(r.secondes / (r.metres / 1000))} /km · ${formatGoalTime(r.secondes)}` : 'Faite',
+      sousLigne: r ? `${formatPace(r.secondes / (r.metres / 1000))} /km, ${formatGoalTime(r.secondes)}` : 'Faite',
       bas: { verdict, titre },
       sessionId: faite.id,
       label: `Séance faite : ${titre}, ${valeur}, ${verdict}`,
@@ -137,7 +137,7 @@ export const widgetSeance = ({ plan, weeks, sessions, aujourdhui }) => {
       libelle: 'Semaine terminée',
       valeur: `${faites} sur ${semaine.length}`,
       sousLigne: faites > 1 ? 'séances faites' : 'séance faite',
-      bas: suivante ? { titre: 'Semaine prochaine', texte: `S${suivante.week_number} · ${uneDecimale(km / 1000)} km prévus` } : null,
+      bas: suivante ? { titre: 'Semaine prochaine', texte: `S${suivante.week_number} : ${uneDecimale(km / 1000)} km prévus` } : null,
       sessionId: null,
       label: `Semaine terminée, ${faites} sur ${semaine.length} séances faites`,
     }
@@ -241,7 +241,7 @@ export const bandeRenfo = ({ profile, done, pending, suggestion, aujourdhui }) =
     const c = compositionDe(pending.content)
     const titre = titreAffiche(pending.title)
     return {
-      ligne: 'Renfo · créée, pas encore faite',
+      ligne: 'Renfo : créée, pas encore faite',
       titre,
       detail: resumeComposition(c.intensity, c.supersets.length),
       cible: `/renfo/session/${pending.id}`,
@@ -255,7 +255,7 @@ export const bandeRenfo = ({ profile, done, pending, suggestion, aujourdhui }) =
 
   if (semaine.atteint) {
     return {
-      ligne: `Renfo · ${compte}`,
+      ligne: `Renfo : ${compte}`,
       titre: 'Objectif atteint',
       detail: suggere ? `Prochaine : ${suggere}` : null,
       cible: '/renfo',
@@ -264,7 +264,7 @@ export const bandeRenfo = ({ profile, done, pending, suggestion, aujourdhui }) =
   }
   if (!suggere) {
     return {
-      ligne: `Renfo · ${compte}`,
+      ligne: `Renfo : ${compte}`,
       titre: 'Crée ta prochaine séance',
       detail: null,
       cible: '/renfo',
@@ -272,7 +272,7 @@ export const bandeRenfo = ({ profile, done, pending, suggestion, aujourdhui }) =
     }
   }
   return {
-    ligne: `Renfo · ${compte}`,
+    ligne: `Renfo : ${compte}`,
     titre: suggere,
     detail: phraseSuggestion(suggestion, done),
     cible: '/renfo',

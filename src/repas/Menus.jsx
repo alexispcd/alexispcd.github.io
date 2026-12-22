@@ -268,7 +268,7 @@ const Menus = () => {
           key={feuille.cleFeuille}
           ouverte={ouverte}
           onFermer={fermer}
-          titre={`${feuille.part.nom} · ${ligneDePart(feuille.part)}`}
+          titre={`${feuille.part.nom} : ${ligneDePart(feuille.part)}`}
           lignes={[
             { libelle: 'Modifier', onClick: () => enchainer({ type: 'choix', cle: feuille.cle, remplacement: feuille.part }) },
             ...(parId[feuille.part.dish_id]?.jow_url

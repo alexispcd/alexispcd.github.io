@@ -84,9 +84,10 @@ const animPoints = (visible) => ({
  * Props : titre, actions ([{ label, onClick, disabled }] dans une FeuilleFlottante,
  * titreActions son titre), pastille, compte ({ initiale, onClick }), onBack,
  * titreVisible, feuilleDouce (Tâches), sensTitre (1 ou -1 : côté d'où arrive un nouveau
- * titre quand la capsule est à l'écran). La feuille se ferme au changement de route.
+ * titre quand la capsule est à l'écran), titrePrincipal (page sans grand titre : le titre
+ * de la capsule est le h1). La feuille se ferme au changement de route.
  */
-const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, titreVisible = false, feuilleDouce = false, sensTitre = 1, sx = {} }) => {
+const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack, titreVisible = false, feuilleDouce = false, sensTitre = 1, titrePrincipal = false, sx = {} }) => {
   const [ouverte, setOuverte] = useState(false)
 
   // AppHeader n'est jamais démonté : ajustement pendant le rendu plutôt qu'un effet,
@@ -194,7 +195,7 @@ const AppHeader = ({ titre, actions = [], titreActions, pastille, compte, onBack
           }}>
             <Texte
               key={titre}
-              variant="titre-barre" component="span" noWrap
+              variant="titre-barre" component={titrePrincipal ? 'h1' : 'span'} noWrap
               sx={{
                 display: 'block', minWidth: 0,
                 // Pendant que la capsule s'élargit, le texte est coupé net, pas de « … ».

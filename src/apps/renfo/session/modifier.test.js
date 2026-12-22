@@ -39,7 +39,7 @@ test('etatDe et seanceDe : la séance telle qu\'elle est', () => {
     cooldown: ['pigeon'],
   })
   assert.ok(memeSeance(etat, etatDe(content)))
-  assert.equal(sousLigneBloc(etat, etat.supersets[0].id), 'Jambes · 3 exercices, 3 tours')
+  assert.equal(sousLigneBloc(etat, etat.supersets[0].id), 'Jambes : 3 exercices, 3 tours')
   assert.equal(sousLigneBloc(etat, 'warmup'), 'Cercles de hanche, Balancements de jambe')
   assert.deepEqual(manques(etat), [])
 })
@@ -50,7 +50,7 @@ test('retirer, ajouter : dose de la base, sinon la référence ; remis à sa pla
   const moins = retirerExercice(etat, id, 'planche')
   assert.deepEqual(exercicesDe(moins, id).map((e) => e.slug), ['dead_bug'])
   assert.deepEqual(manques(moins), [{ cle: id, phrase: 'Au moins 2 exercices.' }])
-  assert.equal(sousLigneBloc(moins, id), 'Tronc · 1 exercice, 3 tours')
+  assert.equal(sousLigneBloc(moins, id), 'Tronc : 1 exercice, 3 tours')
   const plus = ajouterExercice(moins, id, 'pompes', ctx)
   assert.deepEqual(exercicesDe(plus, id).at(-1).dose, { slug: 'pompes', reps: 15 })
   assert.equal(manques(plus).length, 0)

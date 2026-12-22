@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
@@ -68,7 +69,7 @@ const FicheTitrePage = ({ id }) => {
     echec: 'Le titre n\'a pas pu être enregistré. Réessaie.',
   })
 
-  const retour = () => (location.key === 'default' ? navigate('/titres', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/titres')
 
   if (attente.visible) {
     return (
@@ -118,7 +119,7 @@ const FicheTitrePage = ({ id }) => {
       attente={enregistrement.barre}
       onEnvoyer={() => enregistrer(change ? courantes : depart(titre))}
     >
-      {change ? 'Enregistrer' : 'Valider'}
+      {change ? 'Enregistrer' : 'Confirmer'}
     </BarreEnvoi>
   ) : null
 

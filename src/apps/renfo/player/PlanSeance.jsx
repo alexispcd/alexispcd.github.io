@@ -16,7 +16,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
 /**
  * Plan de la séance (FeuilleFlottante usage Plan, ancrée en haut et en bas, la liste
- * défile) : « Plan de la séance », « Corps complet · ≈ 63 min », puis chaque bloc avec
+ * défile) : « Plan de la séance », « Corps complet, ≈ 63 min », puis chaque bloc avec
  * son état (« Fait », « Tour 2 / 4 », « 4 tours ») et tous ses exercices avec leur dose.
  * Bloc fait en muted ; dans le bloc en cours, l'exercice joué en gras avec la pastille
  * « En cours », ceux déjà faits du tour en muted. Le bloc en cours est en haut de la
@@ -44,7 +44,7 @@ const PlanSeance = ({ ouverte, onFermer, titre, minutes, content, steps, cursor,
         <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[2], px: space[16], pt: space[16], pb: space[12] }}>
           <Texte component="h2" variant="titre-barre" sx={{ fontWeight: 700 }}>Plan de la séance</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
-            {minutes != null ? `${titre} · ≈ ${minutes} min` : titre}
+            {minutes != null ? `${titre}, ≈ ${minutes} min` : titre}
           </Texte>
         </Boite>
         {blocks.map((block, i) => {

@@ -40,8 +40,8 @@ test('pastillesFiche : jamais le nom d\'un service', () => {
 })
 
 test('phraseDates', () => {
-  assert.equal(phraseDates(b), 'Créé le mar 8 sept · dernière connexion mer 9 sept')
-  assert.equal(phraseDates(c), 'Créé le mar 1 déc · jamais connecté')
+  assert.equal(phraseDates(b), 'Créé le mar 8 sept, dernière connexion mer 9 sept')
+  assert.equal(phraseDates(c), 'Créé le mar 1 déc, jamais connecté')
 })
 
 test('phraseDesactivation : fin du bannissement moins 876000 h', () => {

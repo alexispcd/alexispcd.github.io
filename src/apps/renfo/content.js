@@ -16,7 +16,7 @@ export const supersetRank = (index, blocks) =>
   (blocks[index]?.type === 'superset' ? blocks.slice(0, index + 1).filter((b) => b.type === 'superset').length : null)
 
 /**
- * Libellé d'un bloc : « Superset 2 · Haut du corps », « Superset 2 » sans thème,
+ * Libellé d'un bloc : « Superset 2 : haut du corps », « Superset 2 » sans thème,
  * « Échauffement », « Retour au calme », « Bloc principal ».
  */
 export const blockHeading = (block, index, blocks) => {
@@ -25,7 +25,7 @@ export const blockHeading = (block, index, blocks) => {
   if (block.type === 'cooldown') return 'Retour au calme'
   const n = supersetRank(index, blocks)
   const focus = TRISET_FOCUS_LABELS[block.focus]
-  return focus ? `Superset ${n} · ${focus}` : `Superset ${n}`
+  return focus ? `Superset ${n} : ${focus.toLowerCase()}` : `Superset ${n}`
 }
 
 export const ANCHOR_LABELS = {
@@ -84,12 +84,12 @@ export const doseLabel = (dose) => {
   return ex?.unilateral ? `${value} par côté` : value
 }
 
-/** Ligne de dosage d'un exercice du bloc principal : "4 × 8 · repos 90 s". */
+/** Ligne de dosage d'un exercice du bloc principal : "4 × 8, repos 90 s". */
 export const mainDoseLabel = (item) => {
   const ex = EXERCISE_INDEX[item.slug]
   const value = item.duration_sec != null ? `${item.duration_sec} s` : `${item.reps}`
   const side = ex?.unilateral ? ' par côté' : ''
-  return `${item.sets} × ${value}${side} · repos ${item.rest_sec} s`
+  return `${item.sets} × ${value}${side}, repos ${item.rest_sec} s`
 }
 
 /** Chemin d'une photo d'exercice (frame 0 = départ, 1 = arrivée), ou null sans photo. */

@@ -9,7 +9,7 @@ import Texte from '../ui/Texte'
 /** Carte « Prochain repas » : quand, puis chaque plat avec son bouton Jow rond. */
 const ProchainRepas = ({ quand, plats }) => (
   <Carte sx={{ gap: space[4], py: space[12], pr: space[12], flexShrink: 0 }}>
-    <Texte variant="etiquette" sx={{ color: 'muted' }}>{`Prochain repas · ${quand}`}</Texte>
+    <Texte variant="etiquette" sx={{ color: 'muted' }}>{`Prochain repas : ${quand}`}</Texte>
     {plats.map((p) => (
       <Boite key={p.id} sx={{ display: 'flex', alignItems: 'center', gap: space[8], minHeight: size.cible }}>
         <Texte variant="titre-barre" component="p" sx={{ flex: 1, minWidth: 0, fontWeight: 700 }} noWrap>{p.name}</Texte>

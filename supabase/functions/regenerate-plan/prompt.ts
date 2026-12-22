@@ -106,7 +106,7 @@ export function formatHistory(
     lines.push(`- Semaine ${w.week_number}${w.block ? ` (${w.block})` : ""} :`)
     for (const s of sessions) {
       const verdict = s.verdict ? `, analyse: ${s.verdict}` : ""
-      lines.push(`    · Zone ${s.zone} ${s.type} "${s.title}" → ${s.status}${verdict}`)
+      lines.push(`    - Zone ${s.zone} ${s.type} "${s.title}" → ${s.status}${verdict}`)
     }
   }
   return lines.join("\n")

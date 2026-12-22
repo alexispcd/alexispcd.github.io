@@ -117,6 +117,8 @@ const Cotes = () => {
 
   return (
     <Boite sx={{ height: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
+      {/* Pas de grand titre sur la carte : le h1 est réservé aux lecteurs d'écran. */}
+      <Boite component="h1" sx={{ position: 'absolute', width: '1px', height: '1px', m: 0, overflow: 'hidden', clipPath: 'inset(50%)' }}>Côtes</Boite>
 
       {/* ── CARTE ── */}
       {vue ? (

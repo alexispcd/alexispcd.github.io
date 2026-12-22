@@ -290,10 +290,12 @@ const Accueil = () => {
 
   if (attente.visible) {
     return (
-      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <>
         {entete}
-        <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Boite>
+        <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
+          <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
+        </Boite>
+      </>
     )
   }
 
@@ -329,12 +331,12 @@ const Accueil = () => {
       onDragEnd={finGlisser}
       onDragCancel={annulerGlisser}
     >
+    {entete}
     <Boite ref={brancherConteneur} sx={{
       height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column',
       animation: apresChargement ? `${fondu} ${DURATION.fade}ms ${EASE}` : undefined,
       ...sansMouvement(),
     }}>
-      {entete}
       <ActualiserBarre etat={tirage} sx={{ position: 'fixed', zIndex: 1100, top: `calc(env(safe-area-inset-top, 0px) + ${HEADER_HEIGHT + 8}px)` }} />
       <Boite sx={{
         // Un pixel de plus que la zone : elle rebondit toujours, le tirage se voit.

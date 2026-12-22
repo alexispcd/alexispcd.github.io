@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { HAUT_BARRE } from '../components/AppHeader'
 import CarteSysteme from '../components/CarteSysteme'
 import { DUREES } from '../lib/durees'
@@ -147,7 +148,7 @@ const PlaylistMois = () => {
     genres: genresChoisis.includes(g) ? genresChoisis.filter((x) => x !== g) : [...genresChoisis, g],
   })
 
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/')
   const allerAuMois = (m) => navigate(`/playlist/${adresseDuMois(m)}`, { replace: true })
   const retirer = (id) => setRetires((r) => ({ ...r, [mois]: [...(r[mois] ?? []), id] }))
 

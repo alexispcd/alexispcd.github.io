@@ -20,7 +20,7 @@ import { emptyFeedback, toFeedbackPayload } from '../../../lib/feedback'
 import { completeSession, corosMatch, getSession } from '../../../lib/training'
 import { cles, deposer, reprendre } from '../../../lib/passage'
 import {
-  cleanText, todayISO, ZONE_DAYS, joursCreneau, fenetreRecherche, plageRecherche, jourSeanceParDefaut,
+  SOURCE_TRAINING, cleanText, todayISO, ZONE_DAYS, joursCreneau, fenetreRecherche, plageRecherche, jourSeanceParDefaut,
 } from '../constants'
 import {
   apresRecherche, selectionVide, toucherActivite, toucherSans, activitesAEnvoyer,
@@ -162,7 +162,7 @@ const ValiderPage = () => {
   const aujourdhui = todayISO()
   const titre = cleanText(session.title)
   const creneauTexte = ZONE_DAYS[session.zone] ? `créneau ${ZONE_DAYS[session.zone]}` : ''
-  const contexte = [titre, creneauTexte].filter(Boolean).join(' · ')
+  const contexte = [titre, creneauTexte].filter(Boolean).join(', ')
   const etat = attenteRecherche.visible ? 'recherche' : recherche.etat
   const fenetre = fenetreRecherche(session.week_start, session.scheduled_date, aujourdhui)
   const creneau = joursCreneau(session.scheduled_date, session.zone)
@@ -213,7 +213,7 @@ const ValiderPage = () => {
             jour={jour}
             onJour={ouvrirJour}
             plage={fenetre ? plageRecherche(fenetre) : null}
-            onReconnecter={() => connexion.lancer('coros', `${location.pathname}${location.search}`)}
+            onReconnecter={() => connexion.lancer(SOURCE_TRAINING, `${location.pathname}${location.search}`)}
             reconnexion={connexion.barre}
             onReessayer={reessayer}
           />

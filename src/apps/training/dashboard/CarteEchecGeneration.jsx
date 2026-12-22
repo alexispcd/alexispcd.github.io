@@ -16,7 +16,7 @@ const CarteEchecGeneration = ({ message, onSupprimer, onReessayer, action }) => 
   <Page>
     <Carte sx={{ gap: space[14] }}>
       <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
-        <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>La génération a échoué</Texte>
+        <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700 }}>La génération a échoué</Texte>
         <Texte variant="secondaire" sx={{ color: 'muted' }}>{message}</Texte>
       </Boite>
       {action?.barre.visible

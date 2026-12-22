@@ -133,7 +133,7 @@ Deno.test("validerPlaylist : image illisible ignorée", () => {
 })
 
 Deno.test("textes et id de la playlist", () => {
-  assertEquals(nomPlaylist("2026-08-01"), "Meloflow · Août 2026")
+  assertEquals(nomPlaylist("2026-08-01"), "Meloflow : Août 2026")
   assertEquals(descriptionPlaylist({ mode: "plus" }), "Créée par Meloflow : les plus écoutés du mois.")
   assertEquals(descriptionPlaylist({}), "Créée par Meloflow : la signature du mois.")
   assertEquals(idPlaylist({ id: ID }), ID)
@@ -182,6 +182,6 @@ Deno.test("validerPlaylistMood : mood, moment ou sur mesure, titres valides, ré
   assertEquals(validerPlaylistMood({ mood: "calme", titres: [id] }), null)
   assertEquals(validerPlaylistMood({ mood: "chill", titres: [] }), null)
   assertEquals(validerPlaylistMood({ mood: "chill", titres: [id], reglages: { energie: [80, 20] } })?.reglages, {})
-  assertEquals(nomPlaylistMood("egotrip"), "Meloflow · Egotrip")
-  assertEquals(nomPlaylistMood("moment-maison"), "Meloflow · Chill à la maison")
+  assertEquals(nomPlaylistMood("egotrip"), "Meloflow : Egotrip")
+  assertEquals(nomPlaylistMood("moment-maison"), "Meloflow : Chill à la maison")
 })

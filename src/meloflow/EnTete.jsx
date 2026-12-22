@@ -27,6 +27,7 @@ const EnTete = ({ titre, onBack, actions, titreActions, sansCompte = false, sens
     <>
       <AppHeader
         titre={titre}
+        titrePrincipal
         onBack={onBack ?? versCairn}
         actions={actions}
         titreActions={titreActions}

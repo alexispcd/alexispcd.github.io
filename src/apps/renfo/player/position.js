@@ -66,7 +66,7 @@ export const effacerPosition = (sessionId) => {
 }
 
 /**
- * Où la séance s'est arrêtée : « Arrêtée au superset 2 · tour 2 / 4 », « Arrêtée à
+ * Où la séance s'est arrêtée : « Arrêtée au superset 2, tour 2 / 4 », « Arrêtée à
  * l'échauffement », « Arrêtée au retour au calme », « Arrêtée au superset 2 » sans
  * tour. Pendant une pause, c'est le bloc de l'exercice suivant.
  */
@@ -76,9 +76,9 @@ export const arretLibelle = (steps, cursor) => {
   switch (focus.blockType) {
     case 'warmup': return 'Arrêtée à l\'échauffement'
     case 'cooldown': return 'Arrêtée au retour au calme'
-    case 'main': return focus.set ? `Arrêtée au bloc principal · série ${focus.set} / ${focus.setCount}` : 'Arrêtée au bloc principal'
+    case 'main': return focus.set ? `Arrêtée au bloc principal, série ${focus.set} / ${focus.setCount}` : 'Arrêtée au bloc principal'
     default: {
-      const tour = focus.round ? ` · tour ${focus.round} / ${focus.roundCount}` : ''
+      const tour = focus.round ? `, tour ${focus.round} / ${focus.roundCount}` : ''
       return `Arrêtée au superset ${focus.rang}${tour}`
     }
   }

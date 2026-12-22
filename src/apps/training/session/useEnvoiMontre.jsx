@@ -10,11 +10,11 @@ import { texteErreur } from '../../../lib/reseau'
 import { formatShortDayAnnee } from '../../../lib/dates'
 import { pushToCoros } from '../../../lib/training'
 import {
-  cleanText, todayISO, addDaysISO, COROS_PUSH_WINDOW_DAYS, ZONE_DAYS, joursCreneau, formatShortDay,
+  NOM_SOURCE, SOURCE_TRAINING, cleanText, todayISO, addDaysISO, COROS_PUSH_WINDOW_DAYS, ZONE_DAYS, joursCreneau, formatShortDay,
 } from '../constants'
 
 const RECHARGEMENT = 'Les données n\'ont pas pu être rechargées. Réessaie.'
-const NON_CONNECTE = 'Coros n\'est pas connecté. Connecte-le pour envoyer tes séances sur ta montre.'
+const NON_CONNECTE = `${NOM_SOURCE} n'est pas connecté. Connecte-le pour envoyer tes séances sur ta montre.`
 
 // Date proposée : la date prévue, ramenée à aujourd'hui si elle est passée, et
 // bornée à la fenêtre Coros.
@@ -51,7 +51,7 @@ export const useEnvoiMontre = ({ onEnvoye } = {}) => {
       if (!v || v.nonConnecte) return null
       if (v.erreurRechargement) return texteErreur(v.erreurRechargement, RECHARGEMENT)
       return v.res?.previous_copy?.upcoming
-        ? 'Séance envoyée. Supprime l\'ancienne copie dans l\'app Coros.'
+        ? `Séance envoyée. Supprime l'ancienne copie dans l'app ${NOM_SOURCE}.`
         : 'Séance envoyée sur ta montre'
     },
     echec: 'L\'envoi sur ta montre n\'a pas abouti. Réessaie.',
@@ -99,9 +99,9 @@ export const useEnvoiMontre = ({ onEnvoye } = {}) => {
     const titre = dejaEnvoyee ? 'Envoyer à une autre date' : 'Envoyer sur la montre'
     const nom = cleanText(session.title)
     const precision = dejaEnvoyee
-      ? 'l\'ancienne copie reste sur ta montre : supprime-la dans l\'app Coros.'
+      ? `l'ancienne copie reste sur ta montre : supprime-la dans l'app ${NOM_SOURCE}.`
       : (ZONE_DAYS[session.zone] ? `créneau ${ZONE_DAYS[session.zone]}` : '')
-    const sousTitre = [nom, precision].filter(Boolean).join(' · ')
+    const sousTitre = [nom, precision].filter(Boolean).join(', ')
     const creneauVisible = creneau.some((j) => moisDe(j) === mois && j >= aujourdhui && j <= max)
     const borneVisible = moisDe(max) === mois
 
@@ -136,8 +136,8 @@ export const useEnvoiMontre = ({ onEnvoye } = {}) => {
         onFermer={fermer}
         titre={NON_CONNECTE}
         lignes={[{
-          libelle: 'Connecter Coros',
-          onClick: () => connexion.lancer('coros', `${location.pathname}${location.search}`),
+          libelle: `Connecter ${NOM_SOURCE}`,
+          onClick: () => connexion.lancer(SOURCE_TRAINING, `${location.pathname}${location.search}`),
         }]}
       />
     </>

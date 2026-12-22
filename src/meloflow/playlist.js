@@ -157,8 +157,8 @@ export const selectionner = (notes, { taille, ordre, maxArtiste, sansPrecedente,
   return choisis
 }
 
-/** « Meloflow · Novembre 2026 ». */
-export const nomPlaylist = (mois) => `Meloflow · ${libellePeriode({ type: 'mois', debut: mois })}`
+/** « Meloflow : Novembre 2026 ». */
+export const nomPlaylist = (mois) => `Meloflow : ${libellePeriode({ type: 'mois', debut: mois })}`
 
 /** « Novembre » et « 2026 », pour la pochette. */
 export const lignesPochette = (mois) => {
@@ -166,20 +166,20 @@ export const lignesPochette = (mois) => {
   return [nom, annee]
 }
 
-/** « 30 titres · 1 h 52 ». */
+/** « 30 titres, 1 h 52 ». */
 export const resumeSelection = (titres) => {
   const total = titres.reduce((s, t) => s + (t.dureeMs || 0), 0)
   const n = titres.length
-  return `${n} titre${n > 1 ? 's' : ''} · ${duree(total)}`
+  return `${n} titre${n > 1 ? 's' : ''}, ${duree(total)}`
 }
 
-/** « Alpha Wann · 14 écoutes », « Kavinsky · liké ce mois-ci », « Hamza · 135 BPM » en ordre Tempo. */
+/** « Alpha Wann : 14 écoutes », « Kavinsky : liké ce mois-ci », « Hamza : 135 BPM » en ordre Tempo. */
 export const sousLigne = (t, ordre) => {
   const artistes = nomsDe(t.artistes)
   const detail = ordre === 'tempo'
     ? (t.bpm ? `${Math.round(t.bpm)} BPM` : 'BPM inconnu')
     : t.n > 0 ? `${t.n} écoute${t.n > 1 ? 's' : ''}` : 'liké ce mois-ci'
-  return artistes ? `${artistes} · ${detail}` : detail
+  return artistes ? `${artistes} : ${detail}` : detail
 }
 
 /** Phrase sous l'ordre : « Du plus calme au plus rapide. 7 titres sans BPM connu : à la fin. » */
@@ -221,11 +221,11 @@ export const phrasePrecedente = (precedente) => {
   return /^[aeiouéè]/.test(nom) ? `Déjà dans la playlist d'${nom}` : `Déjà dans la playlist de ${nom}`
 }
 
-/** Phrase sous la carte de l'accueil : « Créée · 30 titres » ou « À créer ». */
+/** Phrase sous la carte de l'accueil : « Créée, 30 titres » ou « À créer ». */
 export const etatPlaylist = (playlist) => {
   if (!playlist) return 'À créer'
   const n = playlist.titres?.length ?? 0
-  return `Créée · ${n} titre${n > 1 ? 's' : ''}`
+  return `Créée, ${n} titre${n > 1 ? 's' : ''}`
 }
 
 /** Lien Spotify d'une playlist. */

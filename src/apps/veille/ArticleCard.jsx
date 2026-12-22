@@ -5,9 +5,8 @@ import Pastille from '../../ui/Pastille'
 import Texte from '../../ui/Texte'
 import { Etoile } from '../../ui/Icones'
 import { focusContour } from '../../ui/appui'
+import { formatShortDay, jourLocal } from '../../lib/dates'
 import { radius, space } from '../../styles/tokens'
-
-const formatDate = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
 // Carte d'un article : toute la carte ouvre l'article, l'étoile (posée par-dessus,
 // jamais dans le bouton de la carte) le met en favori. Lu : titre normal en muted.
@@ -48,7 +47,7 @@ const ArticleCard = ({ article, onClick, onToggleFavorite }) => (
         </Texte>
       </Boite>
       <Texte variant="legende" component="span" sx={{ color: 'muted' }}>
-        {article.source} · {formatDate(article.published_at)}
+        {[article.source, formatShortDay(jourLocal(article.published_at))].filter(Boolean).join(', ')}
       </Texte>
       {article.tags.length > 0 && (
         <Boite component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: space[4] }}>

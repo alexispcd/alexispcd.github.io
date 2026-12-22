@@ -80,7 +80,7 @@ test('lignes : ancienne valeur sous une ligne changée', () => {
   assert.equal(objectif.avant, '44:00')
   assert.equal(lignes.find((l) => l.cle === 'date').avant, null)
   assert.equal(lignes.find((l) => l.cle === 'denivele').valeur, 'Aucun')
-  assert.equal(lignes.find((l) => l.cle === 'forme').valeur, 'VMA 16,6 · VO2max 58')
+  assert.equal(lignes.find((l) => l.cle === 'forme').valeur, 'VMA 16,6 ; VO2max 58')
 })
 
 test('phrase : semaines régénérées et séances sur la montre', () => {

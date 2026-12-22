@@ -2,6 +2,11 @@
 // La pastille d'une séance = couleur de sa zone (plus de TYPE_DOT).
 
 import { JOURS_COURTS, formatShortDay as formatShortDayDates } from '../../lib/dates.js'
+import { nomSource } from '../../../supabase/functions/_shared/sources/catalog.ts'
+
+/** Source de Training (la seule du catalogue pour l'instant) et son nom affiché. */
+export const SOURCE_TRAINING = 'coros'
+export const NOM_SOURCE = nomSource(SOURCE_TRAINING)
 
 // Variables CSS du thème (src/ui/StylesGlobaux.jsx) : la couleur suit le thème sans
 // passer par JS. Ce sont des chaînes `var(...)` : aucune opération de couleur dessus.
@@ -79,13 +84,13 @@ export const shortDayLabel = (dateStr) => {
 }
 
 /**
- * Nettoyage défensif des textes générés par l'IA : supprime tout tiret cadratin
- * ou demi-cadratin résiduel (title, rationale, advice, focus…) et le remplace
- * par un séparateur médian propre. Idempotent, sûr sur null/undefined.
+ * Nettoyage défensif des textes générés par l'IA : remplace par une virgule tout tiret
+ * cadratin ou demi-cadratin (title, rationale, advice, focus…), et le point médian des
+ * textes enregistrés avant décembre 2026. Idempotent, sûr sur null/undefined.
  */
 export const cleanText = (str) => {
   if (str == null) return str
-  return String(str).replace(/\s*[\u2014\u2013]\s*/g, ' · ')
+  return String(str).replace(/\s*[\u2014\u2013\u00b7]\s*/g, ', ')
 }
 
 // ── Formatters ───────────────────────────────────────────────────────────────
@@ -182,7 +187,7 @@ export const isCorosCopyUpcoming = (session, today = todayISO()) =>
 
 /** Avertissement : séances envoyées qu'une suppression laissera sur la montre. */
 export const onWatchWarning = (n) =>
-  `${n} séance${n > 1 ? 's' : ''} déjà envoyée${n > 1 ? 's' : ''} ${n > 1 ? 'resteront' : 'restera'} sur ta montre, à supprimer dans l'app Coros.`
+  `${n} séance${n > 1 ? 's' : ''} déjà envoyée${n > 1 ? 's' : ''} ${n > 1 ? 'resteront' : 'restera'} sur ta montre, à supprimer dans l'app ${NOM_SOURCE}.`
 
 // Jour court partagé (src/lib/dates.js), réexporté pour les écrans de Training.
 export { formatShortDay } from '../../lib/dates.js'

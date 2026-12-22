@@ -7,7 +7,7 @@ import Texte from '../../../ui/Texte'
 
 /**
  * Progression du player : un segment par bloc, largeur selon son poids (blockProgress),
- * rempli selon la part faite ; dessous, le bloc en cours (« Superset 2 · Haut du corps »)
+ * rempli selon la part faite ; dessous, le bloc en cours (« Superset 2 : haut du corps »)
  * et sa position à droite (« Tour 2 / 4 »). Toute la zone ouvre le plan.
  */
 const ProgressionBlocs = ({ segments, heading, position, onOuvrir, sx }) => (

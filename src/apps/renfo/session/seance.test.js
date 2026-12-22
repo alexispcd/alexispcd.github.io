@@ -62,10 +62,10 @@ test('titreAffiche : coupe avant la partie de cycle', () => {
 })
 
 test('ligneEnTete : à faire, puis faite avec le jour', () => {
-  assert.equal(ligneEnTete(nouvelle), '≈ 63 min · 3 supersets')
-  assert.equal(ligneEnTete(ancienne), 'Faite sam 24 oct · ≈ 35 min · 2 supersets')
+  assert.equal(ligneEnTete(nouvelle), '≈ 63 min, 3 supersets')
+  assert.equal(ligneEnTete(ancienne), 'Faite sam 24 oct, ≈ 35 min, 2 supersets')
   assert.equal(ligneEnTete({ ...ancienne, content: { ...ancienne.content, blocks: ancienne.content.blocks.slice(3, 4) } }),
-    'Faite sam 24 oct · ≈ 35 min · 1 superset')
+    'Faite sam 24 oct, ≈ 35 min, 1 superset')
 })
 
 test('themesSeance : thèmes des supersets, ancien focus core_runner compris', () => {
@@ -78,16 +78,16 @@ test('titreBloc et ligneBloc', () => {
   assert.equal(titreBloc(warmup), 'Échauffement')
   assert.equal(ligneBloc(warmup), 'Cercles de hanche, Balancements de jambe')
   assert.equal(titreBloc(s1), 'Jambes')
-  assert.equal(ligneBloc(s1), '3 exercices · 3 tours · repos 60 s')
-  assert.equal(ligneBloc(s3), '2 exercices · 1 tour · repos 60 s')
+  assert.equal(ligneBloc(s1), '3 exercices, 3 tours, repos 60 s')
+  assert.equal(ligneBloc(s3), '2 exercices, 1 tour, repos 60 s')
   assert.equal(titreBloc(cooldown), 'Retour au calme')
   const [, main, ab, abc] = ancienne.content.blocks
   assert.equal(titreBloc(main), 'Bloc principal')
   assert.equal(ligneBloc(main), 'Pompes')
   assert.equal(titreBloc(ab), 'Superset')
-  assert.equal(ligneBloc(ab), '2 exercices · 3 tours · repos 75 s')
+  assert.equal(ligneBloc(ab), '2 exercices, 3 tours, repos 75 s')
   assert.equal(titreBloc(abc), 'Tronc')
-  assert.equal(ligneBloc(abc), '3 exercices · 3 tours · repos 60 s')
+  assert.equal(ligneBloc(abc), '3 exercices, 3 tours, repos 60 s')
 })
 
 test('rangSuperset : rang parmi les supersets, null ailleurs', () => {
@@ -98,12 +98,12 @@ test('rangSuperset : rang parmi les supersets, null ailleurs', () => {
 
 test('ligneDose : dose et élastique, joué de préférence', () => {
   const tractions = { slug: 'tractions_assistees', reps: 10, band_kg: 15 }
-  assert.equal(ligneDose(tractions, null), '10 rép. · élastique 15 kg')
-  assert.equal(ligneDose(tractions, { tractions_assistees: 20 }), '10 rép. · élastique 20 kg')
+  assert.equal(ligneDose(tractions, null), '10 rép., élastique 15 kg')
+  assert.equal(ligneDose(tractions, { tractions_assistees: 20 }), '10 rép., élastique 20 kg')
   assert.equal(ligneDose({ slug: 'squat_bulgare', reps: 12 }, null), '12 rép. par côté')
   assert.equal(ligneDose({ slug: 'planche', duration_sec: 45 }, null), '45 s')
-  assert.equal(ligneDose({ slug: 'pompes', reps: 8, sets: 4, rest_sec: 90 }, null, { type: 'main' }), '4 × 8 · repos 90 s')
-  assert.equal(ligneDose({ slug: 'curl_biceps', reps: 12, band_kg: 12.5 }, null), '12 rép. · élastique 12,5 kg')
+  assert.equal(ligneDose({ slug: 'pompes', reps: 8, sets: 4, rest_sec: 90 }, null, { type: 'main' }), '4 × 8, repos 90 s')
+  assert.equal(ligneDose({ slug: 'curl_biceps', reps: 12, band_kg: 12.5 }, null), '12 rép., élastique 12,5 kg')
 })
 
 test('prevu : seulement quand la bande jouée diffère', () => {
@@ -132,9 +132,9 @@ test('Liste Ajouter et Remplacer : titre, sous-ligne et sections', () => {
   assert.equal(titreRemplacer('tractions_assistees'), 'Remplacer Tractions assistées')
   assert.equal(titreListe('squat_bulgare'), 'Remplacer Squat bulgare')
   assert.equal(titreListe(null), 'Ajouter un exercice')
-  assert.equal(sousLigneListe(0, 'quads'), 'Superset 1 · Quadriceps · avec ton matériel')
-  assert.equal(sousLigneListe('warmup'), 'Échauffement · avec ton matériel')
-  assert.equal(sousLigneListe('cooldown'), 'Retour au calme · avec ton matériel')
+  assert.equal(sousLigneListe(0, 'quads'), 'Superset 1 : quadriceps, avec ton matériel')
+  assert.equal(sousLigneListe('warmup'), 'Échauffement, avec ton matériel')
+  assert.equal(sousLigneListe('cooldown'), 'Retour au calme, avec ton matériel')
   assert.equal(titreSectionListe('theme', 'quads'), 'Quadriceps')
   assert.equal(titreSectionListe('autres', 'quads'), 'Autres exercices')
   assert.equal(titreSectionListe('echauffement'), null)

@@ -31,7 +31,7 @@ test('position de droite : tour, série, fin du tour, rien hors superset', () =>
   assert.equal(positionDroite(null), '')
 })
 
-test('côté : « Gauche · 1 / 2 », « Droite · 2 / 2 », rien sur les deux côtés', () => {
+test('côté : « Gauche, 1 / 2 », « Droite, 2 / 2 », rien sur les deux côtés', () => {
   assert.deepEqual(libelleCote('gauche'), { cote: 'Gauche', rang: '1 / 2' })
   assert.deepEqual(libelleCote('droite'), { cote: 'Droite', rang: '2 / 2' })
   assert.equal(libelleCote(null), null)
@@ -41,7 +41,7 @@ test('dose et carte Ensuite', () => {
   const squat = find((s) => s.slug === 'squat_bulgare')
   assert.equal(stepDoseText(squat), '12 rép. par côté')
   assert.equal(stepDoseText(find((s) => s.slug === 'planche')), '0:50')
-  assert.equal(ensuiteLibelle(squat), 'Ensuite · côté gauche')
+  assert.equal(ensuiteLibelle(squat), 'Ensuite : côté gauche')
   assert.equal(ensuiteLibelle(find((s) => s.slug === 'planche')), 'Ensuite')
 })
 

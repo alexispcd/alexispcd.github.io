@@ -62,7 +62,7 @@ test('titre court : SL aux km prévus arrondis', () => {
 
 test('titre court : sinon le titre nettoyé', () => {
   const s = { type: 'tempo', title: 'Tempo \u2014 seuil', steps: [{ step_type: 'run', duration_sec: 1200 }] }
-  assert.equal(titreCourt(s, plan), 'Tempo · seuil')
+  assert.equal(titreCourt(s, plan), 'Tempo, seuil')
 })
 
 test('à faire, dernier jour : vrai le dernier jour du créneau, faux la veille et une fois faite', () => {
@@ -167,7 +167,7 @@ test('bandeau : compte à rebours et plan passé', () => {
   const passe = { race_date: '2026-09-13', race_distance_m: 21097, race_time_sec: 6324, goal_time_sec: 6300 }
   const sessions = [...Array(19).fill({ status: 'done' }), ...Array(8).fill({ status: 'skipped' })]
   assert.deepEqual(bandeauPasse(passe, sessions), [
-    { etiquette: 'Semi · 2026', valeur: 'dim 13 sept' },
+    { etiquette: 'Semi, 2026', valeur: 'dim 13 sept' },
     { etiquette: 'Temps', valeur: '1:45:24' },
     { etiquette: 'Séances', valeur: '19 / 27' },
   ])

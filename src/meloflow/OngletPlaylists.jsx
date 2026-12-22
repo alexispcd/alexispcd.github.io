@@ -58,7 +58,7 @@ const OngletPlaylists = () => {
                   <Texte variant="etiquette" sx={{ color: 'muted' }}>PLAYLIST DU MOIS</Texte>
                   <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode({ type: 'mois', debut: mois })}</Texte>
                   <Texte variant="secondaire" sx={{ color: 'muted' }}>
-                    {duMois ? etatPlaylist(duMois) : 'En cours · à créer quand tu veux'}
+                    {duMois ? etatPlaylist(duMois) : 'En cours, à créer quand tu veux'}
                   </Texte>
                 </Boite>
               </Boite>

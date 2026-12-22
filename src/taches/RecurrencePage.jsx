@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { radius, space, textStyles } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import Page from '../ui/Page'
@@ -50,7 +51,7 @@ const RecurrencePage = () => {
   const [parti, setParti] = useState(false)
   const change = Object.keys(origine).some((c) => saisie[c] !== origine[c])
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
-  const retour = () => (location.key === 'default' ? navigate('/reglages', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/reglages')
 
   const envoi = useAction({
     attente: 'Création de la récurrence',
@@ -91,8 +92,8 @@ const RecurrencePage = () => {
 
   return (
     <>
+    <EnTete titre="Tâche récurrente" onBack={retour} />
     <Page bas={bas} sx={{ pointerEvents: envoi.enCours ? 'none' : 'auto' }}>
-      <EnTete titre="Tâche récurrente" onBack={retour} />
       <Carte sx={{ gap: space[8] }}>
         <Etiquette htmlFor="recurrence-titre">Quoi</Etiquette>
         <Champ

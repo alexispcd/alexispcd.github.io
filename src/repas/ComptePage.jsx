@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { lignesCompte, useCompte } from '../lib/compteCtx'
 import Page from '../ui/Page'
 import ContenuCompte from '../components/ContenuCompte'
@@ -14,7 +15,7 @@ const ComptePage = () => {
   const { user, apparence, access } = useCompte()
   const navigate = useAppNavigate()
   const location = useLocation()
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/')
 
   return (
     <>

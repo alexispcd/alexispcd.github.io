@@ -69,7 +69,7 @@ export function formatPriorWeeks(weeks: PriorWeek[]): string {
   return weeks
     .map((w) => {
       const sess = w.sessions.map((s) => `${s.zone}/${s.type}`).join(", ")
-      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} · ${sess}`
+      return `  S${w.week_number} [${w.block ?? "?"}] ${w.target_km ?? "?"} km : ${w.focus ?? ""} | ${sess}`
     })
     .join("\n")
 }
@@ -93,7 +93,7 @@ export function buildChunkUserPrompt(
     `Génère UNIQUEMENT les semaines ${start} à ${end} d'un plan de ${total} semaines pour cet athlète.`,
     "",
     `Début d'entraînement (semaine 1) : ${planStartDate}`,
-    `Course : ${input.race.name} · ${input.race.date} · ${(input.race.distance_m / 1000).toFixed(2)} km` +
+    `Course : ${input.race.name} | ${input.race.date} | ${(input.race.distance_m / 1000).toFixed(2)} km` +
       (input.race.elevation_m ? ` (D+ ${input.race.elevation_m} m)` : ""),
     "",
     `Structure des blocs sur les ${total} semaines : construction → intensification → affûtage.` +

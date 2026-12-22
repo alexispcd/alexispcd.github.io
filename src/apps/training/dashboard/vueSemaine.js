@@ -226,7 +226,7 @@ export const bandeauPasse = (plan, sessions) => {
   const faites = (sessions ?? []).filter((s) => s.status === 'done').length
   const aTemps = plan.race_time_sec != null
   return [
-    { etiquette: [raceDistanceLabel(plan.race_distance_m), annee].filter(Boolean).join(' · '), valeur: formatShortDay(plan.race_date) || '-' },
+    { etiquette: [raceDistanceLabel(plan.race_distance_m), annee].filter(Boolean).join(', '), valeur: formatShortDay(plan.race_date) || '-' },
     {
       etiquette: aTemps ? 'Temps' : 'Objectif',
       valeur: formatGoalTime(aTemps ? plan.race_time_sec : plan.goal_time_sec) ?? '-',

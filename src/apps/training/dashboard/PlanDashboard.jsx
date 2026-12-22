@@ -435,9 +435,8 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
     ? <BandeauChiffres cellules={bandeauPasse(plan, plan.sessions)} petite />
     : (
       <BandeauChiffres
-        etiquetteSouple
         cellules={[
-          { etiquette: plan.race_name, valeur: compteARebours(daysUntil(plan.race_date)) },
+          { etiquette: 'Course', valeur: compteARebours(daysUntil(plan.race_date)) },
           { etiquette: 'Objectif', valeur: formatGoalTime(plan.goal_time_sec) ?? '-' },
           {
             etiquette: 'Semaine',

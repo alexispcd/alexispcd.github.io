@@ -202,11 +202,11 @@ export const manques = (etat) => ['warmup', ...actifs(etat).map((s) => s.id), 'c
   .map((cle) => ({ cle, phrase: manqueDe(etat, cle) }))
   .filter((m) => m.phrase)
 
-/** Sous-ligne repliée : « Jambes · 3 exercices, 3 tours », ou les noms des exercices. */
+/** Sous-ligne repliée : « Jambes : 3 exercices, 3 tours », ou les noms des exercices. */
 export const sousLigneBloc = (etat, cle) => {
   if (estListe(cle)) return etat[cle].map((e) => EXERCISE_INDEX[e.slug]?.name ?? e.slug).join(', ')
   const s = etat.supersets.find((x) => x.id === cle)
   if (!s) return ''
   const groupe = GROUP_LABELS[groupOfFocus(s.focus)] ?? ''
-  return `${groupe} · ${pluriel(s.exercises.length, 'exercice')}, ${pluriel(s.rounds, 'tour')}`
+  return `${groupe} : ${pluriel(s.exercises.length, 'exercice')}, ${pluriel(s.rounds, 'tour')}`
 }

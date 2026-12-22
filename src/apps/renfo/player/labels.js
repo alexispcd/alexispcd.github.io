@@ -35,10 +35,10 @@ export const libelleCote = (side) => {
   return null
 }
 
-/** Surtitre de la carte « Ensuite » : « Ensuite · côté gauche » pour un unilatéral. */
+/** Surtitre de la carte « Ensuite » : « Ensuite : côté gauche » pour un unilatéral. */
 export const ensuiteLibelle = (step) => {
-  if (step?.side === 'gauche') return 'Ensuite · côté gauche'
-  if (step?.side === 'droite') return 'Ensuite · côté droit'
+  if (step?.side === 'gauche') return 'Ensuite : côté gauche'
+  if (step?.side === 'droite') return 'Ensuite : côté droit'
   return 'Ensuite'
 }
 

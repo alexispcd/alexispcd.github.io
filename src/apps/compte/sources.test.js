@@ -6,7 +6,7 @@ import {
 
 test('titreActions : nom et capacités du catalogue', () => {
   assert.equal(capacitesDe('coros'), 'forme, activités et laps, envoi sur la montre')
-  assert.equal(titreActions('coros'), 'Coros · forme, activités et laps, envoi sur la montre')
+  assert.equal(titreActions('coros'), 'Coros : forme, activités et laps, envoi sur la montre')
 })
 
 test('titreExpiree', () => {

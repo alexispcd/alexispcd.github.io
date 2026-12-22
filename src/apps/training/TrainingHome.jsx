@@ -31,7 +31,7 @@ const TrainingHome = () => {
     <Page>
       <Carte sx={{ gap: space[14] }}>
         <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4], pt: space[4], px: space[4] }}>
-          <Texte variant="titre-barre" component="h1" sx={{ fontWeight: 700 }}>Aucun plan en cours</Texte>
+          <Texte variant="titre-barre" component="h2" sx={{ fontWeight: 700 }}>Aucun plan en cours</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>
             Choisis ta prochaine course, le plan se construit à partir de tes données.
           </Texte>

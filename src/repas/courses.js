@@ -49,11 +49,15 @@ export const lireSaisie = (texte) => {
   return { nom: majuscule(resultat.nom), quantite: lireQuantite(resultat.quantite), unite: resultat.unite }
 }
 
-/** « 500 g », « 1,5 kg », « 3 pce », ou rien. */
+// Unités écrites en toutes lettres : elles s'accordent à partir de 2.
+const EN_LETTRES = ['boîte', 'sachet', 'paquet', 'bouteille', 'botte', 'tranche']
+
+/** « 500 g », « 1,5 kg », « 3 pce », « 2 boîtes », ou rien. */
 export const texteQuantite = (quantite, unite) => {
   if (quantite == null) return ''
   const n = String(Number(quantite)).replace('.', ',')
-  return unite ? `${n} ${unite}` : n
+  if (!unite) return n
+  return `${n} ${unite}${Number(quantite) >= 2 && EN_LETTRES.includes(unite) ? 's' : ''}`
 }
 
 /** Article déjà acheté de ce nom (même nom normalisé), ou null. */

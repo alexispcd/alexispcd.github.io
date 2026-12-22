@@ -258,11 +258,11 @@ export const validerPlaylist = (brut: Record<string, unknown>): DemandePlaylist 
   return { mois, titres, pochettes, reglages, image }
 }
 
-/** « Meloflow · Novembre 2026 » pour « 2026-11-01 ». */
+/** « Meloflow : Novembre 2026 » pour « 2026-11-01 ». */
 export const nomPlaylist = (mois: string): string => {
   const NOMS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
   const [a, m] = mois.split("-").map(Number)
-  return `Meloflow · ${NOMS[m - 1]} ${a}`
+  return `Meloflow : ${NOMS[m - 1]} ${a}`
 }
 
 /** Description de la playlist sur Spotify, selon les réglages. */
@@ -352,8 +352,8 @@ export const validerPlaylistMood = (brut: Record<string, unknown>): DemandeMood 
   return { mood, titres: base.titres, pochettes: base.pochettes, reglages, image: base.image }
 }
 
-/** « Meloflow · Énergique ». */
-export const nomPlaylistMood = (mood: string): string => `Meloflow · ${MOODS[mood] ?? mood}`
+/** « Meloflow : Énergique ». */
+export const nomPlaylistMood = (mood: string): string => `Meloflow : ${MOODS[mood] ?? mood}`
 
 /** Description de la playlist de mood sur Spotify. */
 export const descriptionMood = (mood: string): string => `Créée par Meloflow : mood ${MOODS[mood] ?? mood}.`

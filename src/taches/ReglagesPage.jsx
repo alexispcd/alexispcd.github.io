@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { revenir } from '../lib/retour'
 import { space } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import { HAUT_BARRE } from '../components/AppHeader'
@@ -18,8 +19,9 @@ import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
 import EnTete from './EnTete'
+import { formatShortDay } from '../lib/dates'
 import BlocRappels from './BlocRappels'
-import { dateCourte, libelleRecurrence } from './jours'
+import { libelleRecurrence } from './jours'
 import { enregistrerCapacites, getReglages, nouveauJeton, supprimerRecurrence } from './donnees'
 import Boite from '../ui/Boite'
 import Texte from '../ui/Texte'
@@ -56,7 +58,7 @@ const ReglagesPage = () => {
   const [feuille, setFeuille] = useState(null) // { type: 'recurrence', r } | { type: 'jeton' }
   const [jeton, setJeton] = useState(null)
 
-  const retour = () => (location.key === 'default' ? navigate('/', { replace: true, direction: 'back' }) : navigate(-1))
+  const retour = () => revenir(navigate, location, '/')
 
   useEffect(() => {
     let annule = false
@@ -95,24 +97,28 @@ const ReglagesPage = () => {
 
   if (attente.visible) {
     return (
-      <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
+      <>
         {entete}
-        <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
-      </Boite>
+        <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
+          <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
+        </Boite>
+      </>
     )
   }
 
   if (etat.status === 'error') {
     return (
-      <Page>
+      <>
         {entete}
-        <CarteSysteme
-          titre="Impossible de charger les réglages"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
-        />
-      </Page>
+        <Page>
+          <CarteSysteme
+            titre="Impossible de charger les réglages"
+            phrase="Les données n'ont pas pu être chargées."
+            bouton="Réessayer"
+            onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
+          />
+        </Page>
+      </>
     )
   }
 
@@ -153,8 +159,9 @@ const ReglagesPage = () => {
   ) : null
 
   return (
+    <>
+    {entete}
     <Page bas={bas} gap={space[24]}>
-      {entete}
       {[arret, creationJeton].map((a, i) => <BarreAttente key={i} place="carte" {...a.barre} />)}
 
       <Bloc titre="Points par jour">
@@ -195,7 +202,7 @@ const ReglagesPage = () => {
               key={r.id}
               type="choix"
               libelle={r.title}
-              sousLigne={`${libelleRecurrence(r.interval_unit, r.interval_count)} · prochaine le ${dateCourte(r.next_on)}`}
+              sousLigne={`${libelleRecurrence(r.interval_unit, r.interval_count)}, prochaine le ${formatShortDay(r.next_on)}`}
               onClick={() => setFeuille({ type: 'recurrence', r })}
             />
           ))}
@@ -239,6 +246,7 @@ const ReglagesPage = () => {
       />
       <GardeChangements actif={change} />
     </Page>
+    </>
   )
 }
 

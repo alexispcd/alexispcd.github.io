@@ -25,6 +25,9 @@ export const slopeColor = (s) => {
   return '#4ecdc4'
 }
 
+/** « 1.5 » → « 1,5 ». */
+export const virgule = (nombre) => String(nombre).replace('.', ',')
+
 export const DEFAULT_PARAMS = {
   radius: 1500,
   minElev: 20,  maxElev: 150,
@@ -36,7 +39,7 @@ export const SLIDERS = [
   {
     key: 'radius', label: 'Rayon', range: false,
     min: 500, max: 5000, step: 250,
-    fmt: v => `${(v / 1000).toFixed(1)} km`,
+    fmt: v => `${virgule((v / 1000).toFixed(1))} km`,
   },
   {
     key: 'elev', label: 'Dénivelé', range: true,
@@ -48,12 +51,12 @@ export const SLIDERS = [
     key: 'slope', label: 'Pente', range: true,
     minKey: 'minSlope', maxKey: 'maxSlope',
     min: 1, max: 20, step: 1,
-    fmt: v => `${v}%`,
+    fmt: v => `${v} %`,
   },
   {
     key: 'len', label: 'Longueur', range: true,
     minKey: 'minLen', maxKey: 'maxLen',
     min: 50, max: 3000, step: 50,
-    fmt: v => v >= 1000 ? `${(v / 1000).toFixed(1)} km` : `${v} m`,
+    fmt: v => v >= 1000 ? `${virgule((v / 1000).toFixed(1))} km` : `${v} m`,
   },
 ]

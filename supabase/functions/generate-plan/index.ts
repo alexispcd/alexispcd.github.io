@@ -53,7 +53,7 @@ async function timed<T>(planId: string, phase: string, fn: () => Promise<T>): Pr
   try {
     return await fn()
   } finally {
-    console.log(`[generate-plan] ${planId} · ${phase} : ${Date.now() - t0} ms`)
+    console.log(`[generate-plan] ${planId}, ${phase} : ${Date.now() - t0} ms`)
   }
 }
 

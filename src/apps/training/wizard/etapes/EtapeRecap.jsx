@@ -17,7 +17,7 @@ const libelleDistance = (d) => {
   if (!m) return MANQUE
   const base = DISTANCES.find((x) => x.valeur === d.distancePreset)?.libelle ?? formatDistance(m)
   const dPlus = Number(String(d.elevationM).replace(',', '.'))
-  return dPlus > 0 ? `${base} · ${Math.round(dPlus)} m D+` : base
+  return dPlus > 0 ? `${base}, ${Math.round(dPlus)} m D+` : base
 }
 
 /** Début d'une ligne de texte libre, coupé à 22 caractères. */

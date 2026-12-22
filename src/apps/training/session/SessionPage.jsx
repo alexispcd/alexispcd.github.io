@@ -310,7 +310,7 @@ const SessionPage = () => {
           </Boite>
 
           <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[4] }}>
-            <Texte variant="titre-section" component="h1">{titre}</Texte>
+            <Texte variant="titre-section" component="h2">{titre}</Texte>
             <Texte variant="secondaire" sx={{ color: 'muted', fontVariantNumeric: 'tabular-nums' }}>
               {sousLigneSeance(session)}
             </Texte>

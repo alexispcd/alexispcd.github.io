@@ -94,15 +94,15 @@ test('stockage indisponible : rien ne lève', () => {
 
 test('arrêt : superset et tour, échauffement, retour au calme, bloc suivant pendant une pause', () => {
   assert.equal(arretLibelle(steps, index((s) => s.slug === 'cercles_hanche')), 'Arrêtée à l\'échauffement')
-  assert.equal(arretLibelle(steps, index((s) => s.slug === 'pompes' && s.round === 2)), 'Arrêtée au superset 1 · tour 2 / 2')
+  assert.equal(arretLibelle(steps, index((s) => s.slug === 'pompes' && s.round === 2)), 'Arrêtée au superset 1, tour 2 / 2')
   // Récupération après le tour 1 du superset 2 : l'exercice suivant est au tour 2.
-  assert.equal(arretLibelle(steps, index((s) => s.restType === 'round' && s.blockIndex === 2)), 'Arrêtée au superset 2 · tour 2 / 4')
+  assert.equal(arretLibelle(steps, index((s) => s.restType === 'round' && s.blockIndex === 2)), 'Arrêtée au superset 2, tour 2 / 4')
   // Repos entre deux blocs : le bloc qui suit.
-  assert.equal(arretLibelle(steps, index((s) => s.restType === 'block' && s.blockIndex === 2)), 'Arrêtée au superset 2 · tour 1 / 4')
+  assert.equal(arretLibelle(steps, index((s) => s.restType === 'block' && s.blockIndex === 2)), 'Arrêtée au superset 2, tour 1 / 4')
   assert.equal(arretLibelle(steps, index((s) => s.slug === 'posture_enfant')), 'Arrêtée au retour au calme')
   const sansTour = { blocks: [{ type: 'superset', rounds: 1, rest_sec: 60, a: { slug: 'pompes', reps: 10 }, b: { slug: 'dead_bug', reps: 10 } }] }
   const st = buildSequence(sansTour).steps
-  assert.equal(arretLibelle(st, 1), 'Arrêtée au superset 1 · tour 1 / 1')
+  assert.equal(arretLibelle(st, 1), 'Arrêtée au superset 1, tour 1 / 1')
   assert.equal(arretLibelle(st, st.length), '')
 })
 
