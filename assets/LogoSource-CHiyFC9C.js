@@ -1,0 +1,1 @@
+import{K as e,at as t,gt as n}from"./StylesGlobaux-CwN1xjQB.js";var r=n(),i=({logo:n})=>(0,r.jsx)(e,{"aria-hidden":`true`,sx:{width:`28px`,height:`28px`,flexShrink:0,borderRadius:t.small,overflow:`hidden`,display:`flex`},children:n&&(0,r.jsx)(e,{component:`img`,src:n,alt:``,sx:{width:`100%`,height:`100%`,objectFit:`contain`}})});export{i as t};

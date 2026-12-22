@@ -1,0 +1,1 @@
+import{B as e,H as t,st as n}from"./StylesGlobaux-CwN1xjQB.js";var r={display:`flex`,alignItems:`center`,gap:n[12],width:`100%`,textAlign:`left`,justifyContent:`flex-start`,color:`ink`,...e,...t};export{r as t};

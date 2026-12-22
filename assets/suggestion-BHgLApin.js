@@ -1,0 +1,1 @@
+import{f as e}from"./rules-CEnx0nrs.js";import{d as t}from"./compose-CX1Nxi6_.js";var n=({profile:n,bands:r,done:i})=>{if(!n)return null;let a=e(n.equipment??[],(r??[]).map(e=>e.kg));return t({intensity:`normale`,sessions:i??[],available:a})};export{n as t};
