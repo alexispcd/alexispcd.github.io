@@ -1,1 +1,0 @@
-import{U as e,ft as t,tt as n}from"./StylesGlobaux-BC-ZXci8.js";var r=t(),i=({logo:t})=>(0,r.jsx)(e,{"aria-hidden":`true`,sx:{width:`28px`,height:`28px`,flexShrink:0,borderRadius:n.small,overflow:`hidden`,display:`flex`},children:t&&(0,r.jsx)(e,{component:`img`,src:t,alt:``,sx:{width:`100%`,height:`100%`,objectFit:`contain`}})});export{i as t};
