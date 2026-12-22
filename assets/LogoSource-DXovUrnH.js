@@ -1,0 +1,1 @@
+import{G as e,mt as t,rt as n}from"./StylesGlobaux-fwBrB3ev.js";var r=t(),i=({logo:t})=>(0,r.jsx)(e,{"aria-hidden":`true`,sx:{width:`28px`,height:`28px`,flexShrink:0,borderRadius:n.small,overflow:`hidden`,display:`flex`},children:t&&(0,r.jsx)(e,{component:`img`,src:t,alt:``,sx:{width:`100%`,height:`100%`,objectFit:`contain`}})});export{i as t};
