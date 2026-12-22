@@ -15,9 +15,10 @@ import Texte from '../../../ui/Texte'
  * course en sous-titre, RouesDuree préremplies à l'ouverture (temps saisi, sinon
  * activité de la source le jour de la course, sinon objectif) et leur provenance,
  * ligne « Enregistrer », second bloc « Annuler ».
+ * - reprise : { secondes, alerte } d'un envoi qui a échoué, remis sans rien chercher.
  * - plan : le plan passé ; onEnregistrer(secondes) : appelé seul, la feuille se ferme.
  */
-const FeuilleTemps = ({ ouverte, plan, onFermer, onEnregistrer }) => {
+const FeuilleTemps = ({ ouverte, plan, reprise = null, onFermer, onEnregistrer }) => {
   const [etat, setEtat] = useState({ recherche: false, secondes: 0, legende: null })
 
   // Ouverture : temps proposé tout de suite (ajustement au rendu), puis recherche dans
@@ -26,7 +27,9 @@ const FeuilleTemps = ({ ouverte, plan, onFermer, onEnregistrer }) => {
   if (ouverte !== ouverteAvant) {
     setOuverteAvant(ouverte)
     if (ouverte && plan) {
-      setEtat({ recherche: chercherDansSource(plan, todayISO()), ...tempsPropose(plan) })
+      setEtat(reprise
+        ? { recherche: false, secondes: reprise.secondes, legende: null }
+        : { recherche: chercherDansSource(plan, todayISO()), ...tempsPropose(plan) })
     }
   }
 
@@ -54,6 +57,7 @@ const FeuilleTemps = ({ ouverte, plan, onFermer, onEnregistrer }) => {
       ouverte={ouverte}
       onFermer={onFermer}
       libelleAria="Mon temps"
+      alerte={reprise?.alerte}
       fermerLibelle="Annuler"
       lignes={[{
         libelle: 'Enregistrer',

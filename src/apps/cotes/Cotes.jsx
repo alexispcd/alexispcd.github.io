@@ -5,6 +5,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useSearch } from './useSearch'
 import { slopeColor } from './utils'
+import { ZOOM_LIEU, garderLieu, vueDeRepli } from './lieu'
 import ResultCard from './ResultCard'
 import BottomBar from './BottomBar'
 import BarreAttente from '../../ui/BarreAttente'
@@ -18,6 +19,9 @@ import Texte from '../../ui/Texte'
 // REQUIRED ») : compte gratuit en usage non commercial, 5 millions de tuiles par mois.
 // Publique par nature, comme toute clé de tuiles lue par le navigateur. Vide : URL sans clé.
 const CLE_CARTO = 'cb1_5qj3_1_0b66e2e82fc48c7067974b4e'
+
+// Sans réponse du téléphone après ce délai (ms), la carte s'ouvre sans la position.
+const DELAI_POSITION = 10000
 
 const centerIcon = L.divIcon({
   html: `<div style="width:14px;height:14px;background:#3d6b51;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(61,107,81,.2)"></div>`,
@@ -36,6 +40,9 @@ const Cotes = () => {
   const dark = useThemeCairn().palette.mode === 'dark'
   const mapRef = useRef(null)
   const [center, setCenter] = useState(null)
+  // Vue de la carte sans position (refusée, en erreur, absente ou trop longue à venir).
+  const [repli, setRepli] = useState(() => (navigator.geolocation ? null : vueDeRepli()))
+  const choisi = useRef(false) // point touché : une position tardive ne déplace plus la carte
   const [activeIdx, setActiveIdx] = useState(0)
   const { phase, setPhase, status, results, params, setParam, hasCustomParams, search, cancel, reset } = useSearch()
   const attente = useFinAttente(phase === 'searching')
@@ -53,10 +60,22 @@ const Cotes = () => {
 
   // Géolocalisation au démarrage
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-      })
+    if (!navigator.geolocation) return undefined
+    let annule = false
+    const passerAuRepli = () => { if (!annule) setRepli((r) => r ?? vueDeRepli()) }
+    const minuterie = setTimeout(passerAuRepli, DELAI_POSITION)
+    navigator.geolocation.getCurrentPosition((pos) => {
+      clearTimeout(minuterie)
+      if (annule || choisi.current) return
+      const lieu = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      garderLieu(lieu)
+      setCenter(lieu)
+      // Carte déjà ouverte sur le repli : elle rejoint la position arrivée après coup.
+      mapRef.current?.setView([lieu.lat, lieu.lng], ZOOM_LIEU)
+    }, passerAuRepli)
+    return () => {
+      annule = true
+      clearTimeout(minuterie)
     }
   }, [])
 
@@ -69,6 +88,8 @@ const Cotes = () => {
 
   const handleMapClick = (latlng) => {
     if (phase === 'idle' || phase === 'placed') {
+      choisi.current = true
+      garderLieu(latlng)
       setCenter(latlng)
       setPhase('placed')
     }
@@ -91,16 +112,17 @@ const Cotes = () => {
     setActiveIdx(i)
   }
 
+  const vue = center ?? repli
   const isMapClickable = phase === 'idle' || phase === 'placed'
 
   return (
     <Boite sx={{ height: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
 
       {/* ── CARTE ── */}
-      {center ? (
+      {vue ? (
         <MapContainer
-          center={[center.lat, center.lng]}
-          zoom={14}
+          center={[vue.lat, vue.lng]}
+          zoom={vue.zoom ?? ZOOM_LIEU}
           style={{ height: '100%', width: '100%' }}
           ref={mapRef}
           zoomControl={false}
@@ -112,10 +134,10 @@ const Cotes = () => {
           <MapClickHandler onMapClick={handleMapClick} disabled={!isMapClickable} />
 
           {/* Pin centre */}
-          <Marker position={[center.lat, center.lng]} icon={centerIcon} />
+          {center && <Marker position={[center.lat, center.lng]} icon={centerIcon} />}
 
           {/* Cercle rayon */}
-          {(phase === 'placed' || phase === 'searching') && (
+          {center && (phase === 'placed' || phase === 'searching') && (
             <Circle
               center={[center.lat, center.lng]}
               radius={params.radius}

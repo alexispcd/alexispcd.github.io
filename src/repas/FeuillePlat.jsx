@@ -16,19 +16,20 @@ import Texte from '../ui/Texte'
  * Création d'un plat (`plat` absent) ou sa fiche : nom, lien Jow, parts habituelles ;
  * la fiche règle aussi les parts au congélateur, avec leur ancienneté, et propose
  * d'archiver ou de supprimer le plat. Coller un partage Jow remplit le lien, et le nom
- * s'il est vide. Remontée à chaque ouverture (clé du parent).
+ * s'il est vide. Remontée à chaque ouverture (clé du parent) ; `reprise` : saisie d'un
+ * envoi qui a échoué, remise à la réouverture avec son `alerte`.
  */
 const FeuillePlat = ({
-  ouverte, plat, nomInitial = '', plats, lots, aujourdhui, onFermer, onEnregistrer, onArchiver, onSupprimer,
+  ouverte, plat, nomInitial = '', reprise = null, alerte, plats, lots, aujourdhui, onFermer, onEnregistrer, onArchiver, onSupprimer,
 }) => {
   const stock = plat ? lots.filter((l) => l.dish_id === plat.id).reduce((s, l) => s + l.portions, 0) : 0
-  const [saisie, setSaisie] = useState(() => ({
+  const [saisie, setSaisie] = useState(() => reprise ?? {
     name: plat?.name ?? nomInitial,
     jowUrl: plat?.jow_url ?? '',
     jowRecipeId: plat?.jow_recipe_id ?? null,
     usualPortions: plat?.usual_portions ?? 4,
     congelateur: stock,
-  }))
+  })
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
 
   // Un partage Jow (collé ou tapé) : lien et identifiant de la recette, nom s'il manque.
@@ -63,6 +64,7 @@ const FeuillePlat = ({
       onFermer={onFermer}
       libelleAria={plat ? plat.name : 'Nouveau plat'}
       lignes={lignes}
+      alerte={alerte}
       fermerLibelle="Annuler"
     >
       {!plat && <Texte variant="titre-barre" component="h2" sx={titreFeuille}>Nouveau plat</Texte>}

@@ -278,7 +278,11 @@ const RenfoPlayer = ({ session, bands, beeps, position, onSession, onFermer, onV
     }
   }
 
-  const fiche = useFicheExercice({ session, bands, modifiable, sansRemplacer: true, onSession: recevoirSession })
+  // Un exercice chronométré reparti entre-temps n'est pas couvert par la feuille rouverte.
+  const fiche = useFicheExercice({
+    session, bands, modifiable, sansRemplacer: true, onSession: recevoirSession,
+    occupe: Boolean(feuille) || fin || (travail && auto && !enPause),
+  })
 
   // Exercice chronométré en cours : le chrono se met en pause à l'ouverture de la
   // fiche et y reste à la fermeture. Pendant une pause, le décompte continue.

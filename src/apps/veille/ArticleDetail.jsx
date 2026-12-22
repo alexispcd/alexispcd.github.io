@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { useParams, useLocation } from 'react-router-dom'
 import FicheView from './FicheView'
 import supabase from '../../lib/supabase'
+import { modifierArticle } from '../../lib/rss'
+import { estIntrouvable, texteErreur } from '../../lib/reseau'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import BarreAttente from '../../ui/BarreAttente'
 import Boite from '../../ui/Boite'
@@ -12,6 +15,7 @@ import Page from '../../ui/Page'
 import Pastille from '../../ui/Pastille'
 import Texte from '../../ui/Texte'
 import { Etincelles, Etoile, LienExterne } from '../../ui/Icones'
+import { useMessage } from '../../ui/useMessage'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
 import { space } from '../../styles/tokens'
@@ -24,9 +28,12 @@ const formatDate = (iso) => {
 const ArticleDetail = () => {
   const { articleId } = useParams()
   const { state } = useLocation()
+  const { afficher } = useMessage()
 
   const [article, setArticle] = useState(state?.article ?? null)
   const [loading, setLoading] = useState(!state?.article)
+  const [echec, setEchec] = useState(false)
+  const [essai, setEssai] = useState(0)
   const [summarizing, setSummarizing] = useState(false)
   const attente = useFinAttente(loading)
   const attenteResume = useFinAttente(summarizing)
@@ -42,19 +49,26 @@ const ArticleDetail = () => {
       .single()
       .then(({ data, error }) => {
         if (!error) setArticle(data)
+        else if (!estIntrouvable(error)) {
+          console.error('watch_items error:', error)
+          setEchec(true)
+        }
         setLoading(false)
       })
-  }, [articleId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [articleId, essai]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleToggleFavorite = async () => {
     const newVal = !article.is_favorite
     setArticle(prev => ({ ...prev, is_favorite: newVal }))
-    await supabase.from('watch_items').update({ is_favorite: newVal }).eq('id', article.id)
+    try {
+      await modifierArticle(article.id, { is_favorite: newVal })
+    } catch (err) {
+      setArticle(prev => ({ ...prev, is_favorite: !newVal }))
+      afficher(texteErreur(err, "Le favori n'a pas pu être enregistré. Réessaie."))
+    }
   }
 
-  const handleUpdateNote = async (note) => {
-    await supabase.from('watch_items').update({ note }).eq('id', article.id)
-  }
+  const handleUpdateNote = (note) => modifierArticle(article.id, { note })
 
   const handleSetSummary = ({ summary, key_points, tags }) => {
     setArticle(prev => ({
@@ -91,6 +105,15 @@ const ArticleDetail = () => {
       <Boite sx={{ height: '100%', pt: HAUT_BARRE }}>
         <BarreAttente place="page" duree={DUREES.chargementPage} {...attente} />
       </Boite>
+    )
+  }
+
+  if (echec) {
+    return (
+      <PageEchecChargement
+        titre="Impossible de charger l'article"
+        onReessayer={() => { setEchec(false); setLoading(true); setEssai((n) => n + 1) }}
+      />
     )
   }
 

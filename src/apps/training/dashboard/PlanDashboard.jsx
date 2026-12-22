@@ -8,6 +8,7 @@ import { useAppCtx } from '../../../lib/context'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
 import BarreAttente from '../../../ui/BarreAttente'
 import { useAction } from '../../../ui/useAction'
+import { useRouvrir } from '../../../ui/useRouvrir'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { DUREES } from '../../../lib/durees'
 import Page from '../../../ui/Page'
@@ -93,7 +94,9 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   const [sautCible, setSautCible] = useState(null)
   const [sautOuvert, setSautOuvert] = useState(false)
   const [tempsOuvert, setTempsOuvert] = useState(false)
+  const [tempsRepris, setTempsRepris] = useState(null) // { secondes, alerte } après un envoi échoué
   const [suppressionOuverte, setSuppressionOuverte] = useState(false)
+  const rouvrir = useRouvrir(tempsOuvert || suppressionOuverte)
   const [genTimedOut, setGenTimedOut] = useState(false)
   // Relance d'une génération ou d'une régénération : repart le délai de 6 min.
   const [relanceGen, setRelanceGen] = useState(0)
@@ -253,7 +256,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
       })
     }
     if (readOnly) {
-      if (courseCourue(plan, todayISO())) actions.push({ label: 'Saisir mon temps', onClick: () => setTempsOuvert(true) })
+      if (courseCourue(plan, todayISO())) actions.push({ label: 'Saisir mon temps', onClick: () => { setTempsRepris(null); setTempsOuvert(true) } })
       actions.push({ label: 'Supprimer le plan', onClick: () => setSuppressionOuverte(true) })
     }
     actions.push({ label: 'Historique des séances', onClick: () => navigate('/historique', { direction: 'forward', state: { retour: ici } }) })
@@ -344,10 +347,16 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
   // ── Handlers plan ─────────────────────────────────────────────────────────────
   // Saisir mon temps (plan passé) : écrit race_time_sec, puis bandeau relu.
   const doTemps = async (secondes) => {
-    const { ok } = await enregistrementTemps.lancer(async () => {
+    const { ok, message } = await enregistrementTemps.lancer(async () => {
       await enregistrerTemps(planId, secondes)
       return reloadPlan()
     })
+    if (!ok) {
+      rouvrir(() => {
+        setTempsRepris({ secondes, alerte: message })
+        setTempsOuvert(true)
+      })
+    }
     return ok
   }
 
@@ -506,6 +515,7 @@ const PlanDashboard = ({ planInitial, onPlanQuitte }) => {
       <FeuilleTemps
         ouverte={tempsOuvert}
         plan={readOnly ? plan : null}
+        reprise={tempsRepris}
         onFermer={() => setTempsOuvert(false)}
         onEnregistrer={(secondes) => { setTempsOuvert(false); doTemps(secondes) }}
       />

@@ -29,10 +29,16 @@ export const lireCollecte = async () => {
   }
 }
 
-/** Collecte tout de suite : écoutes récentes, likes et titres à compléter. */
+/**
+ * Collecte tout de suite : écoutes récentes, likes et titres à compléter. Un échec
+ * raconté par la fonction (« La connexion à Spotify a expiré. ») lève une erreur
+ * `lisible` : son message est écrit pour l'écran, contrairement aux autres.
+ */
 export const synchroniser = async () => {
   const r = await callFunction(FONCTION, { action: 'synchroniser' })
-  if (r?.etat === 'erreur') throw new Error(r.erreur || 'La collecte n\'a pas abouti.')
+  if (r?.etat === 'erreur') {
+    throw Object.assign(new Error(r.erreur || 'La collecte n\'a pas abouti.'), { lisible: true })
+  }
   return r
 }
 

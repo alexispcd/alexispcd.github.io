@@ -94,7 +94,7 @@ const PlaylistMois = () => {
   const mois = moisDepuisAdresse(params.mois) ?? `${aujourdhui.slice(0, 7)}-01`
   const [reglages, setReglages] = useState(reglagesGardes)
   const [retires, setRetires] = useState({})
-  const [etat, setEtat] = useState({ status: 'loading', essai: 0, donnees: null, mois: null })
+  const [etat, setEtat] = useState({ status: 'loading', essai: 0, donnees: null, mois: null, moisEchec: null })
   const attente = useFinAttente(etat.status === 'loading')
   const lecture = useRef(0)
   const creation = useAction({
@@ -104,7 +104,8 @@ const PlaylistMois = () => {
   })
 
   // Candidats du mois : barre au premier chargement, puis l'ancien mois reste
-  // affiché, estompé, jusqu'à la réponse ; seule la dernière demande compte.
+  // affiché, estompé, jusqu'à la réponse ; seule la dernière demande compte. Un mois en
+  // échec (moisEchec) montre sa carte « Réessayer » à la place de l'ancien.
   useEffect(() => {
     const numero = ++lecture.current
     let annule = false
@@ -113,11 +114,11 @@ const PlaylistMois = () => {
         if (annule || numero !== lecture.current) return
         const donnees = lireCandidats(brut)
         if (!donnees) console.error('[meloflow] candidats illisibles')
-        setEtat((e) => (donnees ? { ...e, status: 'ready', donnees, mois } : { ...e, status: 'error' }))
+        setEtat((e) => (donnees ? { ...e, status: 'ready', donnees, mois, moisEchec: null } : { ...e, status: 'error', moisEchec: mois }))
       },
       (err) => {
         console.error('[meloflow] candidats :', err)
-        if (!annule && numero === lecture.current) setEtat((e) => ({ ...e, status: 'error' }))
+        if (!annule && numero === lecture.current) setEtat((e) => ({ ...e, status: 'error', moisEchec: mois }))
       },
     )
     return () => { annule = true }
@@ -180,11 +181,26 @@ const PlaylistMois = () => {
     )
   }
 
-  if (etat.status === 'error' && !donnees) {
+  const { avant, apres } = donnees ? bornesMois(mois, aujourdhui, donnees) : {}
+  const enLecture = etat.mois !== mois
+  const choixMois = (
+    <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <BoutonIcone label="Mois précédent" disabled={!avant} onClick={() => allerAuMois(moisVoisin(mois, -1))} sx={{ opacity: avant ? 1 : 0.25 }}>
+        <ChevronRetour />
+      </BoutonIcone>
+      <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode({ type: 'mois', debut: mois })}</Texte>
+      <BoutonIcone label="Mois suivant" disabled={!apres} onClick={() => allerAuMois(moisVoisin(mois, 1))} sx={{ opacity: apres ? 1 : 0.25 }}>
+        <ChevronDroit />
+      </BoutonIcone>
+    </Boite>
+  )
+
+  if (etat.status === 'error' && (!donnees || (enLecture && etat.moisEchec === mois))) {
     return (
       <>
         <EnTete titre="Playlist du mois" onBack={retour} />
         <Page>
+          {donnees && choixMois}
           <CarteSysteme
             titre="Ce mois n'a pas pu être lu"
             phrase="Vérifie ta connexion, puis réessaie."
@@ -196,8 +212,6 @@ const PlaylistMois = () => {
     )
   }
 
-  const { avant, apres } = bornesMois(mois, aujourdhui, donnees)
-  const enLecture = etat.mois !== mois
   const existante = !enLecture ? donnees.playlist : null
   const vide = !enLecture && titres.length === 0
   const raison = vide ? 'Aucune écoute ni aucun like ce mois-là.' : undefined
@@ -214,15 +228,7 @@ const PlaylistMois = () => {
           )}
         </BarreBas>
       )}>
-        <Boite sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <BoutonIcone label="Mois précédent" disabled={!avant} onClick={() => allerAuMois(moisVoisin(mois, -1))} sx={{ opacity: avant ? 1 : 0.25 }}>
-            <ChevronRetour />
-          </BoutonIcone>
-          <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>{libellePeriode({ type: 'mois', debut: mois })}</Texte>
-          <BoutonIcone label="Mois suivant" disabled={!apres} onClick={() => allerAuMois(moisVoisin(mois, 1))} sx={{ opacity: apres ? 1 : 0.25 }}>
-            <ChevronDroit />
-          </BoutonIcone>
-        </Boite>
+        {choixMois}
 
         <ControleSegmente options={MODES} valeur={reglages.mode} onChange={(mode) => changerReglages({ mode })} label="Sélection" />
         <Texte variant="secondaire" sx={{ color: 'muted', px: space[4] }}>{PHRASE_MODE[reglages.mode]}</Texte>

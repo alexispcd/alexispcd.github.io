@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
+import { revenir } from '../../lib/retour'
 import { HAUT_BARRE } from '../../components/AppHeader'
 import { cards } from './data'
 import { buildSession, grade } from './leitner'
@@ -118,7 +119,7 @@ const ReviewSession = () => {
 
   const retour = (
     <BarreBas>
-      <Bouton variante="ink" onClick={() => navigate('/revisions', { direction: 'back' })} sx={{ flex: '1 1 0' }}>
+      <Bouton variante="ink" onClick={() => revenir(navigate, location, '/revisions')} sx={{ flex: '1 1 0' }}>
         Retour aux révisions
       </Bouton>
     </BarreBas>

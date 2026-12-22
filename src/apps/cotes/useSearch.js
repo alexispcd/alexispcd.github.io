@@ -23,26 +23,24 @@ const fetchWays = async (lat, lon, radius, signal) => {
   return data.elements || []
 }
 
+// Altitude de chaque point. Un lot sans réponse lève : la recherche dit qu'elle n'a pas
+// abouti, au lieu de compter 0 m et d'annoncer « Aucune côte trouvée ».
 const fetchElevations = async (points, signal) => {
   const BATCH = 500
   const results = []
   for (let i = 0; i < points.length; i += BATCH) {
     const batch = points.slice(i, i + BATCH)
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    try {
-      const res = await fetch('https://elevation.racemap.com/api/v1/elevations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(batch.map(p => [p.lat, p.lon])),
-        signal,
-      })
-      const data = await res.json()
-      if (Array.isArray(data)) results.push(...data.map(e => e ?? 0))
-      else results.push(...batch.map(() => 0))
-    } catch (e) {
-      if (e.name === 'AbortError') throw e
-      results.push(...batch.map(() => 0))
-    }
+    const res = await fetch('https://elevation.racemap.com/api/v1/elevations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(batch.map(p => [p.lat, p.lon])),
+      signal,
+    })
+    if (!res.ok) throw new Error(`Altitudes : réponse ${res.status}`)
+    const data = await res.json()
+    if (!Array.isArray(data) || data.length !== batch.length) throw new Error('Altitudes : réponse inattendue')
+    results.push(...data.map(e => e ?? 0))
   }
   return results
 }

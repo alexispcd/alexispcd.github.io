@@ -59,7 +59,7 @@ const OngletReglages = () => {
   const miseAJour = useAction({
     attente: 'Mise à jour depuis Spotify',
     duree: DUREES.synchroMeloflow,
-    echec: (err) => err?.message || 'La mise à jour n\'a pas abouti. Réessaie.',
+    echec: (err) => (err?.lisible && err.message) || 'La mise à jour n\'a pas abouti. Réessaie.',
   })
   const occupe = deconnexion.enCours || miseAJour.enCours
 

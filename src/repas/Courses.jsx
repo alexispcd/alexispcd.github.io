@@ -3,6 +3,7 @@ import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
 import { Liste, Plus } from '../ui/Icones'
 import { useMessage } from '../ui/useMessage'
+import { useRouvrir } from '../ui/useRouvrir'
 import { texteErreur } from '../lib/reseau'
 import { SPACE_BAS, space } from '../styles/tokens'
 import Onglet from './Onglet'
@@ -32,6 +33,8 @@ const Courses = () => {
   const [ouverte, setOuverte] = useState(false)
   // Article modifié par la feuille, null pour un ajout.
   const [cible, setCible] = useState(null)
+  // { valeurs, alerte } de la feuille à remettre après un envoi échoué.
+  const [reprise, setReprise] = useState(null)
   // Ligne ouverte par un balayage, et lignes en train de s'effacer.
   const [balaye, setBalaye] = useState(null)
   const [sortants, setSortants] = useState([])
@@ -39,12 +42,19 @@ const Courses = () => {
 
   const groupes = parRayon(rayons, articles)
   const coches = articles.filter((a) => a.checked).length
-  const essayer = (promesse, phrase) => promesse.catch((e) => afficher(texteErreur(e, phrase)))
+  const rouvrir = useRouvrir(ouverte)
+  // auRefus(texte) : après le message, quand l'envoi a échoué.
+  const essayer = (promesse, phrase, auRefus) => promesse.catch((e) => {
+    const texte = texteErreur(e, phrase)
+    afficher(texte)
+    auRefus?.(texte)
+  })
   const basBouton = `calc(${bas == null ? SPACE_BAS : `${bas}px`} + ${HAUTEUR_BARRE + 12}px)`
 
-  const ouvrir = (article = null) => {
+  const ouvrir = (article = null, aRemettre = null) => {
     setBalaye(null)
     setCible(article)
+    setReprise(aRemettre)
     setFeuille((n) => n + 1)
     setOuverte(true)
   }
@@ -111,9 +121,19 @@ const Courses = () => {
           rayons={[...rayons].sort((a, b) => a.position - b.position)}
           connus={connus}
           article={cible}
-          onEnregistrer={(valeurs) => essayer(modifierArticle(cible.id, valeurs), "L'article n'a pas pu être modifié. Réessaie.")}
+          reprise={reprise?.valeurs}
+          alerte={reprise?.alerte}
+          onEnregistrer={(valeurs) => essayer(
+            modifierArticle(cible.id, valeurs),
+            "L'article n'a pas pu être modifié. Réessaie.",
+            (alerte) => rouvrir(() => ouvrir(cible, { valeurs, alerte })),
+          )}
           onSupprimer={() => essayer(supprimerArticle(cible.id), "L'article n'a pas pu être supprimé. Réessaie.")}
-          onAjouter={(article) => essayer(ajouterArticle(article), "L'article n'a pas pu être ajouté. Réessaie.")}
+          onAjouter={(valeurs) => essayer(
+            ajouterArticle(valeurs),
+            "L'article n'a pas pu être ajouté. Réessaie.",
+            (alerte) => rouvrir(() => ouvrir(null, { valeurs, alerte })),
+          )}
           onFermer={() => setOuverte(false)}
         />
       )}

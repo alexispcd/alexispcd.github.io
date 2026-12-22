@@ -51,9 +51,24 @@ export const fetchRssFeeds = async () => {
 
 export const PAGE_SIZE = 20
 
+// Écritures d'articles en cours (lu, favori, note envoyée en quittant la page) : la
+// liste les attend avant de se lire, 3 s au plus, pour ne pas montrer l'état d'avant.
+let ecritures = Promise.resolve()
+
+/** Modifie un article (`champs`) ; lève l'erreur de Supabase. */
+export const modifierArticle = (id, champs) => {
+  const envoi = supabase.from('watch_items').update(champs).eq('id', id)
+    .then(({ error }) => { if (error) throw error })
+  ecritures = Promise.allSettled([ecritures, envoi])
+  return envoi
+}
+
+const ecrituresFinies = () => Promise.race([ecritures, new Promise((r) => { setTimeout(r, 3000) })])
+
 // Charge une page d'articles, filtres appliqués au niveau requête (thème text[] + non-lus).
 // Retourne { articles, hasMore }. On demande limit+1 pour savoir s'il reste une page.
 export const loadArticles = async ({ theme = 'Tous', unreadOnly = false, offset = 0, limit = PAGE_SIZE } = {}) => {
+  await ecrituresFinies()
   let query = supabase
     .from('watch_items')
     .select('*')

@@ -37,10 +37,11 @@ const bandeSx = (couleur, choisie) => ({
  * « Durée » par pas de 5 s, puis les élastiques du compte si l'exercice en utilise un.
  * Ligne « Enregistrer » (ou `libelle`), second bloc « Annuler ».
  * - slug, valeur ({ quantite, kg }) et onChange : réglage tenu par le parent.
+ * - alerte : pourquoi la feuille s'est rouverte après un envoi échoué.
  * - onEnregistrer : appelé seul (la ligne ne ferme pas la feuille d'elle-même).
  * - onAnnuler : « Annuler » et le voile, retour à la fiche.
  */
-const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle = 'Enregistrer', onEnregistrer, onAnnuler }) => {
+const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle = 'Enregistrer', alerte, onEnregistrer, onAnnuler }) => {
   const ex = slug ? EXERCISE_INDEX[slug] : null
   const duree = ex?.mode === 'duration'
   const avecBande = Boolean(ex?.equipment.includes('band')) && bands.length > 0
@@ -52,6 +53,7 @@ const AjusterExercice = ({ ouverte, slug, valeur, onChange, bands = [], libelle 
       libelleAria={ex ? `Ajuster ${ex.name}` : 'Ajuster'}
       fermerLibelle="Annuler"
       lignes={[{ libelle, onClick: onEnregistrer, sansFermer: true }]}
+      alerte={alerte}
     >
       {ex && valeur && (
         <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[14], p: space[16], textAlign: 'left' }}>

@@ -57,12 +57,13 @@ const ChampVidable = ({ id, type, valeur, onChange, retirer, aide }) => (
 /**
  * Feuille « Modifier la tâche », ouverte depuis la feuille d'actions d'une tâche.
  * Remontée à chaque ouverture (clé posée par l'accueil) : la saisie repart de la tâche.
- * - onEnregistrer(champs) : seulement les champs changés ; rien de changé, la feuille
- *   se ferme sans appel.
+ * - reprise : { saisie, alerte } d'un envoi qui a échoué, remis à la réouverture.
+ * - onEnregistrer(champs, saisie) : seulement les champs changés ; rien de changé, la
+ *   feuille se ferme sans appel. La saisie entière sert à rouvrir après un échec.
  */
-const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
+const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistrer }) => {
   const [origine] = useState(() => (tache ? saisieDe(tache) : null))
-  const [saisie, setSaisie] = useState(origine)
+  const [saisie, setSaisie] = useState(reprise?.saisie ?? origine)
   if (!tache || !saisie) return null
 
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
@@ -71,7 +72,7 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
   const enregistrer = () => {
     const champs = changements(origine, saisie)
     onFermer()
-    if (Object.keys(champs).length > 0) onEnregistrer(champs)
+    if (Object.keys(champs).length > 0) onEnregistrer(champs, saisie)
   }
 
   return (
@@ -80,6 +81,7 @@ const FeuilleModifier = ({ ouverte, tache, onFermer, onEnregistrer }) => {
       ouverte={ouverte}
       onFermer={onFermer}
       libelleAria="Modifier la tâche"
+      alerte={reprise?.alerte}
       lignes={[{ libelle: 'Enregistrer', onClick: enregistrer, disabled: Boolean(raison), sansFermer: true }]}
       fermerLibelle="Annuler"
     >

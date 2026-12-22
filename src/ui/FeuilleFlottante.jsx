@@ -48,6 +48,8 @@ const ligne = {
  *   son contenu est court ; le premier bloc défile.
  * - douce : mouvement doux de motion.js (320 ms à l'ouverture, 260 ms à la fermeture,
  *   COURBE_DOUCE), pour Tâches ; sinon la courbe et les durées du Design System.
+ * - alerte : pourquoi la feuille s'est rouverte (envoi échoué, useRouvrir), en bloc ink
+ *   au-dessus d'elle, comme un Message : le vrai Message passe sous le voile.
  * Le premier bloc défile s'il dépasse l'écran, le second reste visible. Aucune
  * couleur, même pour une action qui défait : sa place en dernier suffit.
  */
@@ -60,6 +62,7 @@ const FeuilleFlottante = ({
   libelleAria,
   ancree = false,
   douce = false,
+  alerte,
   children,
 }) => {
   const reduire = useReduireAnimations()
@@ -106,6 +109,11 @@ const FeuilleFlottante = ({
           outline: 'none',
         }}
       >
+        {alerte && (
+          <Boite role="alert" sx={{ ...bloc, bgcolor: 'ink', color: 'on-ink', flexShrink: 0, py: space[14], px: space[16] }}>
+            <Texte variant="corps-fort">{alerte}</Texte>
+          </Boite>
+        )}
         <Boite sx={{ ...bloc, flex: ancree ? '1 1 auto' : '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
           {titre && (
             <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', py: space[14], px: space[16] }}>

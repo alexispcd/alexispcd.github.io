@@ -166,7 +166,7 @@ const Genres = ({ stats }) => {
         </Boite>
       ))}
       <Texte variant="legende" sx={{ color: 'muted' }}>
-        {`Part de ton temps d'écoute où le genre apparaît, d'après l'artiste principal de chaque titre (Spotify, MusicBrainz). ${vue.classee} % de ton écoute est classée.`}
+        {`Part de ton temps d'écoute où le genre apparaît, d'après le classement de chaque titre. ${vue.classee} % de ton écoute est classée.`}
       </Texte>
     </Carte>
   )

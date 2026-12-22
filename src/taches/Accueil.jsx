@@ -15,6 +15,7 @@ import { consommerFinChargement } from '../ui/finChargement'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
+import { useRouvrir } from '../ui/useRouvrir'
 import { REBOND, useTirerActualiser } from '../ui/useTirerActualiser'
 import ActualiserBarre from '../ui/ActualiserBarre'
 import { OMBRE_SOULEVEE, TRANSFORM_SOULEVE, animationRetour, soulever, useCapteursGlisser } from '../ui/glisser'
@@ -72,6 +73,9 @@ const Accueil = () => {
   const [feuille, setFeuille] = useState(null)
   const [cible, setCible] = useState(null)
   const [ouvertures, setOuvertures] = useState(0)
+  // { saisie, alerte } : saisie de « Modifier la tâche » à remettre après un envoi échoué.
+  const [reprise, setReprise] = useState(null)
+  const rouvrir = useRouvrir(feuille !== null, DOUX.fermeture)
   const reduire = useReduireAnimations()
 
   const poser = useCallback((taches) => {
@@ -243,9 +247,22 @@ const Accueil = () => {
     setFeuille('actions')
   }
 
-  const enregistrer = async (champs) => {
-    const { ok, valeur } = await modification.lancer(() => modifierTache(cible.id, champs))
-    if (!ok) return
+  const ouvrirModifier = (aRemettre = null) => {
+    setReprise(aRemettre)
+    setOuvertures((n) => n + 1)
+    setFeuille('modifier')
+  }
+
+  const enregistrer = async (champs, saisie) => {
+    const tache = cible
+    const { ok, valeur, message } = await modification.lancer(() => modifierTache(tache.id, champs))
+    if (!ok) {
+      rouvrir(() => {
+        setCible(tache)
+        ouvrirModifier({ saisie, alerte: message })
+      })
+      return
+    }
     if (valeur?.tache) remplacer(valeur.tache)
     relire()
   }
@@ -291,7 +308,7 @@ const Accueil = () => {
   // La tâche de la feuille, à jour si la liste a changé depuis l'ouverture.
   const tacheCible = cible ? (etat.taches.find((t) => t.id === cible.id) ?? cible) : null
   const actionsCible = tacheCible ? [
-    { libelle: 'Modifier la tâche', onClick: () => { setOuvertures((n) => n + 1); setFeuille('modifier') } },
+    { libelle: 'Modifier la tâche', onClick: () => ouvrirModifier() },
     ...(tacheCible.status === 'done' ? [{ libelle: 'Rouvrir la tâche', onClick: () => cocher(tacheCible) }] : []),
     { libelle: 'Supprimer la tâche', onClick: () => setFeuille('supprimer') },
   ] : []
@@ -420,6 +437,7 @@ const Accueil = () => {
         key={ouvertures}
         ouverte={feuille === 'modifier'}
         tache={tacheCible}
+        reprise={reprise}
         onFermer={() => setFeuille(null)}
         onEnregistrer={enregistrer}
       />

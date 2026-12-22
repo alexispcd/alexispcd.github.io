@@ -3,6 +3,7 @@ import Bouton from '../ui/Bouton'
 import Carte from '../ui/Carte'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { useMessage } from '../ui/useMessage'
+import { useRouvrir } from '../ui/useRouvrir'
 import { texteErreur } from '../lib/reseau'
 import { HAUT_BARRE } from '../components/AppHeader'
 import { SPACE_BAS, radius, space } from '../styles/tokens'
@@ -58,6 +59,7 @@ const Menus = () => {
   const [deplacement, setDeplacement] = useState(null)
   // Plat en cours de placement dans la grille : { plat, source, disponibles, alloc }.
   const [placement, setPlacement] = useState(null)
+  const rouvrir = useRouvrir(ouverte || Boolean(deplacement) || Boolean(placement))
   const defile = useRef(false)
 
   const jour = aujourdhui()
@@ -80,7 +82,11 @@ const Menus = () => {
     fermer()
     setTimeout(() => ouvrir(f), DURATION.close)
   }
-  const essayer = (promesse, phrase) => promesse.catch((e) => afficher(texteErreur(e, phrase)))
+  // auRefus : après le message, quand l'envoi a échoué.
+  const essayer = (promesse, phrase, auRefus) => promesse.catch((e) => {
+    afficher(texteErreur(e, phrase))
+    auRefus?.()
+  })
 
   const toucher = (c) => {
     if (deplacement) {
@@ -123,6 +129,7 @@ const Menus = () => {
     essayer(
       placer({ dishId: plat.id, placements: placementsDe(alloc, cles), from: source }),
       "Les parts n'ont pas pu être placées. Réessaie.",
+      () => rouvrir(() => setPlacement(placement)),
     )
   }
 

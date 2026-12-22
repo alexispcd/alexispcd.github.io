@@ -1,13 +1,17 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import ArticleCard from './ArticleCard'
-import { fetchRssFeeds, loadArticles } from '../../lib/rss'
+import CarteSysteme from '../../components/CarteSysteme'
+import { fetchRssFeeds, loadArticles, modifierArticle } from '../../lib/rss'
+import { texteErreur } from '../../lib/reseau'
 import supabase from '../../lib/supabase'
 import { useAppCtx } from '../../lib/context'
 import BarreAttente from '../../ui/BarreAttente'
 import { useFinAttente } from '../../ui/useFinAttente'
 import { DUREES } from '../../lib/durees'
+import { useMessage } from '../../ui/useMessage'
 import Boite from '../../ui/Boite'
+import Bouton from '../../ui/Bouton'
 import Carte from '../../ui/Carte'
 import Page from '../../ui/Page'
 import PastilleACocher from '../../ui/PastilleACocher'
@@ -36,6 +40,7 @@ const UNREAD_KEY = 'veille:unreadOnly'
 const VeillePage = () => {
   const navigate = useAppNavigate()
   const { setHeaderActions, user } = useAppCtx()
+  const { afficher } = useMessage()
 
   const [articles, setArticles] = useState([])
   // Restaure filtre + toggle non-lus AVANT le premier rendu pour éviter le flash
@@ -45,6 +50,9 @@ const VeillePage = () => {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  // Échec de la page 1 (carte à la place de la liste) et d'une page suivante (sous la liste).
+  const [echec, setEchec] = useState(false)
+  const [echecSuite, setEchecSuite] = useState(false)
   const [displayMode, setDisplayMode] = useState('list')
   // La liste s'affiche quand la barre a fini : les effets de scroll attendent `listeEnAttente`.
   const attente = useFinAttente(loading)
@@ -64,6 +72,7 @@ const VeillePage = () => {
   const hasMoreRef = useRef(hasMore)
   const articlesRef = useRef(articles)
   const loadingMoreRef = useRef(false)
+  const lecture = useRef(0) // seule la dernière demande de page 1 compte
 
   useEffect(() => { filterRef.current = filter }, [filter])
   useEffect(() => { unreadRef.current = unreadOnly }, [unreadOnly])
@@ -72,17 +81,22 @@ const VeillePage = () => {
 
   // Charge la page 1 (remplace le tableau) pour un couple (thème, non-lus) donné.
   const applyFirstPage = useCallback(async (theme, unread) => {
+    const numero = ++lecture.current
     setLoading(true)
+    setEchecSuite(false)
     try {
       const { articles: rows, hasMore: more } = await loadArticles({ theme, unreadOnly: unread, offset: 0 })
+      if (numero !== lecture.current) return
+      setEchec(false)
       articlesRef.current = rows
       setArticles(rows)
       hasMoreRef.current = more
       setHasMore(more)
     } catch (err) {
       console.error('loadArticles error:', err)
+      if (numero === lecture.current) setEchec(true)
     } finally {
-      setLoading(false)
+      if (numero === lecture.current) setLoading(false)
     }
   }, [])
 
@@ -91,6 +105,7 @@ const VeillePage = () => {
     if (loadingMoreRef.current || !hasMoreRef.current) return
     loadingMoreRef.current = true
     setLoadingMore(true)
+    setEchecSuite(false)
     try {
       const offset = articlesRef.current.length
       const { articles: rows, hasMore: more } = await loadArticles({
@@ -105,6 +120,7 @@ const VeillePage = () => {
       setHasMore(more)
     } catch (err) {
       console.error('loadArticles (page suivante) error:', err)
+      setEchecSuite(true)
     } finally {
       loadingMoreRef.current = false
       setLoadingMore(false)
@@ -116,7 +132,7 @@ const VeillePage = () => {
     try {
       await fetchRssFeeds()
     } catch (err) {
-      console.error('fetch-rss error:', err)
+      afficher(texteErreur(err, "La synchronisation n'a pas abouti. Réessaie."))
     }
     // Recharge page 1 avec les filtres actifs, remonte en haut
     didRestoreScroll.current = true
@@ -125,7 +141,7 @@ const VeillePage = () => {
     sessionStorage.setItem(SCROLL_KEY, '0')
     await applyFirstPage(filterRef.current, unreadRef.current)
     setSyncing(false)
-  }, [applyFirstPage])
+  }, [applyFirstPage, afficher])
 
   const userId = user?.id
   const toggleDisplayMode = useCallback(async () => {
@@ -179,15 +195,20 @@ const VeillePage = () => {
     pendingRestore.current = saved > 0 ? saved : null
     // Même chargement que applyFirstPage, sans le setLoading(true) initial (loading
     // vaut déjà true au montage) et avec les setState dans les callbacks de promesse.
+    const numero = ++lecture.current
     loadArticles({ theme: filter, unreadOnly, offset: 0 })
       .then(({ articles: rows, hasMore: more }) => {
+        if (numero !== lecture.current) return
         articlesRef.current = rows
         setArticles(rows)
         hasMoreRef.current = more
         setHasMore(more)
       })
-      .catch((err) => console.error('loadArticles error:', err))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        console.error('loadArticles error:', err)
+        if (numero === lecture.current) setEchec(true)
+      })
+      .finally(() => { if (numero === lecture.current) setLoading(false) })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Enregistre les actions du pill centre
@@ -279,10 +300,9 @@ const VeillePage = () => {
 
   const handleSelect = (article) => {
     if (!article.is_read) {
-      supabase
-        .from('watch_items')
-        .update({ is_read: true, read_at: new Date().toISOString() })
-        .eq('id', article.id)
+      // Sans message en cas d'échec : l'article reste simplement non lu.
+      modifierArticle(article.id, { is_read: true, read_at: new Date().toISOString() })
+        .catch((err) => console.error('watch_items (lu) error:', err))
     }
     navigate(`/veille/article/${article.id}`, { state: { article: { ...article, is_read: true } } })
   }
@@ -292,8 +312,14 @@ const VeillePage = () => {
     const article = articlesRef.current.find(a => a.id === id)
     if (!article) return
     const newVal = !article.is_favorite
-    setArticles(prev => prev.map(a => a.id === id ? { ...a, is_favorite: newVal } : a))
-    await supabase.from('watch_items').update({ is_favorite: newVal }).eq('id', id)
+    const poser = (favori) => setArticles(prev => prev.map(a => a.id === id ? { ...a, is_favorite: favori } : a))
+    poser(newVal)
+    try {
+      await modifierArticle(id, { is_favorite: newVal })
+    } catch (err) {
+      poser(!newVal)
+      afficher(texteErreur(err, "Le favori n'a pas pu être enregistré. Réessaie."))
+    }
   }
 
   return (
@@ -322,6 +348,13 @@ const VeillePage = () => {
 
       {listeEnAttente ? (
         <BarreAttente place="section" duree={DUREES.chargementPage} {...attente} />
+      ) : echec ? (
+        <CarteSysteme
+          titre="Impossible de charger les articles"
+          phrase="Les données n'ont pas pu être chargées."
+          bouton="Réessayer"
+          onClick={() => applyFirstPage(filter, unreadOnly)}
+        />
       ) : articles.length === 0 ? (
         <Carte>
           <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center' }}>
@@ -346,6 +379,12 @@ const VeillePage = () => {
             <Boite ref={sentinelRef} sx={{ minHeight: '32px', display: 'flex', alignItems: 'center' }}>
               {attenteSuite.visible && (
                 <BarreAttente place="section" duree={DUREES.chargementPage} {...attenteSuite} sx={{ width: '100%' }} />
+              )}
+              {echecSuite && !attenteSuite.visible && (
+                <Boite sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: space[8] }}>
+                  <Texte variant="secondaire" sx={{ color: 'muted' }}>La suite n&apos;a pas pu être chargée.</Texte>
+                  <Bouton variante="chip" onClick={loadNextPage}>Réessayer</Bouton>
+                </Boite>
               )}
             </Boite>
           )}

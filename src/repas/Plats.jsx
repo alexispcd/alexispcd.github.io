@@ -7,6 +7,7 @@ import FeuilleFlottante from '../ui/FeuilleFlottante'
 import { ChevronBas, Croix, Flocon, Loupe, Plus } from '../ui/Icones'
 import { appuiLigne, focusContour, focusContourInterieur } from '../ui/appui'
 import { useMessage } from '../ui/useMessage'
+import { useRouvrir } from '../ui/useRouvrir'
 import { texteErreur } from '../lib/reseau'
 import { HEADER_HEIGHT } from '../components/AppHeader'
 import { radius, size, space, textStyles } from '../styles/tokens'
@@ -54,26 +55,35 @@ const Plats = () => {
 
   const ouvrir = (f) => {
     setBalaye(null)
-    setFeuille({ ...f, cle: Date.now() })
+    setFeuille((avant) => ({ ...f, cle: (avant?.cle ?? 0) + 1 }))
     setOuverte(true)
   }
   const fermer = () => setOuverte(false)
 
-  const essayer = (promesse, phrase) => promesse.catch((e) => afficher(texteErreur(e, phrase)))
+  const rouvrir = useRouvrir(ouverte)
+
+  // auRefus(texte) : après le message, quand l'envoi a échoué.
+  const essayer = (promesse, phrase, auRefus) => promesse.catch((e) => {
+    const texte = texteErreur(e, phrase)
+    afficher(texte)
+    auRefus?.(texte)
+  })
 
   const enregistrerPlat = (plat) => (saisie) => {
+    const reprendre = (alerte) => rouvrir(() => ouvrir({ type: 'plat', plat, reprise: saisie, alerte }))
     const champs = {
       name: saisie.name, jow_url: saisie.jowUrl || null, jow_recipe_id: saisie.jowUrl ? saisie.jowRecipeId : null,
       usual_portions: saisie.usualPortions,
     }
     if (!plat) {
       setRecherche('')
-      essayer(creerPlat({ ...saisie, jowUrl: champs.jow_url, jowRecipeId: champs.jow_recipe_id }), "Le plat n'a pas pu être créé. Réessaie.")
+      essayer(creerPlat({ ...saisie, jowUrl: champs.jow_url, jowRecipeId: champs.jow_recipe_id }), "Le plat n'a pas pu être créé. Réessaie.", reprendre)
       return
     }
     essayer(
       modifierPlat(plat.id, champs).then(() => corrigerCongelateur(plat.id, saisie.congelateur)),
       "Le plat n'a pas pu être enregistré. Réessaie.",
+      reprendre,
     )
   }
 
@@ -204,6 +214,8 @@ const Plats = () => {
           ouverte={ouverte}
           plat={feuille.plat}
           nomInitial={feuille.nom}
+          reprise={feuille.reprise}
+          alerte={feuille.alerte}
           plats={plats}
           lots={lots}
           aujourdhui={jour}

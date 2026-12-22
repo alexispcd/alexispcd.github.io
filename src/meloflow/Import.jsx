@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../hooks/useAppNavigate'
+import { texteErreur } from '../lib/reseau'
 import { space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
@@ -56,8 +57,8 @@ const Import = () => {
         const r = await importerPaquet(paquets[i])
         ajoutees += typeof r?.ajoutees === 'number' ? r.ajoutees : 0
       } catch (err) {
-        console.error('[meloflow] import :', err)
-        setEtat({ etape: 'echec', paquets, fait: i, ...cumul, ajoutees, message: err?.message })
+        const message = texteErreur(err, 'Un paquet n\'a pas pu être envoyé.')
+        setEtat({ etape: 'echec', paquets, fait: i, ...cumul, ajoutees, message })
         return
       }
     }
@@ -145,7 +146,7 @@ const Import = () => {
             ) : (
               <>
                 <Texte variant="secondaire" sx={{ fontWeight: 600 }}>
-                  {etat.message || 'Un paquet n\'a pas pu être envoyé.'} Reprends là où l'envoi s'est arrêté.
+                  {etat.message} Reprends là où l'envoi s'est arrêté.
                 </Texte>
                 <Bouton
                   pleineLargeur

@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
+import { PLAN_DISPARU, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
 import { HAUT_BARRE } from '../../../components/AppHeader'
 import PageEchecChargement from '../../../components/PageEchecChargement'
 import { DUREES } from '../../../lib/durees'
+import { estIntrouvable } from '../../../lib/reseau'
 import { getStatutSources } from '../../../lib/sources'
 import {
   archivePlan, countUpcomingOnWatch, deletePlan, getPlan, modifierPlan,
@@ -73,6 +75,7 @@ const ModifierPlanPage = () => {
   const location = useLocation()
   const navigate = useAppNavigate()
   const connexion = useConnexionSource()
+  const quitterIntrouvable = useQuitterIntrouvable()
   const raisonId = useId()
   const aujourdhui = todayISO()
   // Dashboard d'où l'on vient (state.retour), /training sinon ; -1 sur un écran ouvert.
@@ -114,10 +117,13 @@ const ModifierPlanPage = () => {
       .then((res) => { if (!annule) surCharge(res) })
       .catch((e) => {
         console.error('[ModifierPlan] chargement :', e)
-        if (!annule) setErreur(true)
+        if (annule) return
+        // Plan supprimé : /training, pas le dashboard d'où l'on vient, qui n'existe plus non plus.
+        if (estIntrouvable(e)) { quitterIntrouvable('/training', PLAN_DISPARU); return }
+        setErreur(true)
       })
     return () => { annule = true }
-  }, [planId, essai])
+  }, [planId, essai, quitterIntrouvable])
 
   const plan = donnees?.plan
   const mods = initial && brouillon ? modificationsDe(initial, brouillon) : {}

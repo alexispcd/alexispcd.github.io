@@ -11,8 +11,8 @@ const texteDe = (source, argument) => (typeof source === 'function' ? source(arg
  * - succes : texte, (valeur) => texte, ou rien (pas de message).
  * - echec : texte ou (erreur) => texte ; un échec réseau dit toujours PAS_DE_CONNEXION.
  * Renvoie { lancer, enCours, barre } : `barre` regroupe les props de BarreAttente
- * ({ phrase, duree, visible, fini, onFin }). lancer(fn) renvoie { ok, valeur } et ne
- * lève jamais ; un second appel pendant le premier est ignoré. Le message part à la
+ * ({ phrase, duree, visible, fini, onFin }). lancer(fn) renvoie { ok, valeur }, ou
+ * { ok: false, message } avec le texte affiché après un échec, et ne lève jamais ; un second appel pendant le premier est ignoré. Le message part à la
  * réponse, sans attendre la fin de la barre.
  */
 export const useAction = ({ attente, duree, succes, echec } = {}) => {
@@ -29,7 +29,7 @@ export const useAction = ({ attente, duree, succes, echec } = {}) => {
     if (occupe.current) return { ok: false }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       afficher(PAS_DE_CONNEXION)
-      return { ok: false }
+      return { ok: false, message: PAS_DE_CONNEXION }
     }
     occupe.current = true
     setEnCours(true)
@@ -43,12 +43,14 @@ export const useAction = ({ attente, duree, succes, echec } = {}) => {
       return { ok: true, valeur }
     } catch (erreur) {
       console.error('[useAction]', erreur)
+      let message
       try {
-        dire(estErreurReseau(erreur) ? PAS_DE_CONNEXION : texteDe(echec, erreur))
+        message = estErreurReseau(erreur) ? PAS_DE_CONNEXION : texteDe(echec, erreur)
+        dire(message)
       } catch (e) {
         console.error('[useAction] message d\'échec :', e)
       }
-      return { ok: false }
+      return { ok: false, message }
     } finally {
       occupe.current = false
       setEnCours(false)

@@ -31,12 +31,17 @@ const Erreur = ({ children }) => (
  * découpé en quittant le champ ou à l'ajout), jusqu'à 3 suggestions déjà achetées,
  * puis le rayon, choisi d'office pour un article déjà acheté. « Ajouter » reste
  * grisé tant que l'article ou le rayon manque, et dit ce qui manque si on le touche.
+ * `reprise` : valeurs d'un envoi qui a échoué ({ nom, quantite, unite, rayonId }),
+ * remises à la réouverture avec son `alerte`.
  */
-const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregistrer, onSupprimer, onFermer }) => {
-  const [nom, setNom] = useState(article?.name ?? '')
-  const [quantite, setQuantite] = useState(article?.quantity == null ? '' : String(article.quantity).replace('.', ','))
-  const [unite, setUnite] = useState(article?.unit ?? 'pce')
-  const [rayon, setRayon] = useState(article?.aisle_id ?? null)
+const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onAjouter, onEnregistrer, onSupprimer, onFermer }) => {
+  const depart = reprise ?? {
+    nom: article?.name ?? '', quantite: article?.quantity, unite: article?.unit, rayonId: article?.aisle_id,
+  }
+  const [nom, setNom] = useState(depart.nom)
+  const [quantite, setQuantite] = useState(depart.quantite == null ? '' : String(depart.quantite).replace('.', ','))
+  const [unite, setUnite] = useState(depart.unite ?? 'pce')
+  const [rayon, setRayon] = useState(depart.rayonId ?? null)
   const titre = article ? 'Modifier l’article' : 'Ajouter un article'
   // Rayon posé d'office (article déjà acheté) : remplacé si le nom change.
   const [auto, setAuto] = useState(false)
@@ -84,7 +89,7 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, onAjouter, onEnregis
   const propositions = suggestions(connus, nom)
 
   return (
-    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler">
+    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler" alerte={alerte}>
       <Texte variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Texte>
       <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
         <Boite sx={{ display: 'flex', gap: '6px' }}>
