@@ -1,14 +1,13 @@
-import { space } from '../styles/tokens'
-import Bouton from '../ui/Bouton'
-import Boite from '../ui/Boite'
-import Texte from '../ui/Texte'
+import CarteSysteme from '../components/CarteSysteme'
 
-/** Échec de lecture des titres, avec « Réessayer ». */
+/** Échec de lecture des titres, avec « Réessayer », comme les autres échecs de chargement. */
 const EchecTitres = ({ onReessayer }) => (
-  <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[4] }}>
-    <Texte variant="secondaire" sx={{ color: 'muted' }}>Tes titres n&apos;ont pas pu être lus.</Texte>
-    <Bouton variante="chip" onClick={onReessayer}>Réessayer</Bouton>
-  </Boite>
+  <CarteSysteme
+    titre="Impossible de charger tes titres"
+    phrase="Les données n'ont pas pu être chargées."
+    bouton="Réessayer"
+    onClick={onReessayer}
+  />
 )
 
 export default EchecTitres

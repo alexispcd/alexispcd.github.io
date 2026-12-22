@@ -14,7 +14,7 @@ import { space } from '../../styles/tokens'
  * (placed), Annuler (searching), Filtres et « Nouvelle recherche » (results).
  * Les filtres s'ouvrent dans une feuille, un curseur par réglage, appliqués tout de suite.
  */
-const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center, params, setParam }) => {
+const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, params, setParam }) => {
   const [filtres, setFiltres] = useState(false)
 
   // Fermeture sur changement de phase (recherche lancée ou remise à zéro), au rendu.
@@ -44,7 +44,7 @@ const BottomBar = ({ phase, onSearch, onCancel, onReset, hasCustomParams, center
         {phase === 'placed' && (
           <>
             {boutonFiltres}
-            <Bouton variante="ink" disabled={!center} onClick={onSearch} sx={{ flex: '2 1 0' }}>Rechercher ici</Bouton>
+            <Bouton variante="ink" onClick={onSearch} sx={{ flex: '2 1 0' }}>Rechercher ici</Bouton>
           </>
         )}
         {phase === 'searching' && (

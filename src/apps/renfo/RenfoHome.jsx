@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { HAUT_BARRE } from '../../components/AppHeader'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import CarteSysteme from '../../components/CarteSysteme'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
@@ -70,14 +71,10 @@ const RenfoHome = () => {
 
   if (chargement.status === 'error') {
     return (
-      <Page>
-        <CarteSysteme
-          titre="Impossible de charger Renfo"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Page>
+      <PageEchecChargement
+        titre="Impossible de charger Renfo"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (chargement.status !== 'ready') return null

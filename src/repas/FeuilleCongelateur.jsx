@@ -29,7 +29,7 @@ const FeuilleCongelateur = ({ ouverte, plats, onFermer, onAjouter }) => {
       ouverte={ouverte}
       onFermer={onFermer}
       libelleAria="Ajouter au congélateur"
-      lignes={[{ libelle: 'Ajouter', disabled: !choisi, onClick: () => onAjouter(choisi.id, portions) }]}
+      lignes={[{ libelle: 'Ajouter', raison: choisi ? null : 'Choisis un plat.', onClick: () => onAjouter(choisi.id, portions) }]}
       fermerLibelle="Annuler"
     >
       <Texte variant="titre-barre" component="h2" sx={titreFeuille}>Ajouter au congélateur</Texte>

@@ -5,9 +5,8 @@ import { radius, space, textStyles } from '../styles/tokens'
 import { DUREES } from '../lib/durees'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
-import Bouton from '../ui/Bouton'
-import BarreBas from '../ui/BarreBas'
-import BarreAttente from '../ui/BarreAttente'
+import BarreEnvoi from '../ui/BarreEnvoi'
+import GardeChangements from '../ui/GardeChangements'
 import Compteur from '../ui/Compteur'
 import ControleSegmente from '../ui/ControleSegmente'
 import { useAction } from '../ui/useAction'
@@ -15,6 +14,7 @@ import EnTete from './EnTete'
 import { aujourdhuiLocal, libelleRecurrence } from './jours'
 import { creerRecurrence } from './donnees'
 import Champ from '../ui/Champ'
+import ManqueChamp from '../ui/ManqueChamp'
 import Texte from '../ui/Texte'
 
 const champ = {
@@ -42,9 +42,13 @@ const Etiquette = ({ children, htmlFor }) => (
 const RecurrencePage = () => {
   const navigate = useAppNavigate()
   const location = useLocation()
-  const [saisie, setSaisie] = useState(() => ({
+  const [origine] = useState(() => ({
     title: '', points: 1, unite: 'month', nombre: 1, debut: aujourdhuiLocal(),
   }))
+  const [saisie, setSaisie] = useState(origine)
+  // Envoi lancé : la garde se lève avant le retour.
+  const [parti, setParti] = useState(false)
+  const change = Object.keys(origine).some((c) => saisie[c] !== origine[c])
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
   const retour = () => (location.key === 'default' ? navigate('/reglages', { replace: true, direction: 'back' }) : navigate(-1))
 
@@ -61,7 +65,7 @@ const RecurrencePage = () => {
     : !saisie.debut || saisie.debut < aujourdhui ? "Choisis une date à partir d'aujourd'hui." : null
 
   const envoyer = async () => {
-    if (raison) return
+    setParti(true)
     const { ok } = await envoi.lancer(() => creerRecurrence({
       title: saisie.title.trim(),
       points: saisie.points,
@@ -70,22 +74,23 @@ const RecurrencePage = () => {
       next_on: saisie.debut,
     }))
     if (ok) retour()
+    else setParti(false)
   }
 
   const bas = (
-    <BarreBas phrase={raison ?? undefined}>
-      {envoi.barre.visible ? (
-        <BarreAttente place="barre" {...envoi.barre} sx={{ flex: 1 }} />
-      ) : (
-        <>
-          <Bouton variante="chip" onClick={retour} sx={{ flex: 1 }}>Annuler</Bouton>
-          <Bouton onClick={envoyer} disabled={Boolean(raison)} raisonDansBarre sx={{ flex: 2 }}>Ajouter</Bouton>
-        </>
-      )}
-    </BarreBas>
+    <BarreEnvoi
+      raison={raison}
+      champ={saisie.title.trim() ? 'recurrence-debut' : 'recurrence-titre'}
+      attente={envoi.barre}
+      secondaire={{ libelle: 'Annuler', onClick: retour }}
+      onEnvoyer={envoyer}
+    >
+      Ajouter
+    </BarreEnvoi>
   )
 
   return (
+    <>
     <Page bas={bas} sx={{ pointerEvents: envoi.enCours ? 'none' : 'auto' }}>
       <EnTete titre="Tâche récurrente" onBack={retour} />
       <Carte sx={{ gap: space[8] }}>
@@ -98,6 +103,7 @@ const RecurrencePage = () => {
           autoFocus
           sx={champ}
         />
+        <ManqueChamp champ="recurrence-titre" />
       </Carte>
 
       <Carte sx={{ gap: space[8] }}>
@@ -124,6 +130,7 @@ const RecurrencePage = () => {
           onChange={(e) => changer({ debut: e.target.value })}
           sx={champ}
         />
+        <ManqueChamp champ="recurrence-debut" />
         <Texte variant="secondaire" sx={{ color: 'muted' }}>
           Chaque fois, la tâche est créée avec cette date pour échéance.
         </Texte>
@@ -134,6 +141,8 @@ const RecurrencePage = () => {
         <ControleSegmente label="Effort" options={EFFORTS} valeur={saisie.points} onChange={(points) => changer({ points })} />
       </Carte>
     </Page>
+    <GardeChangements actif={change && !parti} titre="Ta tâche récurrente n'est pas enregistrée." />
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
 import { useAppCtx } from '../../../lib/context'
@@ -8,15 +8,13 @@ import { getStatutSources } from '../../../lib/sources'
 import { generatePlan, getCurrentPlan } from '../../../lib/training'
 import { deposerPlan } from '../../../lib/passage'
 import Page from '../../../ui/Page'
-import BarreAttente from '../../../ui/BarreAttente'
-import BarreBas from '../../../ui/BarreBas'
+import BarreEnvoi from '../../../ui/BarreEnvoi'
 import BarreProgression from '../../../ui/BarreProgression'
-import Bouton from '../../../ui/Bouton'
 import GardeChangements from '../../../ui/GardeChangements'
 import { useFinAttente } from '../../../ui/useFinAttente'
 import { useMessage } from '../../../ui/useMessage'
 import {
-  ETAPE, ETAPES, buildPayload, courseVide, emptyDraft, garderPourConnexion, lireBrouillonGarde,
+  ETAPE, ETAPES, buildPayload, champDeRaison, courseVide, emptyDraft, garderPourConnexion, lireBrouillonGarde,
   oublierBrouillonGarde, raisonCourse, sourceParDefaut, stepRaison, versCourse,
 } from './draft'
 import { EtapeDate, EtapeDebut, EtapeDistance, EtapeNom } from './etapes/EtapesCourse'
@@ -57,7 +55,6 @@ const PlanWizard = () => {
   const { setHeaderActions } = useAppCtx()
   const { afficher } = useMessage()
   const connexion = useConnexionSource()
-  const raisonId = useId()
 
   // Retour d'une connexion : brouillon et étape repris une fois, puis oubliés.
   const [repris] = useState(lireBrouillonGarde)
@@ -124,7 +121,6 @@ const PlanWizard = () => {
   }
 
   const continuer = () => {
-    if (raison) return
     if (enAjout) {
       patch({ previousRaces: [...draft.previousRaces, versCourse(course)] })
       setCourse(null)
@@ -156,37 +152,16 @@ const PlanWizard = () => {
   const libellePrincipal = enAjout ? 'Ajouter' : estRecap ? 'Générer mon plan' : 'Continuer'
 
   const barre = (
-    <BarreBas phrase={attenteGeneration.visible ? null : raison} phraseId={raisonId}>
-      {attenteGeneration.visible
-        ? (
-          <BarreAttente
-            place="barre"
-            phrase="Lancement de la génération"
-            duree={DUREES.actionCourte}
-            {...attenteGeneration}
-            sx={{ flex: 1, minWidth: 0 }}
-          />
-        )
-        : (
-          <>
-            {(step > 0 || enAjout) && (
-              <Bouton variante="chip" onClick={retour} sx={{ flex: 1, minWidth: 0 }}>
-                {enAjout ? 'Annuler' : 'Retour'}
-              </Bouton>
-            )}
-            <Bouton
-              variante="ink"
-              onClick={continuer}
-              disabled={Boolean(raison)}
-              raisonDansBarre
-              aria-describedby={raison ? raisonId : undefined}
-              sx={{ flex: 2, minWidth: 0 }}
-            >
-              {libellePrincipal}
-            </Bouton>
-          </>
-        )}
-    </BarreBas>
+    <BarreEnvoi
+      raison={raison}
+      champ={champDeRaison(raison)}
+      cle={`${step}-${enAjout}`}
+      attente={{ phrase: 'Lancement de la génération', duree: DUREES.actionCourte, ...attenteGeneration }}
+      secondaire={step > 0 || enAjout ? { libelle: enAjout ? 'Annuler' : 'Retour', onClick: retour } : null}
+      onEnvoyer={continuer}
+    >
+      {libellePrincipal}
+    </BarreEnvoi>
   )
 
   return (

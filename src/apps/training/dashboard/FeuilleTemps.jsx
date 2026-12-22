@@ -61,7 +61,7 @@ const FeuilleTemps = ({ ouverte, plan, reprise = null, onFermer, onEnregistrer }
       fermerLibelle="Annuler"
       lignes={[{
         libelle: 'Enregistrer',
-        disabled: etat.recherche || !(etat.secondes > 0),
+        raison: etat.recherche ? 'Recherche de ta course en cours.' : etat.secondes > 0 ? null : 'Indique ton temps.',
         onClick: () => onEnregistrer(etat.secondes),
       }]}
     >

@@ -39,8 +39,8 @@ const Onglet = ({ titre, actions, pret = true, children }) => {
     <Page sx={{ pb: espace }} refZone={brancherPosition}>
       {etat.status === 'error' ? (
         <CarteSysteme
-          titre="Ta connexion Spotify n'a pas pu être lue"
-          phrase="Vérifie ta connexion, puis réessaie."
+          titre="Impossible de charger ta connexion Spotify"
+          phrase="Les données n'ont pas pu être chargées."
           bouton="Réessayer"
           onClick={charger}
         />

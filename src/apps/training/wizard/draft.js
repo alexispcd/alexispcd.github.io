@@ -269,6 +269,18 @@ export const raisonCourse = (c) => {
   return null
 }
 
+// Champ à remplir pour une raison (id posé par l'étape), quand il y en a un à l'écran.
+const CHAMPS = {
+  'Indique le nom de ta course.': 'etape-nom',
+  'Indique la distance de ta course.': 'etape-distance',
+  'Indique un dénivelé en mètres, ou laisse vide.': 'etape-denivele',
+  'Indique ta VMA, entre 10 et 25 km/h.': 'etape-vma',
+  'Écris ton allure seuil en m:ss, ou laisse vide.': 'etape-seuil',
+  'Indique le nom de la course.': 'course-nom',
+  'Indique sa distance.': 'course-distance',
+}
+export const champDeRaison = (raison) => CHAMPS[raison]
+
 /** Course saisie → entrée de previous_races ({ name, distance_m, date, time_sec }). */
 export const versCourse = (c) => ({
   name: c.name.trim(),

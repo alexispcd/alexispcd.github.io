@@ -7,8 +7,8 @@ import { DUREES } from '../lib/durees'
 import { radius, space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
-import Bouton from '../ui/Bouton'
-import BarreBas from '../ui/BarreBas'
+import BarreEnvoi from '../ui/BarreEnvoi'
+import GardeChangements from '../ui/GardeChangements'
 import BarreAttente from '../ui/BarreAttente'
 import Curseur from '../ui/Curseur'
 import { useAction } from '../ui/useAction'
@@ -59,6 +59,8 @@ const FicheTitrePage = ({ id }) => {
   const { reserve, attente, echec, relire } = useReserve((r) => [r.find((t) => t.id === id)?.image])
   const titre = useMemo(() => reserve?.find((t) => t.id === id) ?? null, [reserve, id])
   const [valeurs, setValeurs] = useState(null)
+  // Envoi lancé : la garde se lève avant le retour.
+  const [parti, setParti] = useState(false)
   const courantes = valeurs ?? depart(titre)
   const enregistrement = useAction({
     attente: 'Enregistrement',
@@ -96,8 +98,9 @@ const FicheTitrePage = ({ id }) => {
   const bloque = raison(courantes)
 
   const enregistrer = async (v) => {
+    setParti(true)
     const { ok } = await enregistrement.lancer(() => modifierTitre(id, v))
-    if (!ok) return
+    if (!ok) { setParti(false); return }
     majClasse(id, {
       ...v,
       confiance: titre.classe?.confiance ?? null,
@@ -110,13 +113,13 @@ const FicheTitrePage = ({ id }) => {
 
   const valider = aVerifier(titre) && !change
   const bas = change || valider ? (
-    <BarreBas phrase={change ? bloque ?? undefined : undefined}>
-      {enregistrement.enCours ? <BarreAttente place="barre" {...enregistrement.barre} /> : change ? (
-        <Bouton pleineLargeur disabled={Boolean(bloque)} raisonDansBarre onClick={() => enregistrer(courantes)}>Enregistrer</Bouton>
-      ) : (
-        <Bouton pleineLargeur onClick={() => enregistrer(depart(titre))}>Valider</Bouton>
-      )}
-    </BarreBas>
+    <BarreEnvoi
+      raison={change ? bloque : null}
+      attente={enregistrement.barre}
+      onEnvoyer={() => enregistrer(change ? courantes : depart(titre))}
+    >
+      {change ? 'Enregistrer' : 'Valider'}
+    </BarreEnvoi>
   ) : null
 
   return (
@@ -164,6 +167,7 @@ const FicheTitrePage = ({ id }) => {
           <ChoixCriteres titre="Genres" options={GENRES} choisis={courantes.genres} max={BORNES.genres[1]} onChange={(genres) => setValeurs({ ...courantes, genres })} />
         </Carte>
       </Page>
+      <GardeChangements actif={change && !parti} />
     </>
   )
 }

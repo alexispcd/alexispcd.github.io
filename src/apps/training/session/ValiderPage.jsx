@@ -6,7 +6,7 @@ import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useConnexionSource } from '../../../hooks/useConnexionSource'
 import { HAUT_BARRE } from '../../../components/AppHeader'
-import CarteSysteme from '../../../components/CarteSysteme'
+import PageEchecChargement from '../../../components/PageEchecChargement'
 import BarreAttente from '../../../ui/BarreAttente'
 import FeuilleDate from '../../../ui/FeuilleDate'
 import PageRessenti from '../../../ui/PageRessenti'
@@ -19,7 +19,6 @@ import { PAS_DE_CONNEXION, estErreurReseau, estIntrouvable } from '../../../lib/
 import { emptyFeedback, toFeedbackPayload } from '../../../lib/feedback'
 import { completeSession, corosMatch, getSession } from '../../../lib/training'
 import { cles, deposer, reprendre } from '../../../lib/passage'
-import { space } from '../../../styles/tokens'
 import {
   cleanText, todayISO, ZONE_DAYS, joursCreneau, fenetreRecherche, plageRecherche, jourSeanceParDefaut,
 } from '../constants'
@@ -27,7 +26,6 @@ import {
   apresRecherche, selectionVide, toucherActivite, toucherSans, activitesAEnvoyer,
 } from './selectionActivites'
 import BlocActivite from './BlocActivite'
-import GrandTitre from '../../../ui/GrandTitre'
 import Boite from '../../../ui/Boite'
 
 const VALIDABLE = ['planned', 'adapted']
@@ -152,15 +150,10 @@ const ValiderPage = () => {
   }
   if (chargement.status === 'error') {
     return (
-      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
-        <GrandTitre sx={{ mb: space[12] }} />
-        <CarteSysteme
-          titre="Impossible de charger la séance"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Boite>
+      <PageEchecChargement
+        titre="Impossible de charger la séance"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (chargement.status !== 'ready') return null
@@ -229,8 +222,7 @@ const ValiderPage = () => {
         onChange={setRessenti}
         onValider={valider}
         action={action}
-        boutonsDesactives={etat === 'recherche'}
-        phraseBarre="Recherche de tes activités en cours."
+        raison={etat === 'recherche' ? 'Recherche de tes activités en cours.' : null}
       />
 
       <FeuilleDate

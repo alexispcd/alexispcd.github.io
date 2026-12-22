@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import ZoneDefilement from '../../../ui/ZoneDefilement'
 import { HAUT_BARRE } from '../../../components/AppHeader'
+import PageEchecChargement from '../../../components/PageEchecChargement'
 import GrandTitre from '../../../ui/GrandTitre'
-import CarteSysteme from '../../../components/CarteSysteme'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { useAppCtx } from '../../../lib/context'
@@ -201,15 +201,10 @@ const SessionPage = () => {
   }
   if (chargement.status === 'error') {
     return (
-      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
-        <GrandTitre sx={{ mb: space[12] }} />
-        <CarteSysteme
-          titre="Impossible de charger la séance"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Boite>
+      <PageEchecChargement
+        titre="Impossible de charger la séance"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (!session) return null

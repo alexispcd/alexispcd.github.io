@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { PLAN_DISPARU, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -14,6 +14,7 @@ import {
 import { space } from '../../../styles/tokens'
 import BarreAttente from '../../../ui/BarreAttente'
 import BarreBas from '../../../ui/BarreBas'
+import BarreEnvoi from '../../../ui/BarreEnvoi'
 import Bouton from '../../../ui/Bouton'
 import Carte from '../../../ui/Carte'
 import FeuilleFlottante from '../../../ui/FeuilleFlottante'
@@ -26,7 +27,7 @@ import { getSource, nomSource } from '../../../../supabase/functions/_shared/sou
 import { dateCourseMin } from '../../../../supabase/functions/_shared/training/modification.ts'
 import LogoSource from '../../compte/LogoSource'
 import { todayISO } from '../constants'
-import { ETAPE, donneForme, stepRaison } from '../wizard/draft'
+import { ETAPE, champDeRaison, donneForme, stepRaison } from '../wizard/draft'
 import { EtapeDate, EtapeDistance, EtapeNom } from '../wizard/etapes/EtapesCourse'
 import EtapeForme from '../wizard/etapes/EtapeForme'
 import EtapeObjectif from '../wizard/etapes/EtapeObjectif'
@@ -76,7 +77,6 @@ const ModifierPlanPage = () => {
   const navigate = useAppNavigate()
   const connexion = useConnexionSource()
   const quitterIntrouvable = useQuitterIntrouvable()
-  const raisonId = useId()
   const aujourdhui = todayISO()
   // Dashboard d'où l'on vient (state.retour), /training sinon ; -1 sur un écran ouvert.
   const retourDashboard = typeof location.state?.retour === 'string' ? location.state.retour : '/training'
@@ -193,7 +193,6 @@ const ModifierPlanPage = () => {
   })()
 
   const validerEtape = () => {
-    if (raisonEtape) return
     setBrouillon((b) => fusionner(b, edition, etape))
     fermerEtape()
   }
@@ -287,19 +286,14 @@ const ModifierPlanPage = () => {
       <Page
         key={etape}
         bas={(
-          <BarreBas phrase={raisonEtape} phraseId={raisonId}>
-            <Bouton variante="chip" onClick={fermerEtape} sx={{ flex: 1, minWidth: 0 }}>Annuler</Bouton>
-            <Bouton
-              variante="ink"
-              onClick={validerEtape}
-              disabled={Boolean(raisonEtape)}
-              raisonDansBarre
-              aria-describedby={raisonEtape ? raisonId : undefined}
-              sx={{ flex: 2, minWidth: 0 }}
-            >
-              Enregistrer
-            </Bouton>
-          </BarreBas>
+          <BarreEnvoi
+            raison={raisonEtape}
+            champ={champDeRaison(raisonEtape)}
+            secondaire={{ libelle: 'Annuler', onClick: fermerEtape }}
+            onEnvoyer={validerEtape}
+          >
+            Enregistrer
+          </BarreEnvoi>
         )}
       >
         <Etape

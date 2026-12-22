@@ -171,8 +171,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
                 <Bouton
                   pleineLargeur
                   onClick={handleSendCode}
-                  disabled={!email.trim()}
-                  raison="Saisis ton e-mail."
+                  raison={email.trim() ? null : 'Saisis ton e-mail.'}
                 >
                   Recevoir le code
                 </Bouton>
@@ -187,8 +186,7 @@ const AuthGate = ({ children, chargement = <FullScreenLoader /> }) => {
                 <Bouton
                   pleineLargeur
                   onClick={handleVerifyCode}
-                  disabled={code.length !== 8}
-                  raison="Saisis les 8 chiffres du code."
+                  raison={code.length === 8 ? null : 'Saisis les 8 chiffres du code.'}
                 >
                   Se connecter
                 </Bouton>

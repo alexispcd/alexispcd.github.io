@@ -5,6 +5,8 @@ import { ChevronDroit, Coche } from './Icones'
 import Boite from './Boite'
 import Appuyable from './Appuyable'
 import Champ from './Champ'
+import ManqueChamp from './ManqueChamp'
+import { useManqueChamp } from './useManque'
 import Texte from './Texte'
 
 // Valeur à droite : 16 px semi-gras tabulaire (16 évite le zoom d'iOS à l'entrée
@@ -48,17 +50,21 @@ const champ = {
   '& input::placeholder': { color: 'var(--muted)', opacity: 1, fontWeight: 400 },
 }
 
-const Libelle = ({ libelle, sousLigne, avant, fort, double }) => (
-  <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-    <Texte variant={fort || double ? 'corps-fort' : 'corps'} component="span">{libelle}</Texte>
-    {sousLigne && (
-      <Texte variant={double ? 'secondaire' : 'legende'} component="span" sx={{ color: 'muted' }}>{sousLigne}</Texte>
-    )}
-    {avant != null && (
-      <Texte variant="legende" component="span" sx={{ color: 'muted' }}>{`avant ${avant}`}</Texte>
-    )}
-  </Boite>
-)
+const Libelle = ({ libelle, sousLigne, avant, fort, double, champ }) => {
+  const manque = useManqueChamp(champ)
+  return (
+    <Boite sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+      <Texte variant={fort || double ? 'corps-fort' : 'corps'} component="span">{libelle}</Texte>
+      {sousLigne && sousLigne !== manque && (
+        <Texte variant={double ? 'secondaire' : 'legende'} component="span" sx={{ color: 'muted' }}>{sousLigne}</Texte>
+      )}
+      {avant != null && (
+        <Texte variant="legende" component="span" sx={{ color: 'muted' }}>{`avant ${avant}`}</Texte>
+      )}
+      <ManqueChamp champ={champ} />
+    </Boite>
+  )
+}
 
 const Chevron = () => (
   <Boite component="span" sx={{ display: 'flex', color: 'muted', flexShrink: 0 }}><ChevronDroit taille={16} /></Boite>
@@ -109,6 +115,7 @@ const CaseRonde = ({ coche }) => (
  *   (52 px, `role="checkbox"`).
  * - type 'grande' : grande saisie d'un écran de l'assistant, `etiquette` au-dessus
  *   et champ en 26 px gras.
+ * - inputProps.id : avec lui, ce qui manque s'écrit sous le libellé (useManque).
  * - avant : ancienne valeur d'une valeur changée, en legende sous le libellé.
  * - gauche, droite : emplacements libres (logo d'une source, pastille d'état ou de
  *   bande) ; `droite` remplace la valeur d'une ligne à choisir.
@@ -134,7 +141,7 @@ const LigneSaisie = ({
     return (
       <Boite component="label" data-ligne="" sx={{ ...ligne(size.ligne), cursor: 'text', ...sx }} {...rest}>
         {gauche}
-        <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} />
+        <Libelle libelle={libelle} sousLigne={sousLigne} avant={avant} fort={libelleFort} champ={inputProps?.id} />
         <Champ
           value={valeur ?? ''}
           onChange={(e) => onChange?.(e.target.value)}
@@ -166,6 +173,7 @@ const LigneSaisie = ({
             '& input::placeholder': { color: 'var(--muted)', opacity: 1 },
           }}
         />
+        <ManqueChamp champ={inputProps?.id} />
       </Boite>
     )
   }

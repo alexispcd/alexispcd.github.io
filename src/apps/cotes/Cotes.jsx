@@ -210,7 +210,6 @@ const Cotes = () => {
       {/* ── BOTTOM BAR ── */}
       <BottomBar
         phase={phase}
-        center={center}
         onSearch={handleSearch}
         onCancel={cancel}
         onReset={handleReset}

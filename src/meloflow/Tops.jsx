@@ -59,8 +59,8 @@ const Tops = () => {
       <Page>
         {etat.status === 'error' ? (
           <CarteSysteme
-            titre="Ce classement n'a pas pu être lu"
-            phrase="Vérifie ta connexion, puis réessaie."
+            titre="Impossible de charger ce classement"
+            phrase="Les données n'ont pas pu être chargées."
             bouton="Réessayer"
             onClick={() => setEtat((e) => ({ status: 'loading', essai: e.essai + 1 }))}
           />

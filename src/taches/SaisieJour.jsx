@@ -5,6 +5,7 @@ import BoutonIcone from '../ui/BoutonIcone'
 import BarreAttente from '../ui/BarreAttente'
 import { Envoyer, Epingle } from '../ui/Icones'
 import { useAction } from '../ui/useAction'
+import { useMessage } from '../ui/useMessage'
 import { ajouterTache } from './donnees'
 import Boite from '../ui/Boite'
 import Champ from '../ui/Champ'
@@ -22,6 +23,7 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
   const [texte, setTexte] = useState('')
   const [fixe, setFixe] = useState(false)
   const [actif, setActif] = useState(false)
+  const { afficher } = useMessage()
   const ajout = useAction({
     duree: DUREE_AJOUT,
     succes: (reponse) => reponse?.message ?? null,
@@ -30,7 +32,11 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
   const vide = texte.trim() === ''
 
   const envoyer = async () => {
-    if (vide || ajout.enCours) return
+    if (ajout.enCours) return
+    if (vide) {
+      afficher("Écris d'abord la tâche.")
+      return
+    }
     const { ok } = await ajout.lancer(() => ajouterTache({ texte: texte.trim(), jour, fixe }))
     if (ok) {
       setTexte('')
@@ -92,14 +98,12 @@ const SaisieJour = ({ jour, nomJour, premiere, onAjoutee }) => {
             label="Envoyer"
             onMouseDown={(e) => e.preventDefault()}
             onClick={envoyer}
-            disabled={vide || ajout.enCours}
+            disabled={ajout.enCours}
           >
             <Boite component="span" sx={{
               width: '32px', height: '32px', borderRadius: radius.pill,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              bgcolor: vide ? 'chip' : 'ink', color: vide ? 'muted' : 'on-ink',
-              transition: transition(['background-color', 'color'], DURATION.fade),
-              '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+              bgcolor: 'ink', color: 'on-ink',
             }}>
               <Envoyer taille={18} />
             </Boite>

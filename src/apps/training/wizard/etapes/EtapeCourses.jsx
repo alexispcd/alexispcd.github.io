@@ -36,7 +36,7 @@ const AjoutCourse = ({ course, setCourse }) => {
           valeur={course.name}
           onChange={(name) => changer({ name })}
           placeholder="10 km de Vannes"
-          inputProps={{ maxLength: 60, autoCapitalize: 'sentences' }}
+          inputProps={{ id: 'course-nom', maxLength: 60, autoCapitalize: 'sentences' }}
         />
         <LigneSaisie
           type="nombre"
@@ -44,6 +44,7 @@ const AjoutCourse = ({ course, setCourse }) => {
           valeur={course.distanceKm}
           onChange={(distanceKm) => changer({ distanceKm })}
           placeholder="km"
+          inputProps={{ id: 'course-distance' }}
         />
         <LigneSaisie
           libelle="Date"

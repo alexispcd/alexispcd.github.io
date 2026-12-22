@@ -204,14 +204,8 @@ const Menus = () => {
         <Boite sx={{ position: 'fixed', zIndex: 1100, left: cote, right: cote, bottom: basBouton, display: 'flex', gap: space[8] }}>
           <Bouton
             niveau="page"
-            disabled={placees === 0}
-            raison="Place au moins une part."
-            raisonDansBarre
-            onClick={enregistrerPlacement}
-            sx={{
-              flex: 1, boxShadow: OMBRE,
-              '&.est-desactive': { bgcolor: 'surface', color: 'muted', boxShadow: `${OMBRE}, inset 0 0 0 1px var(--line)` },
-            }}
+            onClick={() => (placees === 0 ? afficher('Place au moins une part.') : enregistrerPlacement())}
+            sx={{ flex: 1, boxShadow: OMBRE }}
           >
             Enregistrer
           </Bouton>

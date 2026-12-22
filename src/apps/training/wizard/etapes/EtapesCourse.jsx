@@ -29,7 +29,7 @@ export const EtapeNom = ({ draft, patch }) => (
         valeur={draft.name}
         onChange={(name) => patch({ name })}
         placeholder="Auray Vannes"
-        inputProps={{ maxLength: 60, autoCapitalize: 'sentences', enterKeyHint: 'next' }}
+        inputProps={{ id: 'etape-nom', maxLength: 60, autoCapitalize: 'sentences', enterKeyHint: 'next' }}
       />
     </Carte>
   </>
@@ -101,6 +101,7 @@ export const EtapeDistance = ({ draft, patch }) => (
           valeur={draft.distanceAutreKm}
           onChange={(distanceAutreKm) => patch({ distanceAutreKm })}
           placeholder="km"
+          inputProps={{ id: 'etape-distance' }}
         />
       )}
       <LigneSaisie
@@ -110,7 +111,7 @@ export const EtapeDistance = ({ draft, patch }) => (
         valeur={draft.elevationM}
         onChange={(elevationM) => patch({ elevationM })}
         placeholder="m"
-        inputProps={{ inputMode: 'numeric' }}
+        inputProps={{ id: 'etape-denivele', inputMode: 'numeric' }}
       />
     </Carte>
   </>

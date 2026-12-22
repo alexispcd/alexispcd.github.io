@@ -7,7 +7,7 @@ import { useAppCtx } from '../../../lib/context'
 import { texteErreur, estIntrouvable } from '../../../lib/reseau'
 import { DUREES } from '../../../lib/durees'
 import { HAUT_BARRE } from '../../../components/AppHeader'
-import CarteSysteme from '../../../components/CarteSysteme'
+import PageEchecChargement from '../../../components/PageEchecChargement'
 import { border, radius, space, textStyles } from '../../../styles/tokens'
 import { DURATION, transition } from '../../../styles/motion'
 import BarreAttente from '../../../ui/BarreAttente'
@@ -247,14 +247,10 @@ const SessionPage = () => {
   }
   if (chargement.status === 'error') {
     return (
-      <Page>
-        <CarteSysteme
-          titre="Impossible de charger la séance"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Page>
+      <PageEchecChargement
+        titre="Impossible de charger la séance"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (!session) return null

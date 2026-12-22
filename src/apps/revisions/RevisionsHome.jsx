@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { HAUT_BARRE } from '../../components/AppHeader'
-import CarteSysteme from '../../components/CarteSysteme'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import { cards } from './data'
 import { EMPTY_FILTERS, addDays, buildSession, matchesFilters, todayKey } from './leitner'
 import FeuilleFiltres from './FeuilleFiltres'
@@ -9,9 +9,8 @@ import { nombreFiltres } from './filtres'
 import StatsPanel from './StatsPanel'
 import useProgress from './useProgress'
 import BarreAttente from '../../ui/BarreAttente'
-import BarreBas from '../../ui/BarreBas'
+import BarreEnvoi from '../../ui/BarreEnvoi'
 import Boite from '../../ui/Boite'
-import Bouton from '../../ui/Bouton'
 import Carte from '../../ui/Carte'
 import Page from '../../ui/Page'
 import Texte from '../../ui/Texte'
@@ -101,27 +100,22 @@ const RevisionsHome = () => {
 
   if (error) {
     return (
-      <Page>
-        <CarteSysteme
-          titre="Impossible de charger tes révisions"
-          phrase="Ta progression n'a pas pu être chargée."
-          bouton="Réessayer"
-          onClick={reload}
-        />
-      </Page>
+      <PageEchecChargement
+        titre="Impossible de charger tes révisions"
+        onReessayer={reload}
+      />
     )
   }
 
   const nFiltres = nombreFiltres(filters)
   const barre = (
-    <BarreBas phrase={total === 0 ? 'Aucune carte à réviser.' : undefined}>
-      <Bouton variante="chip" onClick={() => setFiltresOuverts(true)} sx={{ flex: '1 1 0' }}>
-        {nFiltres > 0 ? `Filtres (${nFiltres})` : 'Filtres'}
-      </Bouton>
-      <Bouton variante="ink" disabled={total === 0} raisonDansBarre onClick={start} sx={{ flex: '2 1 0' }}>
-        Démarrer
-      </Bouton>
-    </BarreBas>
+    <BarreEnvoi
+      raison={total === 0 ? 'Aucune carte à réviser.' : null}
+      secondaire={{ libelle: nFiltres > 0 ? `Filtres (${nFiltres})` : 'Filtres', onClick: () => setFiltresOuverts(true) }}
+      onEnvoyer={start}
+    >
+      Démarrer
+    </BarreEnvoi>
   )
 
   return (

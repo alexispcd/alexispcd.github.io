@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { revenir } from '../../lib/retour'
 import { HAUT_BARRE } from '../../components/AppHeader'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import { cards } from './data'
 import { buildSession, grade } from './leitner'
 import FlashCard from './FlashCard'
@@ -37,7 +38,7 @@ const ReviewSession = () => {
   const location = useLocation()
   const filters = location.state?.filters ?? null
 
-  const { rows, snapshot, loading, error, save } = useProgress()
+  const { rows, snapshot, loading, error, reload, save } = useProgress()
 
   const [phase, setPhase] = useState('main')
   const [index, setIndex] = useState(0)
@@ -125,15 +126,15 @@ const ReviewSession = () => {
     </BarreBas>
   )
 
-  if (error || writeError) {
+  if (error) return <PageEchecChargement titre="Impossible de charger tes révisions" onReessayer={reload} />
+
+  if (writeError) {
     return (
       <Page bas={retour}>
         <Carte sx={{ gap: space[4] }}>
           <Texte variant="titre-barre" sx={{ fontWeight: 700 }}>Session arrêtée</Texte>
           <Texte variant="secondaire" sx={{ color: 'muted' }}>
-            {writeError
-              ? `${writeError} Les réponses déjà enregistrées sont gardées, les autres cartes reviendront.`
-              : 'Ta progression n\'a pas pu être chargée.'}
+            {`${writeError} Les réponses déjà enregistrées sont gardées, les autres cartes reviendront.`}
           </Texte>
         </Carte>
       </Page>

@@ -106,7 +106,7 @@ const OngletReglages = () => {
                     <Texte variant="corps-fort">Dernière mise à jour</Texte>
                     {resume && <Texte variant="secondaire" sx={{ color: 'muted' }}>{resume.maj}</Texte>}
                   </Boite>
-                  <Bouton petit onClick={mettreAJour} disabled={occupe} raisonDansBarre>Mettre à jour</Bouton>
+                  <Bouton petit onClick={mettreAJour} disabled={occupe}>Mettre à jour</Bouton>
                 </Carte>
                 {resume?.erreur && (
                   <Texte variant="secondaire" sx={{ fontWeight: 600, px: space[4] }}>

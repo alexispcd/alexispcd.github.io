@@ -12,7 +12,7 @@ import Texte from './Texte'
  * - titre, sousTitre (facultatif).
  * - mois, onMois, valeur, min, max, creneau, aujourdhui, onChoisir : props du Calendrier
  *   (le consommateur tient le mois et la valeur).
- * - ligne : { libelle, onClick }, la ligne qui confirme (« Envoyer le ven 30 oct », « Valider »).
+ * - ligne : { libelle, onClick, raison }, la ligne qui confirme (« Envoyer le ven 30 oct », « Valider »).
  * - legendes : textes en legende muted sous la grille, écrits par le consommateur.
  * Les props restent celles du consommateur pendant la descente : il garde ses valeurs
  * après la fermeture pour que la feuille ne se vide pas en partant.

@@ -130,6 +130,7 @@ const EtapeForme = ({ draft, patch, connectees, apresConnexion, connexion, onCon
             valeur={draft.vmaKmh}
             onChange={(vmaKmh) => patch({ vmaKmh })}
             placeholder="km/h"
+            inputProps={{ id: 'etape-vma' }}
           />
           <LigneSaisie
             type="texte"
@@ -138,7 +139,7 @@ const EtapeForme = ({ draft, patch, connectees, apresConnexion, connexion, onCon
             valeur={draft.thresholdPace}
             onChange={(thresholdPace) => patch({ thresholdPace })}
             placeholder="m:ss /km"
-            inputProps={{ inputMode: 'numeric' }}
+            inputProps={{ id: 'etape-seuil', inputMode: 'numeric' }}
           />
           <LigneSaisie
             type="nombre"

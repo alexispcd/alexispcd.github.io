@@ -4,11 +4,13 @@ import Apparition from '../ui/Apparition'
 import BoutonIcone from '../ui/BoutonIcone'
 import ControleSegmente from '../ui/ControleSegmente'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
+import { useGardeFeuille } from '../ui/useGardeFeuille'
 import { Croix } from '../ui/Icones'
 import { PRIORITES, aujourdhuiLocal } from './jours'
 import { changements, raisonEdition, saisieDe } from './edition'
 import Boite from '../ui/Boite'
 import Champ from '../ui/Champ'
+import ManqueChamp from '../ui/ManqueChamp'
 import Texte from '../ui/Texte'
 
 const EFFORTS = [
@@ -58,12 +60,16 @@ const ChampVidable = ({ id, type, valeur, onChange, retirer, aide }) => (
  * Feuille « Modifier la tâche », ouverte depuis la feuille d'actions d'une tâche.
  * Remontée à chaque ouverture (clé posée par l'accueil) : la saisie repart de la tâche.
  * - reprise : { saisie, alerte } d'un envoi qui a échoué, remis à la réouverture.
+ * - Fermée avec un changement, elle demande confirmation (useGardeFeuille).
  * - onEnregistrer(champs, saisie) : seulement les champs changés ; rien de changé, la
  *   feuille se ferme sans appel. La saisie entière sert à rouvrir après un échec.
  */
 const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistrer }) => {
   const [origine] = useState(() => (tache ? saisieDe(tache) : null))
   const [saisie, setSaisie] = useState(reprise?.saisie ?? origine)
+  const garde = useGardeFeuille({
+    ouverte, onFermer, douce: true, change: Boolean(origine && saisie) && Object.keys(changements(origine, saisie)).length > 0,
+  })
   if (!tache || !saisie) return null
 
   const changer = (champs) => setSaisie((s) => ({ ...s, ...champs }))
@@ -76,13 +82,13 @@ const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistr
   }
 
   return (
+    <>
     <FeuilleFlottante
       douce
-      ouverte={ouverte}
-      onFermer={onFermer}
+      {...garde.feuille}
       libelleAria="Modifier la tâche"
       alerte={reprise?.alerte}
-      lignes={[{ libelle: 'Enregistrer', onClick: enregistrer, disabled: Boolean(raison), sansFermer: true }]}
+      lignes={[{ libelle: 'Enregistrer', onClick: enregistrer, raison, champ: saisie.title.trim() ? 'tache-jour' : 'tache-titre', sansFermer: true }]}
       fermerLibelle="Annuler"
     >
       <Texte variant="titre-barre" component="h2" sx={{ textAlign: 'center', py: space[14], px: space[16] }}>
@@ -99,6 +105,7 @@ const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistr
           maxRows={4}
           sx={champ}
         />
+        <ManqueChamp champ="tache-titre" />
       </Bloc>
 
       <Bloc>
@@ -113,12 +120,14 @@ const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistr
         <Boite>
           <Apparition ouvert={saisie.mode === 'fixe'}>
             <Champ
+              id="tache-jour"
               type="date"
               value={saisie.jour}
               onChange={(e) => changer({ jour: e.target.value })}
               inputProps={{ min: aujourdhuiLocal(), 'aria-label': 'Jour fixe' }}
               sx={champ}
             />
+            <ManqueChamp champ="tache-jour" sx={{ pt: space[8] }} />
           </Apparition>
           <Apparition ouvert={saisie.mode !== 'fixe'}>
             <Texte variant="secondaire" sx={{ color: 'muted' }}>Le planning choisit le jour selon la place.</Texte>
@@ -173,12 +182,9 @@ const FeuilleModifier = ({ ouverte, tache, reprise = null, onFermer, onEnregistr
         />
       </Bloc>
 
-      <Apparition ouvert={Boolean(raison)}>
-        <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center', px: space[16], pb: space[12] }}>
-          {raison}
-        </Texte>
-      </Apparition>
     </FeuilleFlottante>
+    {garde.confirmation}
+    </>
   )
 }
 

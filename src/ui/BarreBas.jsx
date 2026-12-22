@@ -22,8 +22,8 @@ const HAUTEUR_DEDANS = `${HAUTEUR_BARRE - 2 * MARGE_BARRE}px`
  * body (portail). Sticky, elle suivait le rebond d'iOS en fin de défilement et
  * remontait au milieu de l'écran ; fixe et hors de la page, aucun ancêtre transformé
  * ni rebond ne la déplace.
- * - phrase : facultative, dans une pastille floutée centrée au-dessus de la capsule (la
- *   raison d'un bouton désactivé, avec `raisonDansBarre` sur le Bouton).
+ * - phrase : facultative, dans une pastille centrée au-dessus de la capsule, annoncée
+ *   quand elle arrive (ce qui manque pour envoyer, voir BarreEnvoi).
  * - phraseId : id facultatif de la phrase, pour un aria-describedby sur le bouton.
  * - children : les boutons (ou une BarreAttente `barre`), en rangée, écartés de 6 px.
  * Le Message se pose 12 px au-dessus d'elle (useBarreBasMessage).
@@ -64,6 +64,7 @@ const BarreBas = ({ phrase, phraseId, children }) => {
       }}
     >
       {/* La pastille s'ouvre et se referme en hauteur : la capsule ne saute pas. */}
+      <Boite aria-live="polite" sx={{ maxWidth: '100%' }}>
       <Apparition ouvert={Boolean(phrase)} sx={{ pb: space[8], maxWidth: '100%' }}>
         {phrase && (
           <Texte
@@ -82,6 +83,7 @@ const BarreBas = ({ phrase, phraseId, children }) => {
           </Texte>
         )}
       </Apparition>
+      </Boite>
       <Boite
         sx={{
           ...FLOTTANT,

@@ -7,8 +7,7 @@ import { DUREES } from '../lib/durees'
 import { space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
-import Bouton from '../ui/Bouton'
-import BarreBas from '../ui/BarreBas'
+import BarreEnvoi from '../ui/BarreEnvoi'
 import BarreAttente from '../ui/BarreAttente'
 import BoutonIcone from '../ui/BoutonIcone'
 import ControleSegmente from '../ui/ControleSegmente'
@@ -202,8 +201,8 @@ const PlaylistMois = () => {
         <Page>
           {donnees && choixMois}
           <CarteSysteme
-            titre="Ce mois n'a pas pu être lu"
-            phrase="Vérifie ta connexion, puis réessaie."
+            titre="Impossible de charger ce mois"
+            phrase="Les données n'ont pas pu être chargées."
             bouton="Réessayer"
             onClick={() => setEtat((e) => ({ ...e, status: 'loading', essai: e.essai + 1 }))}
           />
@@ -214,19 +213,15 @@ const PlaylistMois = () => {
 
   const existante = !enLecture ? donnees.playlist : null
   const vide = !enLecture && titres.length === 0
-  const raison = vide ? 'Aucune écoute ni aucun like ce mois-là.' : undefined
+  const raison = enLecture ? 'Lecture du mois en cours.' : vide ? 'Aucune écoute ni aucun like ce mois-là.' : null
 
   return (
     <>
       <EnTete titre="Playlist du mois" onBack={retour} />
       <Page bas={(
-        <BarreBas phrase={raison}>
-          {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
-            <Bouton pleineLargeur disabled={vide || enLecture} raisonDansBarre onClick={creer}>
-              {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
-            </Bouton>
-          )}
-        </BarreBas>
+        <BarreEnvoi raison={raison} cle={mois} attente={creation.barre} onEnvoyer={creer}>
+          {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
+        </BarreEnvoi>
       )}>
         {choixMois}
 

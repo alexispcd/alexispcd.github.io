@@ -6,6 +6,7 @@ import { focusContour, sansMouvement } from './appui'
 import Boite from './Boite'
 import Appuyable from './Appuyable'
 import Texte from './Texte'
+import { useManque } from './useManque'
 
 const COULEURS = {
   ink: { bgcolor: 'ink', color: 'on-ink' },
@@ -19,10 +20,11 @@ const COULEURS = {
  * - niveau : 'dedans' (posé dans une carte ou une barre, radius-inner) ou 'page'
  *   (au niveau des cartes, directement sur bg, radius-card).
  * - petit : 44 px au lieu de 52.
- * - disabled exige `raison`, affichée en `secondaire` juste au-dessus (centrée si
- *   le bouton est pleine largeur) : jamais de bouton désactivé sans explication.
- * - raisonDansBarre : la raison est portée par la BarreBas (sa prop `phrase`), le
- *   bouton ne l'affiche pas ; un aria-describedby passé en prop est transmis.
+ * - raison : ce qui manque pour envoyer, ou null. Le bouton garde son aspect et reste
+ *   actif (règle 52) : le toucher montre la raison juste au-dessus (centrée si le bouton
+ *   est pleine largeur), sans appeler onClick. Dans une
+ *   barre du bas, prendre BarreEnvoi ; dans une feuille, `raison` sur la ligne.
+ * - disabled : seulement pendant une autre action en cours, jamais pour une saisie incomplète.
  */
 const Bouton = ({
   variante = 'ink',
@@ -31,16 +33,13 @@ const Bouton = ({
   pleineLargeur = false,
   disabled = false,
   raison,
-  raisonDansBarre = false,
+  onClick,
   children,
   sx,
   ...rest
 }) => {
   const raisonId = useId()
-  if (disabled && !raison && !raisonDansBarre && import.meta.env.DEV) {
-    console.error('[Bouton] bouton désactivé sans `raison`')
-  }
-  const raisonAffichee = disabled && Boolean(raison) && !raisonDansBarre
+  const { phrase, tenter } = useManque(raison)
 
   const couleurs = disabled
     ? { bgcolor: variante === 'texte' ? 'transparent' : 'track', color: 'muted' }
@@ -49,7 +48,8 @@ const Bouton = ({
   const bouton = (
     <Appuyable
       disabled={disabled}
-      aria-describedby={raisonAffichee ? raisonId : undefined}
+      aria-describedby={phrase ? raisonId : undefined}
+      onClick={(e) => tenter(() => onClick?.(e))}
       sx={{
         ...textStyles.bouton,
         height: petit ? size.cible : size.ligne,
@@ -68,14 +68,16 @@ const Bouton = ({
     </Appuyable>
   )
 
-  // Sans raison possible, le bouton seul. Avec une raison, le même arbre que le bouton
-  // soit actif ou non (il garde son focus), et la raison s'ouvre en hauteur au-dessus.
-  if (!raison || raisonDansBarre) return bouton
+  // Sans la prop `raison`, le bouton seul. Avec elle, même null, toujours le même arbre
+  // (le bouton garde son focus), et la raison s'ouvre en hauteur au-dessus.
+  if (raison === undefined) return bouton
   return (
     <Boite sx={{ display: 'flex', flexDirection: 'column', alignItems: pleineLargeur ? 'stretch' : 'flex-start', width: pleineLargeur ? '100%' : 'auto' }}>
-      <Apparition ouvert={raisonAffichee} sx={{ pb: space[8] }}>
-        <Texte id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{raison}</Texte>
-      </Apparition>
+      <Boite aria-live="polite">
+        <Apparition ouvert={Boolean(phrase)} sx={{ pb: space[8] }}>
+          <Texte id={raisonId} variant="secondaire" sx={{ color: 'muted', textAlign: pleineLargeur ? 'center' : undefined }}>{phrase}</Texte>
+        </Apparition>
+      </Boite>
       {bouton}
     </Boite>
   )

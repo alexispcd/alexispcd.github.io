@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { SPACE_BAS, border, radius, size, space, textStyles } from '../styles/tokens'
 import { COURBE_DOUCE, DOUX, DURATION, EASE } from '../styles/motion'
+import Apparition from './Apparition'
+import { useManque } from './useManque'
 import { appuiLigne, focusContourInterieur } from './appui'
 import { useReduireAnimations } from './useReduireAnimations'
 import { HAUTEUR_BARRE_HAUT } from './barreHaut'
@@ -38,6 +40,9 @@ const ligne = {
  *   est un lien ouvert ailleurs (recette Jow), la feuille se ferme. Toucher une ligne appelle
  *   onFermer puis onClick tout de suite, sans attendre la fin de l'animation. Avec
  *   sansFermer, seulement onClick : c'est lui qui ferme la feuille (player Renfo).
+ *   `raison` : ce qui manque pour cette ligne, ou null. Elle reste active : la toucher
+ *   montre la raison au-dessus des lignes, ou sous le champ `champ` (id) qui prend le
+ *   focus, sans rien lancer ni fermer. `disabled` seulement pour une action impossible.
  * Une action réseau lancée par une ligne passe par useAction : la feuille se ferme
  * et la BarreAttente place="carte" se montre en tête de la page.
  * - fermerLibelle : « Fermer » par défaut, « Annuler » ou « Rester » pour une confirmation.
@@ -71,7 +76,14 @@ const FeuilleFlottante = ({
     ? { enter: DOUX.ouverture, exit: DOUX.fermeture }
     : { enter: DURATION.open, exit: DURATION.close }
 
+  // Une seule ligne d'envoi par feuille porte une raison ; oubliée à la fermeture.
+  const { phrase: raison, tenter } = useManque(lignes.find((l) => l.raison)?.raison ?? null, Boolean(ouverte))
+
   const toucher = (l) => {
+    if (l.raison) {
+      tenter(null, l.champ)
+      return
+    }
     if (!l.sansFermer) onFermer?.()
     l.onClick?.()
   }
@@ -121,6 +133,11 @@ const FeuilleFlottante = ({
             </Texte>
           )}
           {children}
+          <Boite aria-live="polite" sx={{ flexShrink: 0 }}>
+            <Apparition ouvert={Boolean(raison)} sx={{ px: space[16], pt: space[4], pb: space[12] }}>
+              <Texte variant="secondaire" sx={{ color: 'muted', textAlign: 'center' }}>{raison}</Texte>
+            </Apparition>
+          </Boite>
           {lignes.map((l, i) => (
             <Appuyable
               key={`${i}-${l.libelle}`}

@@ -13,6 +13,7 @@ import BarreAttente from '../ui/BarreAttente'
 import Compteur from '../ui/Compteur'
 import LigneSaisie from '../ui/LigneSaisie'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
+import GardeChangements from '../ui/GardeChangements'
 import { useAction } from '../ui/useAction'
 import { useFinAttente } from '../ui/useFinAttente'
 import { useMessage } from '../ui/useMessage'
@@ -236,6 +237,7 @@ const ReglagesPage = () => {
         lignes={[{ libelle: 'Créer un jeton', onClick: creerJeton }]}
         fermerLibelle="Annuler"
       />
+      <GardeChangements actif={change} />
     </Page>
   )
 }

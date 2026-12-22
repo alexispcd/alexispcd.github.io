@@ -6,7 +6,8 @@ import { todayISODate } from '../draft'
 
 /**
  * Feuille Date de l'assistant (date de course, date de début, date d'une course passée) :
- * le jour touché est retenu dans la feuille, la ligne « Valider le … » le confirme.
+ * le jour touché est retenu dans la feuille, la ligne « Valider le … » le confirme ; sans
+ * jour choisi, « Valider » le demande.
  * - ouverte, onFermer, titre, sousTitre, min, max.
  * - valeur : date déjà choisie (ISO) ou vide ; la feuille s'ouvre sur son mois.
  * - onValider(date) : la date confirmée.
@@ -37,7 +38,7 @@ const ChoixDate = ({ ouverte, onFermer, titre, sousTitre, valeur, min, max, onVa
       onChoisir={(jour) => setChoix((c) => ({ ...c, jour }))}
       ligne={choix.jour
         ? { libelle: `Valider le ${formatShortDay(choix.jour)}`, onClick: () => onValider(choix.jour) }
-        : { libelle: 'Choisis un jour', disabled: true, onClick: () => {} }}
+        : { libelle: 'Valider', raison: 'Choisis un jour.' }}
     />
   )
 }

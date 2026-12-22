@@ -6,7 +6,7 @@ import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { estIntrouvable } from '../../../lib/reseau'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
 import { HAUT_BARRE } from '../../../components/AppHeader'
-import CarteSysteme from '../../../components/CarteSysteme'
+import PageEchecChargement from '../../../components/PageEchecChargement'
 import BarreAttente from '../../../ui/BarreAttente'
 import PageRessenti from '../../../ui/PageRessenti'
 import { useAction } from '../../../ui/useAction'
@@ -15,9 +15,7 @@ import { DUREES } from '../../../lib/durees'
 import { emptyFeedback, toFeedbackPayload } from '../../../lib/feedback'
 import { completeSession, getBands, getSession } from '../../../lib/renfo'
 import { cles, deposer, reprendre } from '../../../lib/passage'
-import { space } from '../../../styles/tokens'
 import { effacerPosition } from '../player/position'
-import GrandTitre from '../../../ui/GrandTitre'
 import Boite from '../../../ui/Boite'
 
 // Séance déposée par sa page ({ session, bands }), encore à faire : affichée sans
@@ -95,15 +93,10 @@ const ValiderPage = () => {
   }
   if (chargement.status === 'error') {
     return (
-      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
-        <GrandTitre sx={{ mb: space[12] }} />
-        <CarteSysteme
-          titre="Impossible de charger la séance"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Boite>
+      <PageEchecChargement
+        titre="Impossible de charger la séance"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (chargement.status !== 'ready') return null

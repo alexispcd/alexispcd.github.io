@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import ZoneDefilement from '../../ui/ZoneDefilement'
 import { HAUT_BARRE } from '../../components/AppHeader'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import GrandTitre from '../../ui/GrandTitre'
-import CarteSysteme from '../../components/CarteSysteme'
 import { useAppNavigate } from '../../hooks/useAppNavigate'
 import { useAppCtx } from '../../lib/context'
 import { DUREES } from '../../lib/durees'
@@ -175,15 +175,10 @@ const HistoriquePage = () => {
 
   if (chargement.status === 'error') {
     return (
-      <Boite sx={haut}>
-        <GrandTitre sx={{ mb: space[12] }} />
-        <CarteSysteme
-          titre="Impossible de charger l'historique"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Boite>
+      <PageEchecChargement
+        titre="Impossible de charger l'historique"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (!frise) return null

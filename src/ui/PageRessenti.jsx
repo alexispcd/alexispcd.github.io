@@ -12,6 +12,7 @@ import Bouton from './Bouton'
 import Boite from './Boite'
 import Champ from './Champ'
 import Texte from './Texte'
+import { useManque } from './useManque'
 
 const Etiquette = ({ children }) => (
   <Texte variant="etiquette" component="h2" sx={{ color: 'muted', px: space[4] }}>{children}</Texte>
@@ -27,7 +28,7 @@ const Etiquette = ({ children }) => (
  * - onValider(payload | null) : « Passer » donne null, « Valider » toFeedbackPayload(valeur).
  * - action : le useAction de la validation ; pendant l'attente, sa BarreAttente
  *   remplace les boutons et le contenu ne réagit plus au toucher.
- * - boutonsDesactives, phraseBarre : boutons désactivés et leur raison, portée par la barre.
+ * - raison : ce qu'on attend avant de pouvoir valider, ou null ; montrée au toucher (useManque).
  * À poser comme page d'une route, sous la barre du haut.
  */
 const PageRessenti = ({
@@ -37,8 +38,7 @@ const PageRessenti = ({
   onChange,
   onValider,
   action,
-  phraseBarre,
-  boutonsDesactives = false,
+  raison = null,
 }) => {
   const raisonId = useId()
   const attente = Boolean(action?.barre?.visible)
@@ -49,7 +49,7 @@ const PageRessenti = ({
     painAreas: painAreas.includes(code) ? painAreas.filter((c) => c !== code) : [...painAreas, code],
   })
 
-  const raison = boutonsDesactives && !attente ? phraseBarre : null
+  const { phrase, tenter } = useManque(raison)
 
   return (
     <ZoneDefilement sx={{ pt: HAUT_BARRE }}>
@@ -120,27 +120,23 @@ const PageRessenti = ({
         </Boite>
       </Boite>
 
-      <BarreBas phrase={raison} phraseId={raisonId}>
+      <BarreBas phrase={attente ? null : phrase} phraseId={raisonId}>
         {attente
           ? <BarreAttente place="barre" {...action.barre} sx={{ flex: 1, minWidth: 0 }} />
           : (
             <>
               <Bouton
                 variante="chip"
-                onClick={() => onValider(null)}
-                disabled={boutonsDesactives}
-                raisonDansBarre
-                aria-describedby={boutonsDesactives ? raisonId : undefined}
+                onClick={() => tenter(() => onValider(null))}
+                aria-describedby={phrase ? raisonId : undefined}
                 sx={{ flex: 1, minWidth: 0 }}
               >
                 Passer
               </Bouton>
               <Bouton
                 variante="ink"
-                onClick={() => onValider(toFeedbackPayload(valeur))}
-                disabled={boutonsDesactives}
-                raisonDansBarre
-                aria-describedby={boutonsDesactives ? raisonId : undefined}
+                onClick={() => tenter(() => onValider(toFeedbackPayload(valeur)))}
+                aria-describedby={phrase ? raisonId : undefined}
                 sx={{ flex: 2, minWidth: 0 }}
               >
                 Valider

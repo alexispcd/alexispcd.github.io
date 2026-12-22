@@ -27,16 +27,16 @@ const couleurSx = (hex, choisie) => ({
  * écrit en base : la page ne change que son brouillon.
  * - titre : « Ajouter un élastique » ou « Modifier l'élastique ».
  * - valeur ({ kgTexte, color }) et onChange : saisie tenue par le parent.
- * - pris : poids déjà pris dans le brouillon ; valide : « Enregistrer » possible.
+ * - pris : poids déjà pris dans le brouillon ; raison : ce qui manque pour enregistrer, ou null.
  * - onEnregistrer : appelé seul, le parent ferme la feuille ; onAnnuler : « Annuler » et le voile.
  */
-const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEnregistrer, onAnnuler }) => (
+const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, raison, onEnregistrer, onAnnuler }) => (
   <FeuilleFlottante
     ouverte={ouverte && Boolean(valeur)}
     onFermer={onAnnuler}
     libelleAria={titre}
     fermerLibelle="Annuler"
-    lignes={[{ libelle: 'Enregistrer', onClick: onEnregistrer, disabled: !valide, sansFermer: true }]}
+    lignes={[{ libelle: 'Enregistrer', onClick: onEnregistrer, raison, champ: 'elastique-kg', sansFermer: true }]}
   >
     {valeur && (
       <Boite sx={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
@@ -50,6 +50,7 @@ const FeuilleElastique = ({ ouverte, titre, valeur, onChange, pris, valide, onEn
           valeur={valeur.kgTexte}
           onChange={(kgTexte) => onChange({ ...valeur, kgTexte })}
           placeholder="kg"
+          inputProps={{ id: 'elastique-kg' }}
           sx={{ borderTop: `${border.filet} solid`, borderColor: 'line' }}
         />
         <Texte variant="etiquette" component="h3" sx={{ color: 'muted', px: space[16], py: space[8] }}>Couleur</Texte>

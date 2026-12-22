@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import ZoneDefilement from '../../ui/ZoneDefilement'
 import { bandeLaPlusProche } from '../../../supabase/functions/_shared/strength/compose.ts'
 import { HAUT_BARRE } from '../../components/AppHeader'
+import PageEchecChargement from '../../components/PageEchecChargement'
 import GrandTitre from '../../ui/GrandTitre'
-import CarteSysteme from '../../components/CarteSysteme'
 import { DUREES } from '../../lib/durees'
 import { enregistrerReglages, getBands, getExerciseBases, getProfile, saveProfile } from '../../lib/renfo'
 import { SPACE_BAS, space } from '../../styles/tokens'
@@ -120,15 +120,10 @@ const SettingsPage = () => {
   }
   if (chargement.status === 'error' || !brouillon) {
     return (
-      <Boite sx={{ px: space[16], pt: `calc(${HAUT_BARRE} + ${space[16]})` }}>
-        <GrandTitre sx={{ mb: space[12] }} />
-        <CarteSysteme
-          titre="Impossible de charger les réglages"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={reessayer}
-        />
-      </Boite>
+      <PageEchecChargement
+        titre="Impossible de charger les réglages"
+        onReessayer={reessayer}
+      />
     )
   }
 
@@ -291,7 +286,7 @@ const SettingsPage = () => {
         valeur={saisie}
         onChange={setSaisie}
         pris={pris}
-        valide={saisieValide}
+        raison={saisieValide ? null : pris ? 'Tu as déjà un élastique de ce poids.' : 'Indique une résistance en kg.'}
         onEnregistrer={enregistrerElastique}
         onAnnuler={fermer}
       />

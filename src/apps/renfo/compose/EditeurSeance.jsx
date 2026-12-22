@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DUREES } from '../../../lib/durees'
 import { PAS_DE_CONNEXION, estErreurReseau } from '../../../lib/reseau'
 import { border, size, space } from '../../../styles/tokens'
 import BarreAttente from '../../../ui/BarreAttente'
-import BarreBas from '../../../ui/BarreBas'
+import BarreEnvoi from '../../../ui/BarreEnvoi'
 import Bouton from '../../../ui/Bouton'
 import Carte from '../../../ui/Carte'
 import ControleSegmente from '../../../ui/ControleSegmente'
@@ -57,7 +57,6 @@ const PREPARATION = {
  * - onEnAttente(err) : renvoie l'identifiant de séance d'une erreur qui doit ouvrir une séance existante, sinon null.
  */
 const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEnAttente }) => {
-  const raisonId = useId()
   const { afficher } = useMessage()
   const available = useMemo(
     () => availableExercises(donnees.profile?.equipment ?? [], donnees.bands.map((b) => b.kg)),
@@ -199,20 +198,9 @@ const EditeurSeance = ({ depart, donnees, libelleEnvoi, envoyer, onSession, onEn
   }
 
   const raison = actifs.length ? null : 'Ajoute au moins un superset.'
-  // « Créer la séance » dans la capsule du bas, toujours là, raison dans sa pastille.
+  // « Créer la séance » dans la capsule du bas, toujours active, raison dans sa pastille au toucher.
   const barre = (
-    <BarreBas phrase={raison} phraseId={raisonId}>
-      <Bouton
-        variante="ink"
-        disabled={Boolean(raison)}
-        raisonDansBarre
-        aria-describedby={raison ? raisonId : undefined}
-        onClick={() => lancer(composition)}
-        sx={{ flex: 1, minWidth: 0 }}
-      >
-        {libelleEnvoi}
-      </Bouton>
-    </BarreBas>
+    <BarreEnvoi raison={raison} onEnvoyer={() => lancer(composition)}>{libelleEnvoi}</BarreEnvoi>
   )
 
   return (

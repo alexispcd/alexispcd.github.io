@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { HAUT_BARRE } from '../../../components/AppHeader'
-import CarteSysteme from '../../../components/CarteSysteme'
+import PageEchecChargement from '../../../components/PageEchecChargement'
 import { useAppNavigate } from '../../../hooks/useAppNavigate'
 import { estIntrouvable } from '../../../lib/reseau'
 import { SEANCE_DISPARUE, useQuitterIntrouvable } from '../../../hooks/useQuitterIntrouvable'
@@ -151,14 +151,10 @@ const ModifierPage = () => {
   }
   if (chargement.status === 'error') {
     return (
-      <Page>
-        <CarteSysteme
-          titre="Impossible de charger la séance"
-          phrase="Les données n'ont pas pu être chargées."
-          bouton="Réessayer"
-          onClick={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
-        />
-      </Page>
+      <PageEchecChargement
+        titre="Impossible de charger la séance"
+        onReessayer={() => setChargement((c) => ({ ...c, status: 'loading', essai: c.essai + 1 }))}
+      />
     )
   }
   if (chargement.status !== 'ready' || !etat) return null

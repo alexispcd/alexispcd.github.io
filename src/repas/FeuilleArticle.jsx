@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Bouton from '../ui/Bouton'
 import FeuilleFlottante from '../ui/FeuilleFlottante'
+import { useGardeFeuille } from '../ui/useGardeFeuille'
 import { Alerte } from '../ui/Icones'
 import { focusContour } from '../ui/appui'
 import { radius, size, space, textStyles } from '../styles/tokens'
@@ -30,7 +31,8 @@ const Erreur = ({ children }) => (
  * « Enregistrer » et « Supprimer l'article ») : article, quantité et unité sur une ligne (« 2 L lait » est
  * découpé en quittant le champ ou à l'ajout), jusqu'à 3 suggestions déjà achetées,
  * puis le rayon, choisi d'office pour un article déjà acheté. « Ajouter » reste
- * grisé tant que l'article ou le rayon manque, et dit ce qui manque si on le touche.
+ * actif, et dit ce qui manque si on le touche. Fermée avec un changement, elle demande
+ * confirmation (useGardeFeuille).
  * `reprise` : valeurs d'un envoi qui a échoué ({ nom, quantite, unite, rayonId }),
  * remises à la réouverture avec son `alerte`.
  */
@@ -38,14 +40,19 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
   const depart = reprise ?? {
     nom: article?.name ?? '', quantite: article?.quantity, unite: article?.unit, rayonId: article?.aisle_id,
   }
+  const enTexte = (q) => (q == null ? '' : String(q).replace('.', ','))
   const [nom, setNom] = useState(depart.nom)
-  const [quantite, setQuantite] = useState(depart.quantite == null ? '' : String(depart.quantite).replace('.', ','))
+  const [quantite, setQuantite] = useState(enTexte(depart.quantite))
   const [unite, setUnite] = useState(depart.unite ?? 'pce')
   const [rayon, setRayon] = useState(depart.rayonId ?? null)
   const titre = article ? 'Modifier l’article' : 'Ajouter un article'
   // Rayon posé d'office (article déjà acheté) : remplacé si le nom change.
   const [auto, setAuto] = useState(false)
   const [erreur, setErreur] = useState(null)
+
+  const change = nom !== (article?.name ?? '') || quantite !== enTexte(article?.quantity)
+    || unite !== (article?.unit ?? 'pce') || rayon !== (article?.aisle_id ?? null)
+  const garde = useGardeFeuille({ ouverte, onFermer, change })
 
   const rayonPour = (texte) => connuDe(connus, lireSaisie(texte)?.nom ?? texte)?.aisle_id ?? null
   const suivreNom = (texte) => {
@@ -69,7 +76,6 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
     return lu
   }
 
-  const pret = Boolean(nom.trim()) && Boolean(rayon)
   const ajouter = () => {
     const lu = lireSaisie(nom)
     const nomFinal = majuscule(lu?.nom ?? nom)
@@ -89,7 +95,8 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
   const propositions = suggestions(connus, nom)
 
   return (
-    <FeuilleFlottante ouverte={ouverte} onFermer={onFermer} libelleAria={titre} fermerLibelle="Annuler" alerte={alerte}>
+    <>
+    <FeuilleFlottante {...garde.feuille} libelleAria={titre} fermerLibelle="Annuler" alerte={alerte}>
       <Texte variant="titre-barre" component="h2" sx={titreFeuille}>{titre}</Texte>
       <Boite sx={{ display: 'flex', flexDirection: 'column', gap: space[12], px: space[16], pb: space[16], borderTop: '1px solid', borderColor: 'line', pt: space[12] }}>
         <Boite sx={{ display: 'flex', gap: '6px' }}>
@@ -159,9 +166,7 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
         {erreur === 'rayon' && !rayon && <Erreur>Choisis un rayon.</Erreur>}
         <Bouton
           pleineLargeur
-          aria-disabled={!pret}
           onClick={ajouter}
-          sx={{ opacity: pret ? 1 : 0.55, transition: avecRetour(`opacity ${DURATION.fade}ms`) }}
         >
           {article ? 'Enregistrer' : 'Ajouter'}
         </Bouton>
@@ -172,6 +177,8 @@ const FeuilleArticle = ({ ouverte, rayons, connus, article, reprise, alerte, onA
         )}
       </Boite>
     </FeuilleFlottante>
+    {garde.confirmation}
+    </>
   )
 }
 

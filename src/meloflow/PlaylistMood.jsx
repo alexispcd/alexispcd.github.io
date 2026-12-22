@@ -7,8 +7,7 @@ import { DUREES } from '../lib/durees'
 import { space } from '../styles/tokens'
 import Page from '../ui/Page'
 import Carte from '../ui/Carte'
-import Bouton from '../ui/Bouton'
-import BarreBas from '../ui/BarreBas'
+import BarreEnvoi from '../ui/BarreEnvoi'
 import BarreAttente from '../ui/BarreAttente'
 import BoutonIcone from '../ui/BoutonIcone'
 import ControleSegmente from '../ui/ControleSegmente'
@@ -159,13 +158,9 @@ const PlaylistMoodPage = ({ id }) => {
     <>
       <EnTete titre={entree.nom} onBack={retour} />
       <Page bas={(
-        <BarreBas phrase={vide ? 'Aucun titre avec ces réglages.' : undefined}>
-          {creation.enCours ? <BarreAttente place="barre" {...creation.barre} /> : (
-            <Bouton pleineLargeur disabled={vide} raisonDansBarre onClick={creer}>
-              {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
-            </Bouton>
-          )}
-        </BarreBas>
+        <BarreEnvoi raison={vide ? 'Aucun titre avec ces réglages.' : null} attente={creation.barre} onEnvoyer={creer}>
+          {existante ? 'Mettre à jour sur Spotify' : 'Créer sur Spotify'}
+        </BarreEnvoi>
       )}>
         <Carte sx={{ gap: space[8] }}>
           <ChoixCriteres titre="Moods" options={proposes.moods} choisis={reglages.moods} onChange={(moods) => changer({ moods })} />
